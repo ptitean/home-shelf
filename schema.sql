@@ -14,6 +14,7 @@ create table if not exists public.items (
   rules       text,          -- board games: how to play
   cover_url   text,
   barcode     text,
+  location    text,          -- board games: clear bin number
   created_at  timestamptz default now()
 );
 
@@ -42,3 +43,6 @@ insert into public.items (cat, title, creator, year, genre, descr)
 select 'records', '...from the "Hungry i"', 'The Kingston Trio', 1959, 'Folk',
        'A live album recorded at the Hungry i nightclub in San Francisco. Folk-revival favorites on acoustic guitar and banjo.'
 where not exists (select 1 from public.items where title = '...from the "Hungry i"');
+
+-- Added later: board game bin numbers (safe to run more than once).
+alter table public.items add column if not exists location text;
