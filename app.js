@@ -1,0 +1,270 @@
+{
+const CATS=[
+ {k:'records',n:'Records',bg:'#e8742a',fg:'#3b2314',by:'Artist'},
+ {k:'cds',n:'CDs',bg:'#c2452d',fg:'#fff',by:'Artist'},
+ {k:'tapes',n:'Cassettes',bg:'#f2b134',fg:'#3b2314',by:'Artist'},
+ {k:'books',n:'Books',bg:'#7a8b3a',fg:'#fff',by:'Author'},
+ {k:'games',n:'Board games',bg:'#b5532f',fg:'#fff',by:'Publisher'},
+ {k:'video',n:'Video games',bg:'#2f7f7a',fg:'#fff',by:'Studio'}];
+const C=k=>CATS.find(c=>c.k===k)||CATS[0];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=id=>document.getElementById(id);
+const hash=s=>{let h=7;for(const ch of String(s))h=(h*31+ch.charCodeAt(0))%100003;return h};
+const range=p=>{const m=String(p||'').match(/(\d+)\s*[-–to]*\s*(\d+)?/);return m?[+m[1],+(m[2]||m[1])]:null};
+const ICON={
+records:`<svg viewBox="0 0 160 96"><rect x="70" y="8" width="80" height="80" rx="4" fill="rgba(0,0,0,.25)"/><circle cx="72" cy="48" r="40" fill="#3b2314"/><circle cx="72" cy="48" r="30" fill="none" stroke="#6b4a33" stroke-width="1.5"/><circle cx="72" cy="48" r="22" fill="none" stroke="#6b4a33" stroke-width="1.5"/><circle cx="72" cy="48" r="12" fill="#f2b134"/><circle cx="72" cy="48" r="2.5" fill="#3b2314"/><rect x="96" y="8" width="56" height="80" rx="4" fill="#fff" opacity=".92"/><circle cx="124" cy="40" r="16" fill="#e8742a"/><rect x="104" y="66" width="40" height="6" rx="3" fill="#e8742a" opacity=".5"/></svg>`,
+cds:`<svg viewBox="0 0 160 96"><defs><linearGradient id="cdg" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#e9e6f5"/><stop offset=".5" stop-color="#b9f0ff"/><stop offset="1" stop-color="#ffd1f0"/></linearGradient></defs><rect x="30" y="6" width="84" height="84" rx="4" fill="rgba(255,255,255,.28)" stroke="#fff" stroke-width="2"/><circle cx="96" cy="48" r="38" fill="url(#cdg)"/><circle cx="96" cy="48" r="11" fill="#c2452d"/><circle cx="96" cy="48" r="5" fill="#fff"/><path d="M70 30 A34 34 0 0 1 96 14" stroke="#fff" stroke-width="3" fill="none" opacity=".8"/></svg>`,
+tapes:`<svg viewBox="0 0 160 96"><rect x="20" y="10" width="120" height="76" rx="8" fill="#3b2314"/><rect x="30" y="18" width="100" height="40" rx="4" fill="#fff"/><rect x="30" y="18" width="100" height="10" fill="#e8742a"/><rect x="52" y="34" width="56" height="18" rx="9" fill="#3b2314"/><circle cx="62" cy="43" r="6" fill="#fff"/><circle cx="98" cy="43" r="6" fill="#fff"/><path d="M45 86 L52 66 H108 L115 86" fill="#6b4a33"/></svg>`,
+books:`<svg viewBox="0 0 160 96"><rect x="20" y="86" width="124" height="6" rx="2" fill="rgba(0,0,0,.25)"/><rect x="28" y="22" width="20" height="64" rx="2" fill="#f2b134"/><rect x="50" y="10" width="24" height="76" rx="2" fill="#fff"/><rect x="50" y="24" width="24" height="6" fill="#e8742a"/><rect x="76" y="28" width="18" height="58" rx="2" fill="#3b2314"/><rect x="96" y="16" width="22" height="70" rx="2" fill="#b5532f"/><rect x="96" y="60" width="22" height="5" fill="#fff"/><rect x="122" y="30" width="16" height="56" rx="2" transform="rotate(12 130 86)" fill="#c2452d"/></svg>`,
+games:`<svg viewBox="0 0 160 96"><rect x="24" y="30" width="112" height="58" rx="4" fill="#3b2314" opacity=".35"/><rect x="20" y="22" width="112" height="58" rx="4" fill="#fff"/><rect x="20" y="22" width="112" height="14" rx="4" fill="#f2b134"/><path d="M60 74 c0-10 5-14 8-16 a8 8 0 1 1 8 0 c3 2 8 6 8 16z" fill="#b5532f"/><path d="M92 74 c0-10 5-14 8-16 a8 8 0 1 1 8 0 c3 2 8 6 8 16z" fill="#2f7f7a"/><rect x="120" y="6" width="22" height="22" rx="5" fill="#fff" transform="rotate(14 131 17)"/><circle cx="127" cy="13" r="2.5" fill="#3b2314"/><circle cx="135" cy="21" r="2.5" fill="#3b2314"/></svg>`,
+video:`<svg viewBox="0 0 160 96"><path d="M40 30 H120 a26 26 0 0 1 22 40 l-6 10 a12 12 0 0 1 -20 -2 l-6 -10 H52 l-6 10 a12 12 0 0 1 -20 2 l-6 -10 A26 26 0 0 1 40 30z" fill="#fff"/><rect x="40" y="46" width="22" height="6" rx="2" fill="#3b2314"/><rect x="48" y="38" width="6" height="22" rx="2" fill="#3b2314"/><circle cx="112" cy="42" r="5" fill="#e8742a"/><circle cx="124" cy="52" r="5" fill="#f2b134"/><circle cx="100" cy="52" r="5" fill="#2f7f7a"/><circle cx="112" cy="62" r="5" fill="#c2452d"/></svg>`};
+
+function cover(it){
+ const P=['#e8742a','#f2b134','#c2452d','#7a8b3a','#2f7f7a','#8a4b2a','#d9622b','#b5532f'],h=hash(it.title+it.by),v=hash(it.by+it.title)%3,c=P[h%8],c2=h%8===(h>>3)%8?'#f6e7c8':P[(h>>3)%8],c3=['#3b2314','#5a3a22','#2b3a2a'][h%3];
+ if(it.cat==='tapes')return `<svg viewBox="0 0 160 100"><rect width="160" height="100" rx="8" fill="#3b2314"/><rect x="10" y="10" width="140" height="54" rx="4" fill="${c2}"/><rect x="10" y="10" width="140" height="14" fill="${c}"/><rect x="40" y="32" width="80" height="24" rx="12" fill="#3b2314"/><circle cx="54" cy="44" r="8" fill="#fff"/><circle cx="106" cy="44" r="8" fill="#fff"/><path d="M40 100 L48 74 H112 L120 100" fill="#6b4a33"/></svg>`;
+ if(it.cat==='books')return `<svg viewBox="0 0 66 100"><rect width="66" height="100" fill="${c3}"/><rect width="5" height="100" fill="rgba(0,0,0,.25)"/><rect x="5" y="58" width="61" height="14" fill="${c2}"/>${v?`<circle cx="36" cy="30" r="14" fill="${c}"/>`:`<path d="M14 42 L36 14 L58 42z" fill="${c}"/>`}</svg>`;
+ if(it.cat==='games'){let d='';for(let i=0;i<5;i++)for(let j=0;j<3;j++)d+=`<circle cx="${18+i*16}" cy="${48+j*16}" r="${(i+j+v)%3?3:6}" fill="${(i+j)%2?c2:'#fff'}" opacity=".9"/>`;return `<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="${c}"/><rect width="100" height="26" fill="${c3}"/><rect x="0" y="26" width="100" height="3" fill="rgba(255,255,255,.6)"/>${d}</svg>`}
+ if(it.cat==='video')return `<svg viewBox="0 0 75 100"><rect width="75" height="100" fill="${c}"/><rect width="75" height="14" fill="#c2452d"/><circle cx="52" cy="62" r="26" fill="${c2}"/><path d="M8 92 L30 40 L46 92z" fill="${c3}"/></svg>`;
+ let a='';
+ if(v===0)for(let i=0;i<5;i++)a+=`<circle cx="50" cy="104" r="${96-i*16}" fill="none" stroke="${P[(h+i)%8]}" stroke-width="9"/>`;
+ else if(v===1)for(let i=0;i<6;i++)a+=`<rect x="0" y="${i*17}" width="100" height="9" fill="${i%2?c2:c3}" transform="rotate(-18 50 50)"/>`;
+ else a=`<rect x="12" y="12" width="44" height="44" fill="${c2}"/><rect x="44" y="44" width="44" height="44" fill="${c3}"/><circle cx="56" cy="56" r="10" fill="#fff"/>`;
+ return `<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="${c}"/>${a}${it.cat==='cds'?'<path d="M0 0 H100 V3 H0z" fill="rgba(255,255,255,.7)"/><rect x="0" y="0" width="7" height="100" fill="rgba(0,0,0,.25)"/>':''}</svg>`;
+}
+
+function card(it){
+ const b=[];if(it.cat==='games'||it.cat==='video'){if(it.players)b.push(it.players+' players');if(it.minutes)b.push(it.minutes+' min');if(it.platform)b.push(it.platform)}else if(it.genre)b.push(it.genre);
+ return `<button class="it" data-c="${esc(it.cat)}" data-id="${esc(it.id)}">${cv(it)}<b>${esc(it.title)}</b><small>${esc(it.by)}${it.year?' · '+esc(it.year):''}</small><span class="badges">${b.map(x=>`<span class="badge">${esc(x)}</span>`).join('')}</span></button>`;
+}
+
+function row(it){
+ const b=[];if(it.cat==='games'||it.cat==='video'){if(it.players)b.push(it.players+' players');if(it.minutes)b.push(it.minutes+' min');if(it.platform)b.push(it.platform)}else if(it.genre)b.push(it.genre);
+ return `<button class="li" data-id="${esc(it.id)}">${cv(it)}<span><b>${esc(it.title)}</b><small>${esc(it.by)}${it.year?' · '+esc(it.year):''}</small><span class="badges">${b.map(x=>`<span class="badge">${esc(x)}</span>`).join('')}</span></span><i aria-hidden="true">›</i></button>`;
+}
+let VIEW='tiles';try{VIEW=localStorage.getItem('hs-view')==='list'?'list':'tiles'}catch(e){}
+const vt=()=>`<div class="vt" role="group" aria-label="View"><button data-view="tiles" aria-pressed="${VIEW==='tiles'}"><svg viewBox="0 0 16 16"><rect x="1" y="1" width="6" height="6" rx="1" fill="currentColor"/><rect x="9" y="1" width="6" height="6" rx="1" fill="currentColor"/><rect x="1" y="9" width="6" height="6" rx="1" fill="currentColor"/><rect x="9" y="9" width="6" height="6" rx="1" fill="currentColor"/></svg>Tiles</button><button data-view="list" aria-pressed="${VIEW==='list'}"><svg viewBox="0 0 16 16"><rect x="1" y="2" width="14" height="2.5" rx="1" fill="currentColor"/><rect x="1" y="7" width="14" height="2.5" rx="1" fill="currentColor"/><rect x="1" y="12" width="14" height="2.5" rx="1" fill="currentColor"/></svg>List</button></div>`;
+const items=a=>VIEW==='list'?`<div class="list">${a.map(row).join('')}</div>`:`<div class="grid">${a.map(card).join('')}</div>`;
+function filters(k,list){
+ const chip=(g,val,label)=>`<button class="chip" data-g="${g}" data-v="${esc(val)}" aria-pressed="${F[g]===String(val)}">${esc(label)}</button>`;
+ if(k==='games'){return `<div class="chips"><em>Players</em>${['2','3','4','5','6'].map(n=>chip('pl',n,n==='6'?'6+':n)).join('')}</div><div class="chips"><em>Time</em>${chip('tm','s','Under 30 min')+chip('tm','m','30 to 60')+chip('tm','l','Over an hour')}</div>`}
+ const key=k==='video'?'platform':'genre',vals=[...new Set(list.map(i=>i[key]).filter(Boolean))].sort();
+ return vals.length?`<div class="chips"><em>${k==='video'?'Platform':'Genre'}</em>${vals.map(v=>chip('g',v,v)).join('')}</div>`:'';
+}
+function pass(it){
+ if(F.g&&(it.cat==='video'?it.platform:it.genre)!==F.g)return false;
+ if(F.pl){const r=range(it.players),n=+F.pl;if(!r||(n<6?(n<r[0]||n>r[1]):r[1]<6))return false}
+ if(F.tm){const m=+it.minutes||0;if(F.tm==='s'&&!(m&&m<30))return false;if(F.tm==='m'&&!(m>=30&&m<=60))return false;if(F.tm==='l'&&!(m>60))return false}
+ return true;
+}
+
+const FIELDS=['cat','title','by','year','genre','platform','players','minutes','desc','rules','cover','barcode'];
+const FS={
+ music:[['title','Album title'],['by','Artist'],['year','Year','n'],['genre','Genre','','Rock, jazz, soul…'],['desc','About this album','t']],
+ books:[['title','Book title'],['by','Author'],['year','Year published','n'],['genre','Genre','','Sci-fi, memoir…'],['desc','What it is about','t']],
+ games:[['title','Game name'],['by','Publisher'],['players','Players','','2-4'],['minutes','Play time (minutes)','n','45'],['genre','Kind of game','','Strategy, party, family…'],['year','Year','n'],['desc','What the game is','t'],['rules','How to play','t']],
+ video:[['title','Game name'],['platform','Platform','','Switch, PS5…'],['players','Players','','1-4'],['genre','Genre','','Racing, RPG…'],['by','Studio'],['year','Year','n'],['desc','What the game is','t']]};
+const fsFor=c=>FS[['records','cds','tapes'].includes(c)?'music':c]||FS.music;
+function fieldsHTML(cat,p){
+ const v=f=>esc(p[f]??''),short=fsFor(cat).filter(x=>x[2]!=='t'),long=fsFor(cat).filter(x=>x[2]==='t');
+ const inp=([f,l,t,ph])=>`<div${f==='title'?' style="grid-column:1/-1"':''}><label class="f" for="f_${f}">${l}</label><input id="f_${f}"${t==='n'?' inputmode="numeric"':''}${ph?` placeholder="${esc(ph)}"`:''} value="${v(f)}"></div>`;
+ return `<div class="two">${short.map(inp).join('')}</div>`+long.map(([f,l])=>`<label class="f" for="f_${f}">${l}</label><textarea id="f_${f}" rows="3">${v(f)}</textarea>`).join('');
+}
+
+const cv=it=>`<span class="cv">${cover(it)}${it.cover&&/^https:\/\//.test(it.cover)?`<img src="${esc(it.cover)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:''}</span>`;
+const CFG=window.HS_CONFIG||{},DEMO=!CFG.url||!CFG.key||/YOUR_/.test(CFG.url+CFG.key);
+let D=[],F={},sb=null,USER=null,QR=null;
+
+/* ---------- data ---------- */
+const toRow=o=>({cat:o.cat,title:o.title,creator:o.by||'',year:+o.year||null,genre:o.genre||null,platform:o.platform||null,players:o.players||null,minutes:+o.minutes||null,descr:o.desc||null,rules:o.rules||null,cover_url:o.cover||null,barcode:o.barcode||null});
+const fromRow=r=>({id:r.id,cat:r.cat,title:r.title,by:r.creator||'',year:r.year||'',genre:r.genre||'',platform:r.platform||'',players:r.players||'',minutes:r.minutes||'',desc:r.descr||'',rules:r.rules||'',cover:r.cover_url||'',barcode:r.barcode||''});
+async function load(){
+ if(DEMO){D=(window.HS_SEED||[]).slice();render();return}
+ const {data,error}=await sb.from('items').select('*').order('title');
+ if(error){toast('Could not load the shelf: '+error.message);return}
+ D=data.map(fromRow);try{localStorage.setItem('hs-cache',JSON.stringify(D))}catch(e){}render();
+}
+
+/* ---------- views ---------- */
+function render(){
+ const k=(location.hash||'').slice(1),cat=CATS.find(c=>c.k===k),q=$('q').value.trim().toLowerCase(),main=$('main');
+ $('back').hidden=!cat&&!q;
+ if(q){const r=D.filter(i=>[i.title,i.by,i.genre,i.platform].join(' ').toLowerCase().includes(q));$('ttl').textContent='Search';$('sub').textContent=r.length+' found';main.innerHTML=r.length?`<div class="bar"><span class="fl"></span>${vt()}</div>`+items(r):'<p class="empty">Nothing matches that yet.</p>';return}
+ if(!cat){
+  $('ttl').textContent='Home Shelf';$('sub').textContent=D.length+(D.length===1?' thing':' things')+' on the shelves';
+  main.innerHTML=`<div class="tiles">${CATS.map(c=>{const n=D.filter(i=>i.cat===c.k).length;return `<button class="tile" data-k="${c.k}" style="background:${c.bg};color:${c.fg}">${ICON[c.k]}<b>${c.n}</b><span>${n} ${n===1?'item':'items'}</span></button>`}).join('')}</div>${DEMO?'<p class="note">Preview with sample items. Add your Supabase details to config.js to make it yours.</p>':''}`;
+  return;
+ }
+ const list=D.filter(i=>i.cat===k),shown=list.filter(pass).sort((a,b)=>a.title.localeCompare(b.title));
+ $('ttl').textContent=cat.n;$('sub').textContent=`${shown.length} of ${list.length}`;
+ main.innerHTML=`<div class="bar"><div class="fl">${filters(k,list)}</div>${vt()}</div>`+(shown.length?items(shown):`<p class="empty">${list.length?'Nothing fits those filters.':USER?'Empty shelf. Tap + Add to start it.':'Nothing on this shelf yet.'}</p>`);
+}
+function sheet(html){$('layer').innerHTML=`<div class="scrim" id="scrim"><div class="sheet" role="dialog" aria-modal="true">${html}</div></div>`}
+function close(){stopScan();$('layer').innerHTML=''}
+function toast(t,ms){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),ms||2600)}
+
+function detail(id){
+ const it=D.find(i=>i.id===id);if(!it)return;
+ const facts=[it.year,it.genre,it.platform,it.players&&it.players+' players',it.minutes&&it.minutes+' min'].filter(Boolean);
+ const bgg=it.cat==='games'?`<p><a class="lnk" href="https://boardgamegeek.com/geeksearch.php?action=search&objecttype=boardgame&q=${encodeURIComponent(it.title)}" target="_blank" rel="noopener">Full rules and reviews on BoardGameGeek</a></p>`:'';
+ sheet(`<div class="hd">${cv(it)}<div style="flex:1"><h2>${esc(it.title)}</h2><div class="meta">${esc(it.by)}</div><div class="badges" style="margin-top:8px">${facts.map(f=>`<span class="badge">${esc(f)}</span>`).join('')}</div></div><button class="x" data-a="close" aria-label="Close">&times;</button></div>
+ ${it.desc?`<h3>About</h3><p style="margin:0">${esc(it.desc)}</p>`:''}
+ ${it.rules?`<h3>How to play</h3><p style="margin:0">${esc(it.rules)}</p>`:''}${bgg}
+ ${USER||DEMO?`<div class="row"><button class="btn" data-a="edit" data-id="${esc(it.id)}">Edit</button><button class="btn" data-a="del" data-id="${esc(it.id)}">Remove</button></div>`:''}`);
+}
+
+/* ---------- add / edit ---------- */
+function addForm(pre){
+ const k=(location.hash||'').slice(1),p=pre||{cat:CATS.some(c=>c.k===k)?k:'records'};
+ sheet(`<div class="hd"><h2 style="flex:1">${p.id?'Edit item':'Add to the shelf'}</h2><button class="x" data-a="close" aria-label="Close">&times;</button></div>
+ ${p.id?'':`<button class="btn pri big" data-a="scan">Scan a barcode</button><div id="reader" hidden></div>
+ <div class="or"><input id="look" type="text" placeholder="Or type a title" aria-label="Title to look up"><button class="btn" data-a="look">Look up</button></div>`}
+ <div class="status" id="st" aria-live="polite"></div>
+ <div class="pv"><div id="cvp"></div><div style="flex:1"><label class="f" for="f_cat">Shelf</label><select id="f_cat">${CATS.map(c=>`<option value="${c.k}"${c.k===p.cat?' selected':''}>${c.n}</option>`).join('')}</select>
+ <label class="f" for="f_cover">Cover image link (optional)</label><input id="f_cover" type="url" inputmode="url" value="${esc(p.cover||'')}"></div></div>
+ <input id="f_id" type="hidden" value="${esc(p.id||'')}"><input id="f_barcode" type="hidden" value="${esc(p.barcode||'')}">
+ <div id="flds">${fieldsHTML(p.cat,p)}</div>
+ <div class="row"><button class="btn pri" data-a="save" style="flex:1">Save to shelf</button></div>`);
+ preview();
+}
+function curVals(){const o={};for(const f of FIELDS){const el=$('f_'+f);if(el&&el.value.trim())o[f]=el.value.trim()}return o}
+function swapCat(c){const o=curVals();o.cat=c;$('f_cat').value=c;$('flds').innerHTML=fieldsHTML(c,o);preview()}
+function fill(o){if(o.cat&&o.cat!==$('f_cat').value)swapCat(o.cat);for(const f of FIELDS){const el=$('f_'+f);if(el&&f!=='cat'&&o[f]!=null&&o[f]!==''&&o[f]!==0)el.value=String(o[f])}preview()}
+function preview(){const o=curVals();o.title=o.title||'New';o.by=o.by||'';$('cvp').innerHTML=cv(o)}
+
+async function save(){
+ const o=curVals(),id=$('f_id').value;
+ if(!o.title){$('st').textContent='Add a title first.';$('f_title').focus();return}
+ if(DEMO){toast('Preview only. Connect Supabase to save.');return}
+ if(!USER){toast('Sign in to add items.');return}
+ $('st').textContent='Saving…';
+ const {error}=id?await sb.from('items').update(toRow(o)).eq('id',id):await sb.from('items').insert(toRow(o));
+ if(error){$('st').textContent='Could not save: '+error.message;return}
+ close();if(location.hash!=='#'+o.cat)location.hash=o.cat;toast('Saved');load();
+}
+async function del(id){
+ if(DEMO){toast('Preview only.');return}
+ const {error}=await sb.from('items').delete().eq('id',id);
+ if(error){toast('Could not remove: '+error.message);return}
+ close();toast('Removed');load();
+}
+
+/* ---------- scanner ---------- */
+async function scan(){
+ const r=$('reader'),st=$('st');
+ if(!window.Html5Qrcode){st.textContent='The scanner did not load. Type the title instead.';return}
+ if(QR){await stopScan();return}
+ r.hidden=false;st.textContent='Point the camera at the barcode.';
+ const FM=window.Html5QrcodeSupportedFormats;
+ QR=new Html5Qrcode('reader',{verbose:false,formatsToSupport:[FM.EAN_13,FM.EAN_8,FM.UPC_A,FM.UPC_E]});
+ try{await QR.start({facingMode:'environment'},{fps:10,qrbox:{width:260,height:130}},code=>{stopScan();lookupCode(code)},()=>{})}
+ catch(e){QR=null;r.hidden=true;st.textContent='Camera is blocked. Allow camera access in your browser, or type the title.'}
+}
+async function stopScan(){const q=QR;QR=null;if(q){try{await q.stop();q.clear()}catch(e){}}const r=$('reader');if(r)r.hidden=true}
+
+/* ---------- free lookups ---------- */
+const J=async u=>{const r=await fetch(u,{headers:{Accept:'application/json'}});if(!r.ok)throw new Error(r.status);return r.json()};
+const yr=s=>{const m=String(s||'').match(/\d{4}/);return m?+m[0]:''};
+const two=s=>(String(s||'').match(/[^.!?]+[.!?]+/g)||[String(s||'')]).slice(0,2).join('').trim();
+const FMT=f=>/vinyl|"/i.test(f)?'records':/cassette/i.test(f)?'tapes':/cd/i.test(f)?'cds':null;
+const isMusic=c=>['records','cds','tapes'].includes(c);
+async function wiki(q){
+ const s=await J(`https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(q)}&srlimit=1&format=json&origin=*`);
+ const t=s&&s.query&&s.query.search[0]&&s.query.search[0].title;if(!t)return null;
+ const p=await J(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(t.replace(/ /g,'_'))}`);
+ return {title:p.title,desc:two(p.extract),cover:(p.thumbnail&&p.thumbnail.source)||''};
+}
+async function book(isbn){
+ const d=await J(`https://openlibrary.org/api/books?bibkeys=ISBN:${isbn}&format=json&jscmd=data`),b=d['ISBN:'+isbn];if(!b)return null;
+ return {cat:'books',title:b.title+(b.subtitle?': '+b.subtitle:''),by:(b.authors||[]).map(a=>a.name).join(', '),year:yr(b.publish_date),genre:((b.subjects||[])[0]||{}).name||'',cover:(b.cover&&b.cover.medium)||'',barcode:isbn};
+}
+async function bookSearch(q){
+ const d=await J(`https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&limit=1&fields=title,author_name,first_publish_year,subject,cover_i`),b=(d.docs||[])[0];if(!b)return null;
+ return {cat:'books',title:b.title,by:(b.author_name||[]).join(', '),year:b.first_publish_year||'',genre:(b.subject||[])[0]||'',cover:b.cover_i?`https://covers.openlibrary.org/b/id/${b.cover_i}-M.jpg`:''};
+}
+const music=async q=>((await J(`https://musicbrainz.org/ws/2/release/?query=${encodeURIComponent(q)}&limit=8&fmt=json`)).releases)||[];
+const mbRel=r=>({cat:FMT((r.media||[]).map(m=>m.format||'').join(' ')),title:r.title,by:(r['artist-credit']||[]).map(a=>(a.name||'')+(a.joinphrase||'')).join(''),year:yr(r.date),cover:`https://coverartarchive.org/release/${r.id}/front-250`,barcode:r.barcode||''});
+async function addWiki(o,kind){
+ if(!$('f_desc')||$('f_desc').value)return;
+ try{const w=await wiki(`${o.title} ${o.by||''} ${kind}`);if(w&&w.desc)fill({desc:w.desc})}catch(e){}
+}
+const done=()=>{$('st').textContent='Filled in. Check it, then tap Save.'};
+
+async function lookupCode(raw){
+ const code=String(raw).replace(/[^\dX]/gi,''),st=$('st');if(!st)return;
+ st.textContent='Looking up '+code+'…';$('f_barcode').value=code;
+ try{
+  if(/^97[89]\d{10}$/.test(code)){const b=await book(code);if(b){fill(b);await addWiki(b,'book');done();return}}
+  const rs=await music('barcode:'+code);
+  if(rs.length){const m=mbRel(rs[0]);if(!m.cat)m.cat=isMusic($('f_cat').value)?$('f_cat').value:'records';fill(m);await addWiki(m,'album');done();return}
+  try{const u=await J(`https://api.upcitemdb.com/prod/trial/lookup?upc=${code}`),it=(u.items||[])[0];if(it){fill({title:it.title});await textLookup(it.title,$('f_cat').value,true);return}}catch(e){}
+  st.textContent='No match for that barcode. Type the title above instead.';
+ }catch(e){st.textContent='Lookup failed. Check your connection, or type the title.'}
+}
+async function textLookup(q,cat,keepTitle){
+ const st=$('st');st.textContent='Looking up…';
+ try{
+  let o=null;
+  if(cat==='books')o=await bookSearch(q);
+  else if(isMusic(cat)){const rs=await music('release:"'+q.replace(/"/g,'')+'"'),want={records:/vinyl|"/i,cds:/cd/i,tapes:/cassette/i}[cat],r=rs.find(r=>want.test((r.media||[]).map(m=>m.format||'').join(' ')))||rs[0];if(r){o=mbRel(r);o.cat=cat}}
+  if(o){fill(o);await addWiki(o,cat==='books'?'book':'album');done();return}
+  const w=await wiki(q+(cat==='games'?' board game':cat==='video'?' video game':''));
+  if(w){o={desc:w.desc,cover:w.cover};if(!keepTitle)o.title=w.title.replace(/ \((board |video )?game\)$/,'');fill(o);st.textContent=cat==='games'?'Filled in. Add players and play time, then Save.':'Filled in. Check it, then tap Save.';return}
+  st.textContent='Nothing found. Fill it in by hand.';
+ }catch(e){st.textContent='Lookup failed. Fill it in by hand.'}
+}
+
+/* ---------- sign in ---------- */
+function signIn(){
+ sheet(`<div class="hd"><h2 style="flex:1">Owner sign in</h2><button class="x" data-a="close" aria-label="Close">&times;</button></div>
+ <p class="meta">Guests can browse without signing in. Sign in to add or edit.</p>
+ <label class="f" for="si_e">Email</label><input id="si_e" type="email" autocomplete="username">
+ <label class="f" for="si_p">Password</label><input id="si_p" type="password" autocomplete="current-password">
+ <div class="status" id="st" aria-live="polite"></div>
+ <div class="row"><button class="btn pri" data-a="dosignin" style="flex:1">Sign in</button></div>`);
+}
+async function doSignIn(){
+ $('st').textContent='Signing in…';
+ const {error}=await sb.auth.signInWithPassword({email:$('si_e').value.trim(),password:$('si_p').value});
+ if(error){$('st').textContent=error.message;return}close();toast('Signed in');
+}
+function ui(){$('fab').hidden=!(USER||DEMO);$('who').hidden=DEMO;$('who').textContent=USER?'Sign out':'Owner sign in';render()}
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{
+ const t=e.target.closest('[data-k],[data-id],[data-g],[data-a],[data-view],#back,#fab,#scrim,#who');if(!t)return;
+ if(t.id==='scrim'){if(e.target===t)close();return}
+ if(t.id==='back'){$('q').value='';if(location.hash)location.hash='';else render();return}
+ if(t.id==='fab'){addForm();return}
+ if(t.id==='who'){if(USER)sb.auth.signOut();else signIn();return}
+ const a=t.dataset.a;
+ if(a==='close'){close();return}
+ if(a==='scan'){scan();return}
+ if(a==='look'){const v=$('look').value.trim();if(v)textLookup(v,$('f_cat').value);return}
+ if(a==='save'){save();return}
+ if(a==='dosignin'){doSignIn();return}
+ if(a==='edit'){const it=D.find(i=>i.id===t.dataset.id);if(it)addForm(Object.assign({},it));return}
+ if(a==='del'){if(t.dataset.sure)del(t.dataset.id);else{t.dataset.sure=1;t.textContent='Tap again to remove'}return}
+ if(t.dataset.view){VIEW=t.dataset.view;try{localStorage.setItem('hs-view',VIEW)}catch(e){}render();return}
+ if(t.dataset.k){location.hash=t.dataset.k;return}
+ if(t.dataset.g){F[t.dataset.g]=F[t.dataset.g]===t.dataset.v?undefined:t.dataset.v;render();return}
+ if(t.classList.contains('it')||t.classList.contains('li'))detail(t.dataset.id);
+});
+document.addEventListener('change',e=>{if(e.target.id==='f_cat')swapCat(e.target.value)});
+document.addEventListener('input',e=>{if(e.target.id==='f_cover'||e.target.id==='f_title')preview()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')close();if(e.key==='Enter'&&e.target.id==='look'){const v=e.target.value.trim();if(v)textLookup(v,$('f_cat').value)}if(e.key==='Enter'&&e.target.id==='si_p')doSignIn()});
+$('q').addEventListener('input',render);
+addEventListener('hashchange',()=>{F={};window.scrollTo(0,0);render()});
+
+/* ---------- start ---------- */
+(async()=>{
+ if(DEMO||!window.supabase){if(!DEMO)toast('Could not reach the database. Showing sample items.');ui();load();return}
+ sb=supabase.createClient(CFG.url,CFG.key);
+ try{D=JSON.parse(localStorage.getItem('hs-cache')||'[]')}catch(e){}
+ const {data}=await sb.auth.getSession();USER=data.session?data.session.user:null;ui();
+ sb.auth.onAuthStateChange((_e,s)=>{USER=s?s.user:null;ui()});
+ load();
+ sb.channel('items').on('postgres_changes',{event:'*',schema:'public',table:'items'},()=>load()).subscribe();
+})();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+}

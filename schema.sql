@@ -1,0 +1,44 @@
+-- Home Shelf: paste this whole file into Supabase → SQL Editor → New query, then Run.
+
+create table if not exists public.items (
+  id          uuid primary key default gen_random_uuid(),
+  cat         text not null check (cat in ('records','cds','tapes','books','games','video')),
+  title       text not null,
+  creator     text,          -- artist, author, publisher or studio
+  year        int,
+  genre       text,
+  platform    text,          -- video games
+  players     text,          -- games, e.g. '2-4'
+  minutes     int,           -- board game play time
+  descr       text,
+  rules       text,          -- board games: how to play
+  cover_url   text,
+  barcode     text,
+  created_at  timestamptz default now()
+);
+
+alter table public.items enable row level security;
+
+-- Guests (no sign-in) can browse.
+drop policy if exists "anyone can view" on public.items;
+create policy "anyone can view" on public.items for select using (true);
+
+-- Only signed-in owners can change things. Turn OFF new sign-ups in Supabase Auth
+-- so the only accounts are the ones you add yourself.
+drop policy if exists "owners can add" on public.items;
+create policy "owners can add" on public.items for insert to authenticated with check (true);
+drop policy if exists "owners can edit" on public.items;
+create policy "owners can edit" on public.items for update to authenticated using (true) with check (true);
+drop policy if exists "owners can remove" on public.items;
+create policy "owners can remove" on public.items for delete to authenticated using (true);
+
+-- Live sync between phones.
+do $$ begin
+  alter publication supabase_realtime add table public.items;
+exception when duplicate_object then null; end $$;
+
+-- Your first item, carried over from the demo.
+insert into public.items (cat, title, creator, year, genre, descr)
+select 'records', '...from the "Hungry i"', 'The Kingston Trio', 1959, 'Folk',
+       'A live album recorded at the Hungry i nightclub in San Francisco. Folk-revival favorites on acoustic guitar and banjo.'
+where not exists (select 1 from public.items where title = '...from the "Hungry i"');
