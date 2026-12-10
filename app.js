@@ -79,6 +79,7 @@ const toRow=o=>({cat:o.cat,title:o.title,creator:o.by||'',year:+o.year||null,gen
 const fromRow=r=>({id:r.id,cat:r.cat,title:r.title,by:r.creator||'',year:r.year||'',genre:r.genre||'',platform:r.platform||'',players:r.players||'',minutes:r.minutes||'',desc:r.descr||'',rules:r.rules||'',cover:r.cover_url||'',barcode:r.barcode||''});
 async function load(){
  if(DEMO){D=(window.HS_SEED||[]).slice();render();return}
+ if(!sb){try{D=JSON.parse(localStorage.getItem('hs-cache')||'[]')}catch(e){D=[]}render();return}
  const {data,error}=await sb.from('items').select('*').order('title');
  if(error){toast('Could not load the shelf: '+error.message);return}
  D=data.map(fromRow);try{localStorage.setItem('hs-cache',JSON.stringify(D))}catch(e){}render();
@@ -116,8 +117,8 @@ function detail(id){
 function addForm(pre){
  const k=(location.hash||'').slice(1),p=pre||{cat:CATS.some(c=>c.k===k)?k:'records'};
  sheet(`<div class="hd"><h2 style="flex:1">${p.id?'Edit item':'Add to the shelf'}</h2><button class="x" data-a="close" aria-label="Close">&times;</button></div>
- ${p.id?'':`<button class="btn pri big" data-a="scan">Scan a barcode</button><div id="reader" hidden></div>
- <div class="or"><input id="look" type="text" placeholder="Or type a title" aria-label="Title to look up"><button class="btn" data-a="look">Look up</button></div>`}
+ ${p.id?'':`<div class="scanrow"><button class="btn pri big" data-a="scan">Scan a barcode</button><button class="btn big alt" data-a="quick">Quick scan<small>many in a row</small></button></div><div id="reader" hidden></div>
+ <div class="or"><input id="look" type="text" placeholder="No barcode? Type the title" aria-label="Title to look up"><button class="btn" data-a="look">Look up</button></div>`}
  <div class="status" id="st" aria-live="polite"></div>
  <div class="pv"><div id="cvp"></div><div style="flex:1"><label class="f" for="f_cat">Shelf</label><select id="f_cat">${CATS.map(c=>`<option value="${c.k}"${c.k===p.cat?' selected':''}>${c.n}</option>`).join('')}</select>
  <label class="f" for="f_cover">Cover image link (optional)</label><input id="f_cover" type="url" inputmode="url" value="${esc(p.cover||'')}"></div></div>
@@ -149,16 +150,16 @@ async function del(id){
 }
 
 /* ---------- scanner ---------- */
-async function scan(){
+async function startScan(onCode,keepOpen){
  const r=$('reader'),st=$('st');
- if(!window.Html5Qrcode){st.textContent='The scanner did not load. Type the title instead.';return}
- if(QR){await stopScan();return}
- r.hidden=false;st.textContent='Point the camera at the barcode.';
+ if(!window.Html5Qrcode){st.textContent='The scanner did not load. Type the title instead.';return false}
+ r.hidden=false;
  const FM=window.Html5QrcodeSupportedFormats;
  QR=new Html5Qrcode('reader',{verbose:false,formatsToSupport:[FM.EAN_13,FM.EAN_8,FM.UPC_A,FM.UPC_E]});
- try{await QR.start({facingMode:'environment'},{fps:10,qrbox:{width:260,height:130}},code=>{stopScan();lookupCode(code)},()=>{})}
- catch(e){QR=null;r.hidden=true;st.textContent='Camera is blocked. Allow camera access in your browser, or type the title.'}
+ try{await QR.start({facingMode:'environment'},{fps:10,qrbox:{width:260,height:130}},code=>{if(!keepOpen)stopScan();onCode(code)},()=>{});return true}
+ catch(e){QR=null;r.hidden=true;st.textContent='Camera is blocked. Allow camera access in your browser, or type the title.';return false}
 }
+async function scan(){if(QR){await stopScan();return}$('st').textContent='Point the camera at the barcode.';startScan(lookupCode,false)}
 async function stopScan(){const q=QR;QR=null;if(q){try{await q.stop();q.clear()}catch(e){}}const r=$('reader');if(r)r.hidden=true}
 
 /* ---------- free lookups ---------- */
@@ -189,16 +190,48 @@ async function addWiki(o,kind){
 }
 const done=()=>{$('st').textContent='Filled in. Check it, then tap Save.'};
 
+async function wdesc(o,kind){try{const w=await wiki(`${o.title} ${o.by||''} ${kind}`);return (w&&w.desc)||''}catch(e){return ''}}
+async function resolveCode(code,cat){
+ if(/^97[89]\d{10}$/.test(code)){const b=await book(code);if(b){b.desc=await wdesc(b,'book');b.barcode=code;return b}}
+ const rs=await music('barcode:'+code);
+ if(rs.length){const m=mbRel(rs[0]);if(!m.cat)m.cat=isMusic(cat)?cat:'records';m.desc=await wdesc(m,'album');m.barcode=code;return m}
+ try{const u=await J(`https://api.upcitemdb.com/prod/trial/lookup?upc=${code}`),it=(u.items||[])[0];
+  if(it){const o={cat,title:it.title,barcode:code};try{const w=await wiki(it.title+(cat==='games'?' board game':cat==='video'?' video game':''));if(w){o.desc=w.desc;o.cover=w.cover}}catch(e){}return o}}catch(e){}
+ return null;
+}
 async function lookupCode(raw){
  const code=String(raw).replace(/[^\dX]/gi,''),st=$('st');if(!st)return;
  st.textContent='Looking up '+code+'…';$('f_barcode').value=code;
- try{
-  if(/^97[89]\d{10}$/.test(code)){const b=await book(code);if(b){fill(b);await addWiki(b,'book');done();return}}
-  const rs=await music('barcode:'+code);
-  if(rs.length){const m=mbRel(rs[0]);if(!m.cat)m.cat=isMusic($('f_cat').value)?$('f_cat').value:'records';fill(m);await addWiki(m,'album');done();return}
-  try{const u=await J(`https://api.upcitemdb.com/prod/trial/lookup?upc=${code}`),it=(u.items||[])[0];if(it){fill({title:it.title});await textLookup(it.title,$('f_cat').value,true);return}}catch(e){}
-  st.textContent='No match for that barcode. Type the title above instead.';
- }catch(e){st.textContent='Lookup failed. Check your connection, or type the title.'}
+ try{const o=await resolveCode(code,$('f_cat').value);if(o){fill(o);done()}else st.textContent='No match for that barcode. Type the title above instead.'}
+ catch(e){st.textContent='Lookup failed. Check your connection, or type the title.'}
+}
+
+/* ---------- quick scan ---------- */
+let QSEEN=new Set();
+function quick(){
+ stopScan();QSEEN=new Set();
+ const k=(location.hash||'').slice(1),cat=CATS.some(c=>c.k===k)?k:'games';
+ sheet(`<div class="hd"><h2 style="flex:1">Quick scan</h2><button class="x" data-a="close" aria-label="Close">&times;</button></div>
+ <p class="meta" style="margin:0">Scan one barcode after another. Each is saved as soon as it's found. Books and music sort themselves; everything else goes on this shelf:</p>
+ <select id="q_cat" aria-label="Shelf for games and other items" style="margin-top:8px">${CATS.map(c=>`<option value="${c.k}"${c.k===cat?' selected':''}>${c.n}</option>`).join('')}</select>
+ <div id="reader" hidden></div><div class="status" id="st" aria-live="polite"></div>
+ <div class="qlist" id="qlist"></div>
+ <div class="row"><button class="btn pri" data-a="close" style="flex:1">Done</button></div>`);
+ if(!USER&&!DEMO){$('st').textContent='Sign in first to save.';return}
+ $('st').textContent='Point the camera at a barcode.';startScan(onQuick,true);
+}
+async function onQuick(raw){
+ const code=String(raw).replace(/[^\dX]/gi,'');if(!code||QSEEN.has(code))return;QSEEN.add(code);
+ try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}
+ const li=document.createElement('div');li.className='qi t';li.textContent='Looking up '+code+'…';$('qlist').prepend(li);
+ const dup=D.find(i=>i.barcode===code);if(dup){li.textContent='Already on the shelf: '+dup.title;return}
+ let o=null;try{o=await resolveCode(code,$('q_cat')?$('q_cat').value:'games')}catch(e){}
+ if(!o){li.className='qi n';li.innerHTML=`<span>No match for ${esc(code)}</span><button class="btn sm" data-a="qhand" data-code="${esc(code)}">Add by hand</button>`;return}
+ if(DEMO){li.className='qi';li.innerHTML=`${cv(o)}<span><b>${esc(o.title)}</b><small>Preview only, not saved</small></span><span></span>`;return}
+ const {data,error}=await sb.from('items').insert(toRow(o)).select().single();
+ if(error){li.textContent='Could not save '+o.title+': '+error.message;return}
+ li.className='qi';li.innerHTML=`${cv(o)}<span><b>${esc(o.title)}</b><small>${esc(C(o.cat).n)}${o.by?' · '+esc(o.by):''}</small></span><button class="btn sm" data-a="qundo" data-id="${esc(data.id)}">Undo</button>`;
+ load();
 }
 async function textLookup(q,cat,keepTitle){
  const st=$('st');st.textContent='Looking up…';
@@ -207,7 +240,7 @@ async function textLookup(q,cat,keepTitle){
   if(cat==='books')o=await bookSearch(q);
   else if(isMusic(cat)){const rs=await music('release:"'+q.replace(/"/g,'')+'"'),want={records:/vinyl|"/i,cds:/cd/i,tapes:/cassette/i}[cat],r=rs.find(r=>want.test((r.media||[]).map(m=>m.format||'').join(' ')))||rs[0];if(r){o=mbRel(r);o.cat=cat}}
   if(o){fill(o);await addWiki(o,cat==='books'?'book':'album');done();return}
-  const w=await wiki(q+(cat==='games'?' board game':cat==='video'?' video game':''));
+  const pf=cat==='video'&&$('f_platform')?$('f_platform').value.trim():'';const w=await wiki(q+(cat==='games'?' board game':cat==='video'?' '+(pf?pf+' ':'')+'video game':''));
   if(w){o={desc:w.desc,cover:w.cover};if(!keepTitle)o.title=w.title.replace(/ \((board |video )?game\)$/,'');fill(o);st.textContent=cat==='games'?'Filled in. Add players and play time, then Save.':'Filled in. Check it, then tap Save.';return}
   st.textContent='Nothing found. Fill it in by hand.';
  }catch(e){st.textContent='Lookup failed. Fill it in by hand.'}
@@ -239,6 +272,9 @@ document.addEventListener('click',e=>{
  const a=t.dataset.a;
  if(a==='close'){close();return}
  if(a==='scan'){scan();return}
+ if(a==='quick'){quick();return}
+ if(a==='qundo'){if(sb)sb.from('items').delete().eq('id',t.dataset.id).then(({error})=>{const li=t.closest('.qi');if(li){li.className='qi t';li.textContent=error?'Could not undo':'Removed'}load()});return}
+ if(a==='qhand'){const c=t.dataset.code,cat=$('q_cat')?$('q_cat').value:'games';close();addForm({cat,barcode:c});$('st').textContent='No match for '+c+'. Type the title and tap Look up, or fill it in.';return}
  if(a==='look'){const v=$('look').value.trim();if(v)textLookup(v,$('f_cat').value);return}
  if(a==='save'){save();return}
  if(a==='dosignin'){doSignIn();return}
