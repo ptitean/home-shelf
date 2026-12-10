@@ -116,3 +116,7 @@ a.lnk{display:inline-flex;align-items:center;color:var(--ink)}
 .qi small{color:var(--mute)}
 .binbig{display:inline-flex;align-items:baseline;gap:6px;margin-top:6px;background:#f2b134;color:#3b2314;border:2px solid #3b2314;border-radius:12px;padding:6px 14px;font-weight:600;box-shadow:3px 3px 0 #3b2314}
 .binbig b{font:900 24px/1 Fraunces,Georgia,serif;font-variation-settings:"SOFT" 100}
+.dupbox{background:#f2b134;color:#3b2314;border:2px solid #3b2314;border-radius:14px;padding:12px 14px;box-shadow:3px 3px 0 #3b2314;display:flex;flex-direction:column;gap:4px}
+.dupbox .row{margin-top:8px}
+.dupbox .btn{flex:1}
+.dupbox .btn:not(.pri){background:#fff6e0}
