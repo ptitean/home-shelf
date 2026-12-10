@@ -15,3 +15,7 @@ Free to run: GitHub Pages hosts the app, Supabase stores the collection and sync
 - Owners tap **Owner sign in** at the bottom, then **+ Add** to scan a barcode or type a title.
 - Lookups use free sources: Open Library (books), MusicBrainz + Cover Art Archive (music),
   Wikipedia (descriptions, games), UPCitemdb trial (other barcodes, 100 a day).
+
+## Preview before publishing
+Changes go to `preview/` first: https://ptitean.github.io/home-shelf/preview/
+It uses the same database as the live app. Once approved, the preview files are copied to the root.
