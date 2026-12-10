@@ -182,7 +182,7 @@ async function bookSearch(q){
  return {cat:'books',title:b.title,by:(b.author_name||[]).join(', '),year:b.first_publish_year||'',genre:(b.subject||[])[0]||'',cover:b.cover_i?`https://covers.openlibrary.org/b/id/${b.cover_i}-M.jpg`:''};
 }
 const music=async q=>((await J(`https://musicbrainz.org/ws/2/release/?query=${encodeURIComponent(q)}&limit=8&fmt=json`)).releases)||[];
-const mbRel=r=>({cat:FMT((r.media||[]).map(m=>m.format||'').join(' ')),title:r.title,by:(r['artist-credit']||[]).map(a=>(a.name||'')+(a.joinphrase||'')).join(''),year:yr(r.date),cover:`https://coverartarchive.org/release/${r.id}/front-250`,barcode:r.barcode||''});
+const mbRel=r=>({cat:FMT((r.media||[]).map(m=>m.format||'').join(' ')),title:r.title,by:(r['artist-credit']||[]).map(a=>(a.name||'')+(a.joinphrase||'')).join(''),year:yr(r.date),cover:r['release-group']&&r['release-group'].id?`https://coverartarchive.org/release-group/${r['release-group'].id}/front-500`:`https://coverartarchive.org/release/${r.id}/front-500`,barcode:r.barcode||''});
 async function addWiki(o,kind){
  if(!$('f_desc')||$('f_desc').value)return;
  try{const w=await wiki(`${o.title} ${o.by||''} ${kind}`);if(w&&w.desc)fill({desc:w.desc})}catch(e){}
