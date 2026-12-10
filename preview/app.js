@@ -251,6 +251,20 @@ async function textLookup(q,cat,keepTitle){
  }catch(e){st.textContent='Lookup failed. Fill it in by hand.'}
 }
 
+/* ---------- export ---------- */
+async function exportCSV(){
+ const cols=['cat','title','by','year','genre','platform','players','minutes','location','desc','rules','cover','barcode'];
+ const head=['shelf','title','artist_author_maker','year','genre','platform','players','minutes','bin','description','how_to_play','cover_url','barcode'];
+ const q=v=>{const t=String(v??'');return /[",\n\r]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t};
+ const rows=[head.join(',')].concat(D.slice().sort((a,b)=>a.cat.localeCompare(b.cat)||a.title.localeCompare(b.title)).map(it=>cols.map(c=>q(c==='cat'?C(it.cat).n:it[c])).join(',')));
+ const d=new Date(),day=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+ const name=`home-shelf-backup-${day}.csv`,blob=new Blob(['\ufeff'+rows.join('\r\n')],{type:'text/csv'});
+ try{const file=new File([blob],name,{type:'text/csv'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Home Shelf backup'});return}}catch(e){if(e&&e.name==='AbortError')return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
+ toast('Backup saved to your downloads. Upload it to Google Drive.',4000);
+}
+
 /* ---------- sign in ---------- */
 function signIn(){
  sheet(`<div class="hd"><h2 style="flex:1">Owner sign in</h2><button class="x" data-a="close" aria-label="Close">&times;</button></div>
@@ -265,14 +279,15 @@ async function doSignIn(){
  const {error}=await sb.auth.signInWithPassword({email:$('si_e').value.trim(),password:$('si_p').value});
  if(error){$('st').textContent=error.message;return}close();toast('Signed in');
 }
-function ui(){$('fab').hidden=!(USER||DEMO);$('who').hidden=DEMO;$('who').textContent=USER?'Sign out':'Owner sign in';render()}
+function ui(){$('fab').hidden=!(USER||DEMO);$('exp').hidden=!(USER||DEMO);$('who').hidden=DEMO;$('who').textContent=USER?'Sign out':'Owner sign in';render()}
 
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{
- const t=e.target.closest('[data-k],[data-id],[data-g],[data-a],[data-view],#back,#fab,#scrim,#who');if(!t)return;
+ const t=e.target.closest('[data-k],[data-id],[data-g],[data-a],[data-view],#back,#fab,#scrim,#who,#exp');if(!t)return;
  if(t.id==='scrim'){if(e.target===t)close();return}
  if(t.id==='back'){$('q').value='';if(location.hash)location.hash='';else render();return}
  if(t.id==='fab'){addForm();return}
+ if(t.id==='exp'){exportCSV();return}
  if(t.id==='who'){if(USER)sb.auth.signOut();else signIn();return}
  const a=t.dataset.a;
  if(a==='close'){close();return}
