@@ -120,3 +120,4 @@ a.lnk{display:inline-flex;align-items:center;color:var(--ink)}
 .dupbox .row{margin-top:8px}
 .dupbox .btn{flex:1}
 .dupbox .btn:not(.pri){background:#fff6e0}
+.btn.photo{display:flex;align-items:center;justify-content:center;width:100%;margin-top:10px;background:transparent;border:2px dashed var(--line);color:var(--ink)}
