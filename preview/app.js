@@ -78,7 +78,7 @@ let D=[],F={},sb=null,USER=null,QR=null;
 
 /* ---------- data ---------- */
 const toRow=o=>({cat:o.cat,title:o.title,creator:o.by||'',year:+o.year||null,genre:o.genre||null,platform:o.platform||null,players:o.players||null,minutes:+o.minutes||null,descr:o.desc||null,rules:o.rules||null,cover_url:o.cover||null,barcode:o.barcode||null,location:o.location||null});
-const fromRow=r=>({id:r.id,cat:r.cat,title:r.title,by:r.creator||'',year:r.year||'',genre:r.genre||'',platform:r.platform||'',players:r.players||'',minutes:r.minutes||'',desc:r.descr||'',rules:r.rules||'',cover:r.cover_url||'',barcode:r.barcode||'',location:r.location||''});
+const fromRow=r=>({id:r.id,cat:r.cat,title:r.title,by:r.creator||'',year:r.year||'',genre:r.genre||'',platform:r.platform||'',players:r.players||'',minutes:r.minutes||'',desc:r.descr||'',rules:r.rules||'',cover:r.cover_url||'',barcode:r.barcode||'',location:r.location||'',created:r.created_at||''});
 async function load(){
  if(DEMO){D=(window.HS_SEED||[]).slice();render();return}
  if(!sb){try{D=JSON.parse(localStorage.getItem('hs-cache')||'[]')}catch(e){D=[]}render();return}
@@ -253,10 +253,11 @@ async function textLookup(q,cat,keepTitle){
 
 /* ---------- export ---------- */
 async function exportCSV(){
- const cols=['cat','title','by','year','genre','platform','players','minutes','location','desc','rules','cover','barcode'];
- const head=['shelf','title','artist_author_maker','year','genre','platform','players','minutes','bin','description','how_to_play','cover_url','barcode'];
+ // Headers match the database columns exactly, so this file can be imported straight back into Supabase.
+ const cols=['id','cat','title','by','year','genre','platform','players','minutes','location','desc','rules','cover','barcode','created'];
+ const head=['id','cat','title','creator','year','genre','platform','players','minutes','location','descr','rules','cover_url','barcode','created_at'];
  const q=v=>{const t=String(v??'');return /[",\n\r]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t};
- const rows=[head.join(',')].concat(D.slice().sort((a,b)=>a.cat.localeCompare(b.cat)||a.title.localeCompare(b.title)).map(it=>cols.map(c=>q(c==='cat'?C(it.cat).n:it[c])).join(',')));
+ const rows=[head.join(',')].concat(D.slice().sort((a,b)=>a.cat.localeCompare(b.cat)||a.title.localeCompare(b.title)).map(it=>cols.map(c=>q(it[c])).join(',')));
  const d=new Date(),day=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
  const name=`home-shelf-backup-${day}.csv`,blob=new Blob(['\ufeff'+rows.join('\r\n')],{type:'text/csv'});
  try{const file=new File([blob],name,{type:'text/csv'});
