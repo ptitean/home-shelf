@@ -135,9 +135,12 @@ function swapCat(c){const o=curVals();o.cat=c;$('f_cat').value=c;$('flds').inner
 function fill(o){if(o.cat&&o.cat!==$('f_cat').value)swapCat(o.cat);for(const f of FIELDS){const el=$('f_'+f);if(el&&f!=='cat'&&o[f]!=null&&o[f]!==''&&o[f]!==0)el.value=String(o[f])}preview()}
 function preview(){const o=curVals();o.title=o.title||'New';o.by=o.by||'';$('cvp').innerHTML=cv(o)}
 
-async function save(){
+const norm=v=>String(v||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+const findDup=o=>D.find(i=>(o.barcode&&i.barcode&&i.barcode===o.barcode)||(i.cat===o.cat&&norm(i.title)&&norm(i.title)===norm(o.title)));
+async function save(force){
  const o=curVals(),id=$('f_id').value;
  if(!o.title){$('st').textContent='Add a title first.';$('f_title').focus();return}
+ if(!id&&!force){const d=findDup(o);if(d){const st=$('st');st.innerHTML=`<div class="dupbox"><b>Already on the shelf</b><span>${esc(d.title)}${d.location?' · '+esc(bin(d.location)):''} is on ${esc(C(d.cat).n)}. Add another copy?</span><div class="row"><button class="btn" data-a="close">Cancel</button><button class="btn pri" data-a="saveforce">Add another copy</button></div></div>`;st.scrollIntoView({block:'center',behavior:'smooth'});return}}
  if(DEMO){toast('Preview only. Connect Supabase to save.');return}
  if(!USER){toast('Sign in to add items.');return}
  $('st').textContent='Saving…';
@@ -228,10 +231,15 @@ async function onQuick(raw){
  const code=String(raw).replace(/[^\dX]/gi,'');if(!code||QSEEN.has(code))return;QSEEN.add(code);
  try{navigator.vibrate&&navigator.vibrate(60)}catch(e){}
  const li=document.createElement('div');li.className='qi t';li.textContent='Looking up '+code+'…';$('qlist').prepend(li);
- const dup=D.find(i=>i.barcode===code);if(dup){li.textContent='Already on the shelf: '+dup.title;return}
+ const dup=D.find(i=>i.barcode===code);if(dup){li.className='qi n';li.innerHTML=`<span><b>Already on the shelf</b><small>${esc(dup.title)}</small></span><button class="btn sm" data-a="qforce" data-code="${esc(code)}">Add another</button>`;return}
+ qAdd(code,li);
+}
+async function qAdd(code,li,force){
+ li.className='qi t';li.textContent='Looking up '+code+'…';
  let o=null;try{o=await resolveCode(code,$('q_cat')?$('q_cat').value:'games')}catch(e){}
  if(!o){li.className='qi n';li.innerHTML=`<span>No match for ${esc(code)}</span><button class="btn sm" data-a="qhand" data-code="${esc(code)}">Add by hand</button>`;return}
  if(o.cat==='games'&&$('q_bin')&&$('q_bin').value.trim())o.location=$('q_bin').value.trim();
+ if(!force){const d=findDup(o);if(d){li.className='qi n';li.innerHTML=`<span><b>Already on the shelf</b><small>${esc(d.title)}</small></span><button class="btn sm" data-a="qforce" data-code="${esc(code)}">Add another</button>`;return}}
  if(DEMO){li.className='qi';li.innerHTML=`${cv(o)}<span><b>${esc(o.title)}</b><small>Preview only, not saved</small></span><span></span>`;return}
  const {data,error}=await sb.from('items').insert(toRow(o)).select().single();
  if(error){li.textContent='Could not save '+o.title+': '+error.message;return}
@@ -294,10 +302,12 @@ document.addEventListener('click',e=>{
  if(a==='close'){close();return}
  if(a==='scan'){scan();return}
  if(a==='quick'){quick();return}
+ if(a==='qforce'){qAdd(t.dataset.code,t.closest('.qi'),true);return}
  if(a==='qundo'){if(sb)sb.from('items').delete().eq('id',t.dataset.id).then(({error})=>{const li=t.closest('.qi');if(li){li.className='qi t';li.textContent=error?'Could not undo':'Removed'}load()});return}
  if(a==='qhand'){const c=t.dataset.code,cat=$('q_cat')?$('q_cat').value:'games';close();addForm({cat,barcode:c});$('st').textContent='No match for '+c+'. Type the title and tap Look up, or fill it in.';return}
  if(a==='look'){const v=$('look').value.trim();if(v)textLookup(v,$('f_cat').value);return}
  if(a==='save'){save();return}
+ if(a==='saveforce'){save(true);return}
  if(a==='dosignin'){doSignIn();return}
  if(a==='edit'){const it=D.find(i=>i.id===t.dataset.id);if(it)addForm(Object.assign({},it));return}
  if(a==='del'){if(t.dataset.sure)del(t.dataset.id);else{t.dataset.sure=1;t.textContent='Tap again to remove'}return}
