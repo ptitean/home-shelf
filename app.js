@@ -33,12 +33,12 @@ function cover(it){
 }
 
 function card(it){
- const b=[];if(it.cat==='games'||it.cat==='video'){if(it.players)b.push(it.players+' players');if(it.minutes)b.push(it.minutes+' min');if(it.platform)b.push(it.platform)}else if(it.genre)b.push(it.genre);
+ const b=[];if(it.location)b.push(bin(it.location));if(it.cat==='games'||it.cat==='video'){if(it.players)b.push(it.players+' players');if(it.minutes)b.push(it.minutes+' min');if(it.platform)b.push(it.platform)}else if(it.genre)b.push(it.genre);
  return `<button class="it" data-c="${esc(it.cat)}" data-id="${esc(it.id)}">${cv(it)}<b>${esc(it.title)}</b><small>${esc(it.by)}${it.year?' · '+esc(it.year):''}</small><span class="badges">${b.map(x=>`<span class="badge">${esc(x)}</span>`).join('')}</span></button>`;
 }
 
 function row(it){
- const b=[];if(it.cat==='games'||it.cat==='video'){if(it.players)b.push(it.players+' players');if(it.minutes)b.push(it.minutes+' min');if(it.platform)b.push(it.platform)}else if(it.genre)b.push(it.genre);
+ const b=[];if(it.location)b.push(bin(it.location));if(it.cat==='games'||it.cat==='video'){if(it.players)b.push(it.players+' players');if(it.minutes)b.push(it.minutes+' min');if(it.platform)b.push(it.platform)}else if(it.genre)b.push(it.genre);
  return `<button class="li" data-id="${esc(it.id)}">${cv(it)}<span><b>${esc(it.title)}</b><small>${esc(it.by)}${it.year?' · '+esc(it.year):''}</small><span class="badges">${b.map(x=>`<span class="badge">${esc(x)}</span>`).join('')}</span></span><i aria-hidden="true">›</i></button>`;
 }
 let VIEW='tiles';try{VIEW=localStorage.getItem('hs-view')==='list'?'list':'tiles'}catch(e){}
@@ -46,22 +46,23 @@ const vt=()=>`<div class="vt" role="group" aria-label="View"><button data-view="
 const items=a=>VIEW==='list'?`<div class="list">${a.map(row).join('')}</div>`:`<div class="grid">${a.map(card).join('')}</div>`;
 function filters(k,list){
  const chip=(g,val,label)=>`<button class="chip" data-g="${g}" data-v="${esc(val)}" aria-pressed="${F[g]===String(val)}">${esc(label)}</button>`;
- if(k==='games'){return `<div class="chips"><em>Players</em>${['2','3','4','5','6'].map(n=>chip('pl',n,n==='6'?'6+':n)).join('')}</div><div class="chips"><em>Time</em>${chip('tm','s','Under 30 min')+chip('tm','m','30 to 60')+chip('tm','l','Over an hour')}</div>`}
+ if(k==='games'){return `<div class="chips"><em>Players</em>${['2','3','4','5','6'].map(n=>chip('pl',n,n==='6'?'6+':n)).join('')}</div><div class="chips"><em>Time</em>${chip('tm','s','Under 30 min')+chip('tm','m','30 to 60')+chip('tm','l','Over an hour')}</div>${(()=>{const bs=[...new Set(list.map(i=>i.location).filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b),undefined,{numeric:true}));return bs.length?`<div class="chips"><em>Bin</em>${bs.map(v=>chip('bin',v,/^\d+$/.test(v)?v:v)).join('')}</div>`:''})()}`}
  const key=k==='video'?'platform':'genre',vals=[...new Set(list.map(i=>i[key]).filter(Boolean))].sort();
  return vals.length?`<div class="chips"><em>${k==='video'?'Platform':'Genre'}</em>${vals.map(v=>chip('g',v,v)).join('')}</div>`:'';
 }
 function pass(it){
+ if(F.bin&&String(it.location)!==F.bin)return false;
  if(F.g&&(it.cat==='video'?it.platform:it.genre)!==F.g)return false;
  if(F.pl){const r=range(it.players),n=+F.pl;if(!r||(n<6?(n<r[0]||n>r[1]):r[1]<6))return false}
  if(F.tm){const m=+it.minutes||0;if(F.tm==='s'&&!(m&&m<30))return false;if(F.tm==='m'&&!(m>=30&&m<=60))return false;if(F.tm==='l'&&!(m>60))return false}
  return true;
 }
 
-const FIELDS=['cat','title','by','year','genre','platform','players','minutes','desc','rules','cover','barcode'];
+const FIELDS=['cat','title','by','year','genre','platform','players','minutes','desc','rules','cover','barcode','location'];
 const FS={
  music:[['title','Album title'],['by','Artist'],['year','Year','n'],['genre','Genre','','Rock, jazz, soul…'],['desc','About this album','t']],
  books:[['title','Book title'],['by','Author'],['year','Year published','n'],['genre','Genre','','Sci-fi, memoir…'],['desc','What it is about','t']],
- games:[['title','Game name'],['by','Publisher'],['players','Players','','2-4'],['minutes','Play time (minutes)','n','45'],['genre','Kind of game','','Strategy, party, family…'],['year','Year','n'],['desc','What the game is','t'],['rules','How to play','t']],
+ games:[['title','Game name'],['by','Publisher'],['players','Players','','2-4'],['minutes','Play time (minutes)','n','45'],['location','Clear bin #','','Blank if in its own box'],['genre','Kind of game','','Strategy, party, family…'],['year','Year','n'],['desc','What the game is','t'],['rules','How to play','t']],
  video:[['title','Game name'],['platform','Platform','','Switch, PS5…'],['players','Players','','1-4'],['genre','Genre','','Racing, RPG…'],['by','Studio'],['year','Year','n'],['desc','What the game is','t']]};
 const fsFor=c=>FS[['records','cds','tapes'].includes(c)?'music':c]||FS.music;
 function fieldsHTML(cat,p){
@@ -70,13 +71,14 @@ function fieldsHTML(cat,p){
  return `<div class="two">${short.map(inp).join('')}</div>`+long.map(([f,l])=>`<label class="f" for="f_${f}">${l}</label><textarea id="f_${f}" rows="3">${v(f)}</textarea>`).join('');
 }
 
+const bin=v=>/^\d+$/.test(String(v).trim())?'Bin '+String(v).trim():String(v);
 const cv=it=>`<span class="cv">${cover(it)}${it.cover&&/^https:\/\//.test(it.cover)?`<img src="${esc(it.cover)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:''}</span>`;
 const CFG=window.HS_CONFIG||{},DEMO=!CFG.url||!CFG.key||/YOUR_/.test(CFG.url+CFG.key);
 let D=[],F={},sb=null,USER=null,QR=null;
 
 /* ---------- data ---------- */
-const toRow=o=>({cat:o.cat,title:o.title,creator:o.by||'',year:+o.year||null,genre:o.genre||null,platform:o.platform||null,players:o.players||null,minutes:+o.minutes||null,descr:o.desc||null,rules:o.rules||null,cover_url:o.cover||null,barcode:o.barcode||null});
-const fromRow=r=>({id:r.id,cat:r.cat,title:r.title,by:r.creator||'',year:r.year||'',genre:r.genre||'',platform:r.platform||'',players:r.players||'',minutes:r.minutes||'',desc:r.descr||'',rules:r.rules||'',cover:r.cover_url||'',barcode:r.barcode||''});
+const toRow=o=>({cat:o.cat,title:o.title,creator:o.by||'',year:+o.year||null,genre:o.genre||null,platform:o.platform||null,players:o.players||null,minutes:+o.minutes||null,descr:o.desc||null,rules:o.rules||null,cover_url:o.cover||null,barcode:o.barcode||null,location:o.location||null});
+const fromRow=r=>({id:r.id,cat:r.cat,title:r.title,by:r.creator||'',year:r.year||'',genre:r.genre||'',platform:r.platform||'',players:r.players||'',minutes:r.minutes||'',desc:r.descr||'',rules:r.rules||'',cover:r.cover_url||'',barcode:r.barcode||'',location:r.location||''});
 async function load(){
  if(DEMO){D=(window.HS_SEED||[]).slice();render();return}
  if(!sb){try{D=JSON.parse(localStorage.getItem('hs-cache')||'[]')}catch(e){D=[]}render();return}
@@ -89,7 +91,7 @@ async function load(){
 function render(){
  const k=(location.hash||'').slice(1),cat=CATS.find(c=>c.k===k),q=$('q').value.trim().toLowerCase(),main=$('main');
  $('back').hidden=!cat&&!q;
- if(q){const r=D.filter(i=>[i.title,i.by,i.genre,i.platform].join(' ').toLowerCase().includes(q));$('ttl').textContent='Search';$('sub').textContent=r.length+' found';main.innerHTML=r.length?`<div class="bar"><span class="fl"></span>${vt()}</div>`+items(r):'<p class="empty">Nothing matches that yet.</p>';return}
+ if(q){const r=D.filter(i=>[i.title,i.by,i.genre,i.platform,i.location&&bin(i.location)].join(' ').toLowerCase().includes(q));$('ttl').textContent='Search';$('sub').textContent=r.length+' found';main.innerHTML=r.length?`<div class="bar"><span class="fl"></span>${vt()}</div>`+items(r):'<p class="empty">Nothing matches that yet.</p>';return}
  if(!cat){
   $('ttl').textContent='Home Shelf';$('sub').textContent=D.length+(D.length===1?' thing':' things')+' on the shelves';
   main.innerHTML=`<div class="tiles">${CATS.map(c=>{const n=D.filter(i=>i.cat===c.k).length;return `<button class="tile" data-k="${c.k}" style="background:${c.bg};color:${c.fg}">${ICON[c.k]}<b>${c.n}</b><span>${n} ${n===1?'item':'items'}</span></button>`}).join('')}</div>${DEMO?'<p class="note">Preview with sample items. Add your Supabase details to config.js to make it yours.</p>':''}`;
@@ -108,6 +110,7 @@ function detail(id){
  const facts=[it.year,it.genre,it.platform,it.players&&it.players+' players',it.minutes&&it.minutes+' min'].filter(Boolean);
  const bgg=it.cat==='games'?`<p><a class="lnk" href="https://boardgamegeek.com/geeksearch.php?action=search&objecttype=boardgame&q=${encodeURIComponent(it.title)}" target="_blank" rel="noopener">Full rules and reviews on BoardGameGeek</a></p>`:'';
  sheet(`<div class="hd">${cv(it)}<div style="flex:1"><h2>${esc(it.title)}</h2><div class="meta">${esc(it.by)}</div><div class="badges" style="margin-top:8px">${facts.map(f=>`<span class="badge">${esc(f)}</span>`).join('')}</div></div><button class="x" data-a="close" aria-label="Close">&times;</button></div>
+ ${it.location?`<div class="binbig">${/^\d+$/.test(String(it.location).trim())?`Clear bin <b>${esc(String(it.location).trim())}</b>`:`Kept in <b>${esc(it.location)}</b>`}</div>`:''}
  ${it.desc?`<h3>About</h3><p style="margin:0">${esc(it.desc)}</p>`:''}
  ${it.rules?`<h3>How to play</h3><p style="margin:0">${esc(it.rules)}</p>`:''}${bgg}
  ${USER||DEMO?`<div class="row"><button class="btn" data-a="edit" data-id="${esc(it.id)}">Edit</button><button class="btn" data-a="del" data-id="${esc(it.id)}">Remove</button></div>`:''}`);
@@ -183,7 +186,7 @@ async function bookSearch(q){
  return {cat:'books',title:b.title,by:(b.author_name||[]).join(', '),year:b.first_publish_year||'',genre:(b.subject||[])[0]||'',cover:b.cover_i?`https://covers.openlibrary.org/b/id/${b.cover_i}-M.jpg`:''};
 }
 const music=async q=>((await J(`https://musicbrainz.org/ws/2/release/?query=${encodeURIComponent(q)}&limit=8&fmt=json`)).releases)||[];
-const mbRel=r=>({cat:FMT((r.media||[]).map(m=>m.format||'').join(' ')),title:r.title,by:(r['artist-credit']||[]).map(a=>(a.name||'')+(a.joinphrase||'')).join(''),year:yr(r.date),cover:r['release-group']&&r['release-group'].id?`https://coverartarchive.org/release-group/${r['release-group'].id}/front-500`:`https://coverartarchive.org/release/${r.id}/front-500`,barcode:r.barcode||''});
+const mbRel=r=>({cat:FMT((r.media||[]).map(m=>m.format||'').join(' ')),title:r.title,by:(r['artist-credit']||[]).map(a=>(a.name||'')+(a.joinphrase||'')).join(''),year:yr(r.date),cover:r['release-group']&&r['release-group'].id?`https://coverartarchive.org/release-group/${r['release-group'].id}/front-500`:`https://coverartarchive.org/release/${r.id}/front-500`,barcode:r.barcode||'',location:r.location||''});
 async function addWiki(o,kind){
  if(!$('f_desc')||$('f_desc').value)return;
  try{const w=await wiki(`${o.title} ${o.by||''} ${kind}`);if(w&&w.desc)fill({desc:w.desc})}catch(e){}
@@ -214,6 +217,7 @@ function quick(){
  sheet(`<div class="hd"><h2 style="flex:1">Quick scan</h2><button class="x" data-a="close" aria-label="Close">&times;</button></div>
  <p class="meta" style="margin:0">Scan one barcode after another. Each is saved as soon as it's found. Books and music sort themselves; everything else goes on this shelf:</p>
  <select id="q_cat" aria-label="Shelf for games and other items" style="margin-top:8px">${CATS.map(c=>`<option value="${c.k}"${c.k===cat?' selected':''}>${c.n}</option>`).join('')}</select>
+ <div id="qbinrow"${cat==='games'?'':' hidden'}><label class="f" for="q_bin">Clear bin # for these games (optional)</label><input id="q_bin" inputmode="numeric" placeholder="Blank if in their own boxes"></div>
  <div id="reader" hidden></div><div class="status" id="st" aria-live="polite"></div>
  <div class="qlist" id="qlist"></div>
  <div class="row"><button class="btn pri" data-a="close" style="flex:1">Done</button></div>`);
@@ -227,10 +231,11 @@ async function onQuick(raw){
  const dup=D.find(i=>i.barcode===code);if(dup){li.textContent='Already on the shelf: '+dup.title;return}
  let o=null;try{o=await resolveCode(code,$('q_cat')?$('q_cat').value:'games')}catch(e){}
  if(!o){li.className='qi n';li.innerHTML=`<span>No match for ${esc(code)}</span><button class="btn sm" data-a="qhand" data-code="${esc(code)}">Add by hand</button>`;return}
+ if(o.cat==='games'&&$('q_bin')&&$('q_bin').value.trim())o.location=$('q_bin').value.trim();
  if(DEMO){li.className='qi';li.innerHTML=`${cv(o)}<span><b>${esc(o.title)}</b><small>Preview only, not saved</small></span><span></span>`;return}
  const {data,error}=await sb.from('items').insert(toRow(o)).select().single();
  if(error){li.textContent='Could not save '+o.title+': '+error.message;return}
- li.className='qi';li.innerHTML=`${cv(o)}<span><b>${esc(o.title)}</b><small>${esc(C(o.cat).n)}${o.by?' · '+esc(o.by):''}</small></span><button class="btn sm" data-a="qundo" data-id="${esc(data.id)}">Undo</button>`;
+ li.className='qi';li.innerHTML=`${cv(o)}<span><b>${esc(o.title)}</b><small>${esc(C(o.cat).n)}${o.location?' · '+esc(bin(o.location)):''}${o.by?' · '+esc(o.by):''}</small></span><button class="btn sm" data-a="qundo" data-id="${esc(data.id)}">Undo</button>`;
  load();
 }
 async function textLookup(q,cat,keepTitle){
@@ -285,7 +290,7 @@ document.addEventListener('click',e=>{
  if(t.dataset.g){F[t.dataset.g]=F[t.dataset.g]===t.dataset.v?undefined:t.dataset.v;render();return}
  if(t.classList.contains('it')||t.classList.contains('li'))detail(t.dataset.id);
 });
-document.addEventListener('change',e=>{if(e.target.id==='f_cat')swapCat(e.target.value)});
+document.addEventListener('change',e=>{if(e.target.id==='f_cat')swapCat(e.target.value);if(e.target.id==='q_cat'&&$('qbinrow'))$('qbinrow').hidden=e.target.value!=='games'});
 document.addEventListener('input',e=>{if(e.target.id==='f_cover'||e.target.id==='f_title')preview()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close();if(e.key==='Enter'&&e.target.id==='look'){const v=e.target.value.trim();if(v)textLookup(v,$('f_cat').value)}if(e.key==='Enter'&&e.target.id==='si_p')doSignIn()});
 $('q').addEventListener('input',render);
