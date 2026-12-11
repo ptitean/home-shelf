@@ -136,12 +136,12 @@ function detail(id){
 function addForm(pre){
  const k=(location.hash||'').slice(1),p=pre||{cat:CATS.some(c=>c.k===k)?k:'records'};
  sheet(`<div class="hd"><h2 style="flex:1">${p.id?'Edit item':'Add to the shelf'}</h2><button class="x" data-a="close" aria-label="Close">&times;</button></div>
- ${p.id?'':`<div class="scanrow"><button class="btn pri big" data-a="scan">Scan a barcode</button><button class="btn big alt" data-a="quick">Quick scan<small>many in a row</small></button></div><div id="reader" hidden></div>
+ ${p.id?`<div class="or"><input id="look" type="text" value="${esc(p.title||'')}" aria-label="Title to look up"><button class="btn" data-a="look">Fill blanks</button></div><p class="meta" style="margin:4px 0 0">Looks the title up again and fills only the empty fields.</p>`:`<div class="scanrow"><button class="btn pri big" data-a="scan">Scan a barcode</button><button class="btn big alt" data-a="quick">Quick scan<small>many in a row</small></button></div><div id="reader" hidden></div>
  <div class="or"><input id="look" type="text" placeholder="No barcode? Type the title" aria-label="Title to look up"><button class="btn" data-a="look">Look up</button></div>
  <label class="btn photo" for="ocr">Or snap the box title</label><input id="ocr" type="file" accept="image/*" capture="environment" hidden>`}
  <div class="status" id="st" aria-live="polite"></div>
  <div class="pv"><div id="cvp"></div><div style="flex:1"><label class="f" for="f_cat">Shelf</label><select id="f_cat">${CATS.map(c=>`<option value="${c.k}"${c.k===p.cat?' selected':''}>${c.n}</option>`).join('')}</select>
- <label class="f" for="f_cover">Cover image link (optional)</label><input id="f_cover" type="url" inputmode="url" value="${esc(p.cover||'')}"></div></div>
+ <input id="f_cover" type="hidden" value="${esc(p.cover||'')}"><div class="cvbtns"><span class="cvl">Cover</span><button class="btn sm" data-a="cvweb">Online</button><label class="btn sm" for="cvfile">Photo</label><input id="cvfile" type="file" accept="image/*" hidden><button class="btn sm" data-a="cvclear">Retro art</button></div></div></div>
  <input id="f_id" type="hidden" value="${esc(p.id||'')}"><input id="f_barcode" type="hidden" value="${esc(p.barcode||'')}">
  <div id="flds">${fieldsHTML(p.cat,p)}</div>
  <div class="row"><button class="btn pri" data-a="save" style="flex:1">Save to shelf</button></div>`);
@@ -149,7 +149,7 @@ function addForm(pre){
 }
 function curVals(){const o={};for(const f of FIELDS){const el=$('f_'+f);if(el&&el.value.trim())o[f]=el.value.trim()}return o}
 function swapCat(c){const o=curVals();o.cat=c;$('f_cat').value=c;$('flds').innerHTML=fieldsHTML(c,o);preview()}
-function fill(o){if(o.cat&&o.cat!==$('f_cat').value)swapCat(o.cat);for(const f of FIELDS){const el=$('f_'+f);if(el&&f!=='cat'&&o[f]!=null&&o[f]!==''&&o[f]!==0)el.value=String(o[f])}preview()}
+function fill(o){const editing=$('f_id')&&$('f_id').value;if(!editing&&o.cat&&o.cat!==$('f_cat').value)swapCat(o.cat);for(const f of FIELDS){const el=$('f_'+f);if(el&&f!=='cat'&&o[f]!=null&&o[f]!==''&&o[f]!==0&&!(editing&&el.value.trim()))el.value=String(o[f])}preview()}
 function preview(){const o=curVals();o.title=o.title||'New';o.by=o.by||'';$('cvp').innerHTML=cv(o)}
 
 const norm=v=>String(v||'').toLowerCase().replace(/[^a-z0-9]/g,'');
@@ -203,6 +203,43 @@ const yr=s=>{const m=String(s||'').match(/\d{4}/);return m?+m[0]:''};
 const two=s=>(String(s||'').match(/[^.!?]+[.!?]+/g)||[String(s||'')]).slice(0,2).join('').trim();
 const FMT=f=>/vinyl|"/i.test(f)?'records':/cassette/i.test(f)?'tapes':/cd/i.test(f)?'cds':null;
 const isMusic=c=>['records','cds','tapes'].includes(c);
+// Pull the facts from a Wikipedia article's info box, plus a short "how to play" from its Gameplay section.
+const wclean=v=>String(v||'').replace(/<ref[^>]*\/>/g,'').replace(/<ref[\s\S]*?<\/ref>/g,'').replace(/<!--[\s\S]*?-->/g,'').replace(/<br\s*\/?>/gi,'\n')
+ .replace(/\{\{\s*(?:nowrap|nobr|small)\s*\|([^{}]*)\}\}/gi,'$1').replace(/\{\{\s*(?:plainlist|plain list|unbulleted list|ubl|flatlist|flat list|hlist|bulleted list)\s*\|?/gi,'\n')
+ .replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g,'$1').replace(/\{\{[^{}]*\}\}/g,'').replace(/'{2,}/g,'').replace(/[{}]/g,'').replace(/<[^>]+>/g,'')
+ .split(/\n|\|/).map(x=>x.replace(/^\s*[*#:]\s*/,'').replace(/&nbsp;/g,' ').trim()).filter(Boolean);
+function ibox(src,names,raw){for(const n of names){const m=src.match(new RegExp('\\n\\s*\\|\\s*'+n+'\\s*=([\\s\\S]*?)(?=\\n\\s*\\|\\s*[A-Za-z_ ]+\\s*=|\\n\\}\\})','i'));if(m){if(raw)return m[1];const v=wclean(m[1]);if(v.length)return v}}return []}
+function gameplay(text){
+ const m=('\n'+String(text||'')).match(/\n==\s*(Gameplay|Game play|Rules|How to play|Play|Game mechanics|Overview)\s*==\s*\n([\s\S]*?)(?=\n==[^=]|$)/i);if(!m)return '';
+ const t=m[2].replace(/\n=+[^=\n]+=+\n/g,'\n').replace(/\s+/g,' ').trim(),ss=t.match(/[^.!?]+[.!?]+/g)||[t];let out='';
+ for(const x of ss){if((out+x).length>600)break;out+=x}return out.trim();
+}
+async function wikiDetails(title,cat){
+ const d=await J(`https://en.wikipedia.org/w/api.php?action=query&prop=revisions|extracts&rvprop=content&rvslots=main&explaintext=1&exsectionformat=wiki&redirects=1&titles=${encodeURIComponent(title)}&format=json&formatversion=2&origin=*`);
+ const pg=d&&d.query&&d.query.pages&&d.query.pages[0];if(!pg||!pg.revisions)return {};
+ return parseDetails(pg.revisions[0].slots.main.content||'',pg.extract||'',cat);
+}
+function parseDetails(src,extract,cat){
+ const o={};let m;
+ // Box art: the image in the article's info box (Wikipedia's own preview skips most box art).
+ const im=String(ibox(src,['image','image_file','cover'],true)||'').replace(/<!--[\s\S]*?-->/g,'').replace(/^\s*\[\[/,'').replace(/^\s*(File|Image):/i,'').split(/[|\]\n]/)[0].trim();
+ if(/\.(jpe?g|png|gif|webp|svg)$/i.test(im))o.cover='https://en.wikipedia.org/wiki/Special:FilePath/'+encodeURIComponent(im.replace(/ /g,'_'))+'?width=500';
+ const yr1=String(ibox(src,['years','date','released','release','published','first_publication','publication'],true)||'').replace(/<ref[\s\S]*?<\/ref>/g,'').match(/\b(1[89]\d\d|20\d\d)\b/);if(yr1)o.year=+yr1[1];
+ const gen=ibox(src,['genre','genres','type']).filter(g=>!/^(board|tabletop|video) game$/i.test(g));if(gen.length)o.genre=gen[0].replace(/\s*\(.*\)$/,'');
+ if(cat==='video'){
+  const dev=ibox(src,['developer','developers']),pub=ibox(src,['publisher','publishers']);if(dev.length||pub.length)o.by=(dev[0]||pub[0]).replace(/\s*\(.*\)$/,'');
+  const pf=ibox(src,['platform','platforms']);if(pf.length)o.platform=pf[0];
+  return o;
+ }
+ const pub=ibox(src,['publisher','publishers']);if(pub.length)o.by=pub[0].replace(/\s*\(.*\)$/,'');
+ const pl=ibox(src,['players','player_count']).join(' ');
+ if((m=pl.match(/(\d+)\s*(?:[–—\-]|to)\s*(\d+)/i)))o.players=m[1]+'-'+m[2];else if((m=pl.match(/(\d+)\s*\+/)))o.players=m[1]+'+';else if((m=pl.match(/\d+/)))o.players=m[0];
+ const pt=ibox(src,['playing_time','playtime','play_time','playing time']).join(' ');
+ if((m=pt.match(/(\d+)\s*(?:[–—\-]|to)\s*(\d+)\s*(hour|hr|h\b|min)/i))){const k=/min/i.test(m[3])?1:60;o.minutes=Math.round(((+m[1]+ +m[2])/2*k)/5)*5}
+ else if((m=pt.match(/(\d+(?:\.\d+)?)\s*(hour|hr|h\b|min)/i)))o.minutes=Math.round(+m[1]*(/min/i.test(m[2])?1:60));
+ const how=gameplay(extract);if(how)o.rules=how;
+ return o;
+}
 async function wiki(q){
  const s=await J(`https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(q)}&srlimit=1&format=json&origin=*`);
  const t=s&&s.query&&s.query.search[0]&&s.query.search[0].title;if(!t)return null;
@@ -231,7 +268,7 @@ async function resolveCode(code,cat){
  const rs=await music('barcode:'+code);
  if(rs.length){const m=mbRel(rs[0]);if(!m.cat)m.cat=isMusic(cat)?cat:'records';m.desc=await wdesc(m,'album');m.barcode=code;return m}
  try{const u=await J(`https://api.upcitemdb.com/prod/trial/lookup?upc=${code}`),it=(u.items||[])[0];
-  if(it){const o={cat,title:it.title,barcode:code};try{const w=await wiki(it.title+(cat==='games'?' board game':cat==='video'?' video game':''));if(w){o.desc=w.desc;o.cover=w.cover}}catch(e){}return o}}catch(e){}
+  if(it){const o={cat,title:it.title,barcode:code};try{const w=await wiki(it.title+(cat==='games'?' board game':cat==='video'?' video game':''));if(w){o.desc=w.desc;o.cover=w.cover;if(cat==='games'||cat==='video'){try{Object.assign(o,await wikiDetails(w.title,cat))}catch(e){}}}}catch(e){}return o}}catch(e){}
  return null;
 }
 async function lookupCode(raw){
@@ -295,7 +332,7 @@ async function textLookup(q,cat,keepTitle){
   const pf=cat==='video'&&$('f_platform')?$('f_platform').value.trim():'';
   let w=null;try{w=await wiki(q+(cat==='games'?' board game':cat==='video'?' '+(pf?pf+' ':'')+'video game':isMusic(cat)?' album':cat==='books'?' book':''))}catch(e){}
   if(!live())return;
-  if(w){o={desc:w.desc,cover:w.cover};if(!keepTitle)o.title=w.title.replace(/ \((board |video )?game\)$/,'');fill(o);$('st').textContent=cat==='games'?'Filled in. Add players and play time, then Save.':'Filled in. Check it, then tap Save.';return}
+  if(w){o={desc:w.desc,cover:w.cover};if(!keepTitle&&!($('f_id')&&$('f_id').value))o.title=w.title.replace(/ \((board |video )?game\)$/,'');if(cat==='games'||cat==='video'){if(live())$('st').textContent='Getting players, play time and rules…';try{Object.assign(o,await wikiDetails(w.title,cat))}catch(e){}}if(!live())return;fill(o);const miss=cat==='games'?['players','minutes'].filter(f=>$('f_'+f)&&!$('f_'+f).value):[];$('st').textContent=miss.length?'Filled in what I could find. Add '+miss.map(f=>f==='minutes'?'play time':f).join(' and ')+', then Save.':'Filled in. Check it, then tap Save.';return}
   $('st').textContent='Nothing found after a few tries. Check the spelling, or fill it in by hand.';
  }finally{clearTimeout(slow);const b2=document.querySelector('[data-a=look]');if(my===LK&&b2){b2.disabled=false;b2.textContent='Look up'}}
 }
@@ -326,6 +363,38 @@ async function readBox(file){
   if(!$('f_title').value)$('f_title').value=t;
   const s2=$('st');if(s2)s2.textContent+=' Not right? Fix the words above and tap Look up.';
  }catch(e){st.textContent="The photo reader didn't load. Check your connection, or type the title."}
+}
+
+/* ---------- find a cover online for whatever title is in the form ---------- */
+async function coverOnline(){
+ const st=$('st'),cat=$('f_cat').value,t=($('f_title')&&$('f_title').value.trim())||'',by=($('f_by')&&$('f_by').value.trim())||'';
+ if(!t){st.textContent='Add a title first.';return}
+ st.textContent='Looking for a cover online…';let url='';
+ try{
+  if(cat==='books'){const b=await bookSearch(t+(by?' '+by:''));url=b&&b.cover}
+  else if(isMusic(cat)){let rs=await music('release:"'+t.replace(/"/g,'')+'"'+(by?' AND artist:"'+by.replace(/"/g,'')+'"':''));if(!rs.length)rs=await music(t+' '+by);if(rs.length)url=mbRel(rs[0]).cover}
+  else{const w=await wiki(t+(cat==='games'?' board game':' video game'));if(w){try{url=(await wikiDetails(w.title,cat)).cover||''}catch(e){}url=url||w.cover}}
+ }catch(e){}
+ if(url){$('f_cover').value=url;preview();st.textContent='Found one. Tap Save to keep it.'}
+ else st.textContent='No cover found online. Try Photo instead.';
+}
+
+/* ---------- your own cover photo (stored free in Supabase Storage) ---------- */
+async function coverPhoto(file){
+ const st=$('st');
+ if(DEMO||!sb){st.textContent='Cover photos need the real app (Supabase connected).';return}
+ if(!USER){st.textContent='Sign in to add cover photos.';return}
+ st.textContent='Saving cover photo…';
+ try{
+  const img=await createImageBitmap(file),k=Math.min(1,800/Math.max(img.width,img.height)),c=document.createElement('canvas');
+  c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',0.82));
+  const path=`${Date.now()}-${Math.random().toString(36).slice(2,8)}.jpg`;
+  const {error}=await sb.storage.from('covers').upload(path,blob,{contentType:'image/jpeg',cacheControl:'31536000'});
+  if(error)throw error;
+  $('f_cover').value=sb.storage.from('covers').getPublicUrl(path).data.publicUrl;preview();
+  st.textContent='Cover photo added. Tap Save to keep it.';
+ }catch(e){st.textContent='Could not save the photo: '+((e&&e.message)||'try again')}
 }
 
 /* ---------- export ---------- */
@@ -370,6 +439,8 @@ document.addEventListener('click',e=>{
  const a=t.dataset.a;
  if(a==='close'){close();return}
  if(a==='scan'){scan();return}
+ if(a==='cvweb'){coverOnline();return}
+ if(a==='cvclear'){$('f_cover').value='';preview();$('st').textContent='Cover removed. Tap Save to keep the retro art.';return}
  if(a==='quick'){quick();return}
  if(a==='qforce'){qAdd(t.dataset.code,t.closest('.qi'),true);return}
  if(a==='qundo'){if(sb)sb.from('items').delete().eq('id',t.dataset.id).then(({error})=>{const li=t.closest('.qi');if(li){li.className='qi t';li.textContent=error?'Could not undo':'Removed'}load()});return}
@@ -385,7 +456,7 @@ document.addEventListener('click',e=>{
  if(t.dataset.g){F[t.dataset.g]=F[t.dataset.g]===t.dataset.v?undefined:t.dataset.v;render();return}
  if(t.classList.contains('it')||t.classList.contains('li'))detail(t.dataset.id);
 });
-document.addEventListener('change',e=>{if(e.target.id==='fgenre'){F.g=e.target.value||undefined;render();return}if(e.target.id==='fsort'){SORT=e.target.value;try{localStorage.setItem('hs-sort',SORT)}catch(x){}render();return}if(e.target.id==='ocr'&&e.target.files[0]){readBox(e.target.files[0]);e.target.value=''}if(e.target.id==='f_cat')swapCat(e.target.value);if(e.target.id==='q_cat'&&$('qbinrow'))$('qbinrow').hidden=e.target.value!=='games'});
+document.addEventListener('change',e=>{if(e.target.id==='cvfile'&&e.target.files[0]){coverPhoto(e.target.files[0]);e.target.value='';return}if(e.target.id==='fgenre'){F.g=e.target.value||undefined;render();return}if(e.target.id==='fsort'){SORT=e.target.value;try{localStorage.setItem('hs-sort',SORT)}catch(x){}render();return}if(e.target.id==='ocr'&&e.target.files[0]){readBox(e.target.files[0]);e.target.value=''}if(e.target.id==='f_cat')swapCat(e.target.value);if(e.target.id==='q_cat'&&$('qbinrow'))$('qbinrow').hidden=e.target.value!=='games'});
 document.addEventListener('input',e=>{if(e.target.id==='f_cover'||e.target.id==='f_title')preview()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close();if(e.key==='Enter'&&e.target.id==='look'){const v=e.target.value.trim();if(v)textLookup(v,$('f_cat').value)}if(e.key==='Enter'&&e.target.id==='si_p')doSignIn()});
 $('q').addEventListener('input',render);
