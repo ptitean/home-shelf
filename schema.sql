@@ -46,3 +46,12 @@ where not exists (select 1 from public.items where title = '...from the "Hungry 
 
 -- Added later: board game bin numbers (safe to run more than once).
 alter table public.items add column if not exists location text;
+
+-- Added later: cover photos you take yourself (free Supabase Storage, 1 GB).
+insert into storage.buckets (id, name, public) values ('covers', 'covers', true) on conflict (id) do nothing;
+drop policy if exists "owners add covers" on storage.objects;
+create policy "owners add covers" on storage.objects for insert to authenticated with check (bucket_id = 'covers');
+drop policy if exists "owners change covers" on storage.objects;
+create policy "owners change covers" on storage.objects for update to authenticated using (bucket_id = 'covers');
+drop policy if exists "owners remove covers" on storage.objects;
+create policy "owners remove covers" on storage.objects for delete to authenticated using (bucket_id = 'covers');

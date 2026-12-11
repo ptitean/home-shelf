@@ -141,7 +141,7 @@ function addForm(pre){
  <label class="btn photo" for="ocr">Or snap the box title</label><input id="ocr" type="file" accept="image/*" capture="environment" hidden>`}
  <div class="status" id="st" aria-live="polite"></div>
  <div class="pv"><div id="cvp"></div><div style="flex:1"><label class="f" for="f_cat">Shelf</label><select id="f_cat">${CATS.map(c=>`<option value="${c.k}"${c.k===p.cat?' selected':''}>${c.n}</option>`).join('')}</select>
- <label class="f" for="f_cover">Cover image link (optional)</label><input id="f_cover" type="url" inputmode="url" value="${esc(p.cover||'')}"></div></div>
+ <input id="f_cover" type="hidden" value="${esc(p.cover||'')}"><div class="cvbtns"><label class="btn sm" for="cvfile">Take cover photo</label><input id="cvfile" type="file" accept="image/*" hidden><button class="btn sm ghost" data-a="cvclear">Use retro art</button></div></div></div>
  <input id="f_id" type="hidden" value="${esc(p.id||'')}"><input id="f_barcode" type="hidden" value="${esc(p.barcode||'')}">
  <div id="flds">${fieldsHTML(p.cat,p)}</div>
  <div class="row"><button class="btn pri" data-a="save" style="flex:1">Save to shelf</button></div>`);
@@ -362,6 +362,24 @@ async function readBox(file){
  }catch(e){st.textContent="The photo reader didn't load. Check your connection, or type the title."}
 }
 
+/* ---------- your own cover photo (stored free in Supabase Storage) ---------- */
+async function coverPhoto(file){
+ const st=$('st');
+ if(DEMO||!sb){st.textContent='Cover photos need the real app (Supabase connected).';return}
+ if(!USER){st.textContent='Sign in to add cover photos.';return}
+ st.textContent='Saving cover photo…';
+ try{
+  const img=await createImageBitmap(file),k=Math.min(1,800/Math.max(img.width,img.height)),c=document.createElement('canvas');
+  c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',0.82));
+  const path=`${Date.now()}-${Math.random().toString(36).slice(2,8)}.jpg`;
+  const {error}=await sb.storage.from('covers').upload(path,blob,{contentType:'image/jpeg',cacheControl:'31536000'});
+  if(error)throw error;
+  $('f_cover').value=sb.storage.from('covers').getPublicUrl(path).data.publicUrl;preview();
+  st.textContent='Cover photo added. Tap Save to keep it.';
+ }catch(e){st.textContent='Could not save the photo: '+((e&&e.message)||'try again')}
+}
+
 /* ---------- export ---------- */
 async function exportCSV(){
  // Headers match the database columns exactly, so this file can be imported straight back into Supabase.
@@ -404,6 +422,7 @@ document.addEventListener('click',e=>{
  const a=t.dataset.a;
  if(a==='close'){close();return}
  if(a==='scan'){scan();return}
+ if(a==='cvclear'){$('f_cover').value='';preview();$('st').textContent='Cover removed. Tap Save to keep the retro art.';return}
  if(a==='quick'){quick();return}
  if(a==='qforce'){qAdd(t.dataset.code,t.closest('.qi'),true);return}
  if(a==='qundo'){if(sb)sb.from('items').delete().eq('id',t.dataset.id).then(({error})=>{const li=t.closest('.qi');if(li){li.className='qi t';li.textContent=error?'Could not undo':'Removed'}load()});return}
@@ -419,7 +438,7 @@ document.addEventListener('click',e=>{
  if(t.dataset.g){F[t.dataset.g]=F[t.dataset.g]===t.dataset.v?undefined:t.dataset.v;render();return}
  if(t.classList.contains('it')||t.classList.contains('li'))detail(t.dataset.id);
 });
-document.addEventListener('change',e=>{if(e.target.id==='fgenre'){F.g=e.target.value||undefined;render();return}if(e.target.id==='fsort'){SORT=e.target.value;try{localStorage.setItem('hs-sort',SORT)}catch(x){}render();return}if(e.target.id==='ocr'&&e.target.files[0]){readBox(e.target.files[0]);e.target.value=''}if(e.target.id==='f_cat')swapCat(e.target.value);if(e.target.id==='q_cat'&&$('qbinrow'))$('qbinrow').hidden=e.target.value!=='games'});
+document.addEventListener('change',e=>{if(e.target.id==='cvfile'&&e.target.files[0]){coverPhoto(e.target.files[0]);e.target.value='';return}if(e.target.id==='fgenre'){F.g=e.target.value||undefined;render();return}if(e.target.id==='fsort'){SORT=e.target.value;try{localStorage.setItem('hs-sort',SORT)}catch(x){}render();return}if(e.target.id==='ocr'&&e.target.files[0]){readBox(e.target.files[0]);e.target.value=''}if(e.target.id==='f_cat')swapCat(e.target.value);if(e.target.id==='q_cat'&&$('qbinrow'))$('qbinrow').hidden=e.target.value!=='games'});
 document.addEventListener('input',e=>{if(e.target.id==='f_cover'||e.target.id==='f_title')preview()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close();if(e.key==='Enter'&&e.target.id==='look'){const v=e.target.value.trim();if(v)textLookup(v,$('f_cat').value)}if(e.key==='Enter'&&e.target.id==='si_p')doSignIn()});
 $('q').addEventListener('input',render);
