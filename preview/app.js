@@ -221,6 +221,9 @@ async function wikiDetails(title,cat){
 }
 function parseDetails(src,extract,cat){
  const o={};let m;
+ // Box art: the image in the article's info box (Wikipedia's own preview skips most box art).
+ const im=String(ibox(src,['image','image_file','cover'],true)||'').replace(/<!--[\s\S]*?-->/g,'').replace(/^\s*\[\[/,'').replace(/^\s*(File|Image):/i,'').split(/[|\]\n]/)[0].trim();
+ if(/\.(jpe?g|png|gif|webp|svg)$/i.test(im))o.cover='https://en.wikipedia.org/wiki/Special:FilePath/'+encodeURIComponent(im.replace(/ /g,'_'))+'?width=500';
  const yr1=String(ibox(src,['years','date','released','release','published','first_publication','publication'],true)||'').replace(/<ref[\s\S]*?<\/ref>/g,'').match(/\b(1[89]\d\d|20\d\d)\b/);if(yr1)o.year=+yr1[1];
  const gen=ibox(src,['genre','genres','type']).filter(g=>!/^(board|tabletop|video) game$/i.test(g));if(gen.length)o.genre=gen[0].replace(/\s*\(.*\)$/,'');
  if(cat==='video'){
