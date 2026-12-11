@@ -186,7 +186,19 @@ async function scan(){if(QR){await stopScan();return}$('st').textContent='Point 
 async function stopScan(){const q=QR;QR=null;if(q){try{await q.stop();q.clear()}catch(e){}}const r=$('reader');if(r)r.hidden=true}
 
 /* ---------- free lookups ---------- */
-const J=async u=>{const r=await fetch(u,{headers:{Accept:'application/json'}});if(!r.ok)throw new Error(r.status);return r.json()};
+// Free services sometimes stumble on the first request (busy, rate-limited or slow to wake).
+// Retry up to 3 times with a short pause, and give up on any single try after 9 seconds.
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function J(u,tries=3){
+ let last=null;
+ for(let i=0;i<tries;i++){
+  const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),9000);
+  try{const r=await fetch(u,{signal:ac.signal});clearTimeout(tm);if(r.ok)return await r.json();last=new Error('HTTP '+r.status);if(r.status<500&&r.status!==429)break}
+  catch(e){clearTimeout(tm);last=e}
+  if(i<tries-1)await sleep(900*(i+1));
+ }
+ throw last||new Error('failed');
+}
 const yr=s=>{const m=String(s||'').match(/\d{4}/);return m?+m[0]:''};
 const two=s=>(String(s||'').match(/[^.!?]+[.!?]+/g)||[String(s||'')]).slice(0,2).join('').trim();
 const FMT=f=>/vinyl|"/i.test(f)?'records':/cassette/i.test(f)?'tapes':/cd/i.test(f)?'cds':null;
@@ -263,17 +275,29 @@ async function qAdd(code,li,force){
  li.className='qi';li.innerHTML=`${cv(o)}<span><b>${esc(o.title)}</b><small>${esc(C(o.cat).n)}${o.location?' · '+esc(bin(o.location)):''}${o.by?' · '+esc(o.by):''}</small></span><button class="btn sm" data-a="qundo" data-id="${esc(data.id)}">Undo</button>`;
  load();
 }
+let LK=0;
 async function textLookup(q,cat,keepTitle){
- const st=$('st');st.textContent='Looking up…';
+ const my=++LK,st=$('st'),btn=document.querySelector('[data-a=look]'),live=()=>my===LK&&$('st');
+ st.textContent='Looking up…';if(btn){btn.disabled=true;btn.textContent='Looking…'}
+ const slow=setTimeout(()=>{if(live())$('st').textContent='Still looking… some sources are slow to answer.'},4000);
  try{
   let o=null;
-  if(cat==='books')o=await bookSearch(q);
-  else if(isMusic(cat)){const rs=await music('release:"'+q.replace(/"/g,'')+'"'),want={records:/vinyl|"/i,cds:/cd/i,tapes:/cassette/i}[cat],r=rs.find(r=>want.test((r.media||[]).map(m=>m.format||'').join(' ')))||rs[0];if(r){o=mbRel(r);o.cat=cat}}
-  if(o){fill(o);await addWiki(o,cat==='books'?'book':'album');done();return}
-  const pf=cat==='video'&&$('f_platform')?$('f_platform').value.trim():'';const w=await wiki(q+(cat==='games'?' board game':cat==='video'?' '+(pf?pf+' ':'')+'video game':''));
-  if(w){o={desc:w.desc,cover:w.cover};if(!keepTitle)o.title=w.title.replace(/ \((board |video )?game\)$/,'');fill(o);st.textContent=cat==='games'?'Filled in. Add players and play time, then Save.':'Filled in. Check it, then tap Save.';return}
-  st.textContent='Nothing found. Fill it in by hand.';
- }catch(e){st.textContent='Lookup failed. Fill it in by hand.'}
+  try{
+   if(cat==='books')o=await bookSearch(q);
+   else if(isMusic(cat)){
+    const clean=q.replace(/"/g,'');let rs=await music('release:"'+clean+'"');if(!rs.length)rs=await music(clean);
+    const want={records:/vinyl|"/i,cds:/cd/i,tapes:/cassette/i}[cat],r=rs.find(r=>want.test((r.media||[]).map(m=>m.format||'').join(' ')))||rs[0];
+    if(r){o=mbRel(r);o.cat=cat}
+   }
+  }catch(e){o=null}
+  if(!live())return;
+  if(o){fill(o);await addWiki(o,cat==='books'?'book':'album');if(live())done();return}
+  const pf=cat==='video'&&$('f_platform')?$('f_platform').value.trim():'';
+  let w=null;try{w=await wiki(q+(cat==='games'?' board game':cat==='video'?' '+(pf?pf+' ':'')+'video game':isMusic(cat)?' album':cat==='books'?' book':''))}catch(e){}
+  if(!live())return;
+  if(w){o={desc:w.desc,cover:w.cover};if(!keepTitle)o.title=w.title.replace(/ \((board |video )?game\)$/,'');fill(o);$('st').textContent=cat==='games'?'Filled in. Add players and play time, then Save.':'Filled in. Check it, then tap Save.';return}
+  $('st').textContent='Nothing found after a few tries. Check the spelling, or fill it in by hand.';
+ }finally{clearTimeout(slow);const b2=document.querySelector('[data-a=look]');if(my===LK&&b2){b2.disabled=false;b2.textContent='Look up'}}
 }
 
 /* ---------- photo of the box: read the title on the phone (Tesseract) ---------- */
