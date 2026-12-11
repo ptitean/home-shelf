@@ -131,3 +131,6 @@ a.lnk{display:inline-flex;align-items:center;color:var(--ink)}
 .cvbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .cvbtns .btn{flex:1 1 auto;display:inline-flex;align-items:center;justify-content:center}
 .btn.ghost{background:transparent;border:2px solid var(--line)}
+.cvbtns{align-items:center}
+.cvbtns .cvl{flex:1 0 100%;font-size:13px;font-weight:600;color:var(--mute);margin-bottom:-2px}
+.cvbtns .btn{flex:1 1 0;padding:0 8px}

@@ -141,7 +141,7 @@ function addForm(pre){
  <label class="btn photo" for="ocr">Or snap the box title</label><input id="ocr" type="file" accept="image/*" capture="environment" hidden>`}
  <div class="status" id="st" aria-live="polite"></div>
  <div class="pv"><div id="cvp"></div><div style="flex:1"><label class="f" for="f_cat">Shelf</label><select id="f_cat">${CATS.map(c=>`<option value="${c.k}"${c.k===p.cat?' selected':''}>${c.n}</option>`).join('')}</select>
- <input id="f_cover" type="hidden" value="${esc(p.cover||'')}"><div class="cvbtns"><label class="btn sm" for="cvfile">Take cover photo</label><input id="cvfile" type="file" accept="image/*" hidden><button class="btn sm ghost" data-a="cvclear">Use retro art</button></div></div></div>
+ <input id="f_cover" type="hidden" value="${esc(p.cover||'')}"><div class="cvbtns"><span class="cvl">Cover</span><button class="btn sm" data-a="cvweb">Online</button><label class="btn sm" for="cvfile">Photo</label><input id="cvfile" type="file" accept="image/*" hidden><button class="btn sm" data-a="cvclear">Retro art</button></div></div></div>
  <input id="f_id" type="hidden" value="${esc(p.id||'')}"><input id="f_barcode" type="hidden" value="${esc(p.barcode||'')}">
  <div id="flds">${fieldsHTML(p.cat,p)}</div>
  <div class="row"><button class="btn pri" data-a="save" style="flex:1">Save to shelf</button></div>`);
@@ -365,6 +365,20 @@ async function readBox(file){
  }catch(e){st.textContent="The photo reader didn't load. Check your connection, or type the title."}
 }
 
+/* ---------- find a cover online for whatever title is in the form ---------- */
+async function coverOnline(){
+ const st=$('st'),cat=$('f_cat').value,t=($('f_title')&&$('f_title').value.trim())||'',by=($('f_by')&&$('f_by').value.trim())||'';
+ if(!t){st.textContent='Add a title first.';return}
+ st.textContent='Looking for a cover online…';let url='';
+ try{
+  if(cat==='books'){const b=await bookSearch(t+(by?' '+by:''));url=b&&b.cover}
+  else if(isMusic(cat)){let rs=await music('release:"'+t.replace(/"/g,'')+'"'+(by?' AND artist:"'+by.replace(/"/g,'')+'"':''));if(!rs.length)rs=await music(t+' '+by);if(rs.length)url=mbRel(rs[0]).cover}
+  else{const w=await wiki(t+(cat==='games'?' board game':' video game'));if(w){try{url=(await wikiDetails(w.title,cat)).cover||''}catch(e){}url=url||w.cover}}
+ }catch(e){}
+ if(url){$('f_cover').value=url;preview();st.textContent='Found one. Tap Save to keep it.'}
+ else st.textContent='No cover found online. Try Photo instead.';
+}
+
 /* ---------- your own cover photo (stored free in Supabase Storage) ---------- */
 async function coverPhoto(file){
  const st=$('st');
@@ -425,6 +439,7 @@ document.addEventListener('click',e=>{
  const a=t.dataset.a;
  if(a==='close'){close();return}
  if(a==='scan'){scan();return}
+ if(a==='cvweb'){coverOnline();return}
  if(a==='cvclear'){$('f_cover').value='';preview();$('st').textContent='Cover removed. Tap Save to keep the retro art.';return}
  if(a==='quick'){quick();return}
  if(a==='qforce'){qAdd(t.dataset.code,t.closest('.qi'),true);return}
