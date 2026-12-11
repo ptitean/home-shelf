@@ -46,7 +46,7 @@ const vt=()=>`<div class="vt" role="group" aria-label="View"><button data-view="
 const items=a=>VIEW==='list'?`<div class="list">${a.map(row).join('')}</div>`:`<div class="grid">${a.map(card).join('')}</div>`;
 function filters(k,list){
  const chip=(g,val,label)=>`<button class="chip" data-g="${g}" data-v="${esc(val)}" aria-pressed="${F[g]===String(val)}">${esc(label)}</button>`;
- if(k==='games'){return `<div class="chips"><em>Players</em>${['2','3','4','5','6'].map(n=>chip('pl',n,n==='6'?'6+':n)).join('')}</div><div class="chips"><em>Time</em>${chip('tm','s','Under 30 min')+chip('tm','m','30 to 60')+chip('tm','l','Over an hour')}</div>${(()=>{const bs=[...new Set(list.map(i=>i.location).filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b),undefined,{numeric:true}));return bs.length?`<div class="chips"><em>Bin</em>${bs.map(v=>chip('bin',v,/^\d+$/.test(v)?v:v)).join('')}</div>`:''})()}`}
+ if(k==='games'){return `<div class="chips"><em>Players</em>${['2','3','4','5','6'].map(n=>chip('pl',n,n==='6'?'6+':n)).join('')}</div><div class="chips"><em>Time</em>${chip('tm','s','Under 30 min')+chip('tm','m','30 to 60')+chip('tm','l','Over an hour')}</div>${(()=>{const bs=[...new Set(list.map(i=>i.location).filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b),undefined,{numeric:true}));return (bs.length||list.length)?`<div class="chips"><em>Bin</em>${chip('bin','__none','Not in a bin')}${bs.map(v=>chip('bin',v,v)).join('')}</div>`:''})()}`}
  const vals=[...new Set(list.flatMap(i=>tags(k==='video'?i.platform:i.genre)))].sort((a,b)=>a.localeCompare(b));
  return vals.length?`<label class="sl"><select id="fgenre" aria-label="${k==='video'?'Platform':'Genre'}"><option value="">${k==='video'?'All platforms':'All genres'}</option>${vals.map(v=>`<option value="${esc(v)}"${F.g===v?' selected':''}>${esc(v)}</option>`).join('')}</select></label>`:'';
 }
@@ -67,7 +67,7 @@ function sorted(a){
   :t);
 }
 function pass(it){
- if(F.bin&&String(it.location)!==F.bin)return false;
+ if(F.bin&&(F.bin==='__none'?!!String(it.location||'').trim():String(it.location)!==F.bin))return false;
  if(F.g&&!tags(it.cat==='video'?it.platform:it.genre).includes(F.g))return false;
  if(F.pl){const r=range(it.players),n=+F.pl;if(!r||(n<6?(n<r[0]||n>r[1]):r[1]<6))return false}
  if(F.tm){const m=+it.minutes||0;if(F.tm==='s'&&!(m&&m<30))return false;if(F.tm==='m'&&!(m>=30&&m<=60))return false;if(F.tm==='l'&&!(m>60))return false}
