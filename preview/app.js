@@ -44,9 +44,16 @@ function row(it){
 let VIEW='tiles';try{VIEW=localStorage.getItem('hs-view')==='list'?'list':'tiles'}catch(e){}
 const vt=()=>`<div class="vt" role="group" aria-label="View"><button data-view="tiles" aria-pressed="${VIEW==='tiles'}"><svg viewBox="0 0 16 16"><rect x="1" y="1" width="6" height="6" rx="1" fill="currentColor"/><rect x="9" y="1" width="6" height="6" rx="1" fill="currentColor"/><rect x="1" y="9" width="6" height="6" rx="1" fill="currentColor"/><rect x="9" y="9" width="6" height="6" rx="1" fill="currentColor"/></svg>Tiles</button><button data-view="list" aria-pressed="${VIEW==='list'}"><svg viewBox="0 0 16 16"><rect x="1" y="2" width="14" height="2.5" rx="1" fill="currentColor"/><rect x="1" y="7" width="14" height="2.5" rx="1" fill="currentColor"/><rect x="1" y="12" width="14" height="2.5" rx="1" fill="currentColor"/></svg>List</button></div>`;
 const items=a=>VIEW==='list'?`<div class="list">${a.map(row).join('')}</div>`:`<div class="grid">${a.map(card).join('')}</div>`;
+function gameSelects(list){
+ const bs=[...new Set(list.map(i=>String(i.location||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
+ const kinds=[...new Set(list.flatMap(i=>tags(i.genre)))].sort((a,b)=>a.localeCompare(b));
+ const opt=(v,l,cur)=>`<option value="${esc(v)}"${cur===v?' selected':''}>${esc(l)}</option>`;
+ return `<label class="sl"><select id="fbin" aria-label="Bin">${opt('','All bins',F.bin||'')}${opt('__none','Not in a bin',F.bin)}${bs.map(v=>opt(v,/^\d+$/.test(v)?'Bin '+v:v,F.bin)).join('')}</select></label>`+
+  (kinds.length?`<label class="sl"><select id="fgenre" aria-label="Kind of game">${opt('','All kinds',F.g||'')}${kinds.map(v=>opt(v,v,F.g)).join('')}</select></label>`:'');
+}
 function filters(k,list){
  const chip=(g,val,label)=>`<button class="chip" data-g="${g}" data-v="${esc(val)}" aria-pressed="${F[g]===String(val)}">${esc(label)}</button>`;
- if(k==='games'){return `<div class="chips"><em>Players</em>${['2','3','4','5','6'].map(n=>chip('pl',n,n==='6'?'6+':n)).join('')}</div><div class="chips"><em>Time</em>${chip('tm','s','Under 30 min')+chip('tm','m','30 to 60')+chip('tm','l','Over an hour')}</div>${(()=>{const bs=[...new Set(list.map(i=>i.location).filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b),undefined,{numeric:true}));return (bs.length||list.length)?`<div class="chips"><em>Bin</em>${chip('bin','__none','Not in a bin')}${bs.map(v=>chip('bin',v,v)).join('')}</div>`:''})()}`}
+ if(k==='games'){return `<div class="chips"><em>Players</em>${['2','3','4','5','6'].map(n=>chip('pl',n,n==='6'?'6+':n)).join('')}</div><div class="chips"><em>Time</em>${chip('tm','s','Under 30 min')+chip('tm','m','30 to 60')+chip('tm','l','Over an hour')}</div>`}
  const vals=[...new Set(list.flatMap(i=>tags(k==='video'?i.platform:i.genre)))].sort((a,b)=>a.localeCompare(b));
  return vals.length?`<label class="sl"><select id="fgenre" aria-label="${k==='video'?'Platform':'Genre'}"><option value="">${k==='video'?'All platforms':'All genres'}</option>${vals.map(v=>`<option value="${esc(v)}"${F.g===v?' selected':''}>${esc(v)}</option>`).join('')}</select></label>`:'';
 }
@@ -115,7 +122,7 @@ function render(){
  }
  const list=D.filter(i=>i.cat===k),shown=sorted(list.filter(pass));
  $('ttl').textContent=cat.n;$('sub').textContent=`${shown.length} of ${list.length}`;
- main.innerHTML=(k==='games'?`<div class="bar"><div class="fl">${filters(k,list)}</div></div>`:'')+`<div class="bar ctrls">${k==='games'?'':filters(k,list)}${sortSel(k)}${vt()}</div>`+(shown.length?items(shown):`<p class="empty">${list.length?'Nothing fits those filters.':USER?'Empty shelf. Tap + Add to start it.':'Nothing on this shelf yet.'}</p>`);
+ main.innerHTML=(k==='games'?`<div class="bar"><div class="fl">${filters(k,list)}</div></div>`:'')+`<div class="bar ctrls">${k==='games'?gameSelects(list):filters(k,list)}${sortSel(k)}${vt()}</div>`+(shown.length?items(shown):`<p class="empty">${list.length?'Nothing fits those filters.':USER?'Empty shelf. Tap + Add to start it.':'Nothing on this shelf yet.'}</p>`);
 }
 function sheet(html){$('layer').innerHTML=`<div class="scrim" id="scrim"><div class="sheet" role="dialog" aria-modal="true">${html}</div></div>`}
 function close(){stopScan();$('layer').innerHTML=''}
@@ -456,7 +463,7 @@ document.addEventListener('click',e=>{
  if(t.dataset.g){F[t.dataset.g]=F[t.dataset.g]===t.dataset.v?undefined:t.dataset.v;render();return}
  if(t.classList.contains('it')||t.classList.contains('li'))detail(t.dataset.id);
 });
-document.addEventListener('change',e=>{if(e.target.id==='cvfile'&&e.target.files[0]){coverPhoto(e.target.files[0]);e.target.value='';return}if(e.target.id==='fgenre'){F.g=e.target.value||undefined;render();return}if(e.target.id==='fsort'){SORT=e.target.value;try{localStorage.setItem('hs-sort',SORT)}catch(x){}render();return}if(e.target.id==='ocr'&&e.target.files[0]){readBox(e.target.files[0]);e.target.value=''}if(e.target.id==='f_cat')swapCat(e.target.value);if(e.target.id==='q_cat'&&$('qbinrow'))$('qbinrow').hidden=e.target.value!=='games'});
+document.addEventListener('change',e=>{if(e.target.id==='cvfile'&&e.target.files[0]){coverPhoto(e.target.files[0]);e.target.value='';return}if(e.target.id==='fgenre'){F.g=e.target.value||undefined;render();return}if(e.target.id==='fbin'){F.bin=e.target.value||undefined;render();return}if(e.target.id==='fsort'){SORT=e.target.value;try{localStorage.setItem('hs-sort',SORT)}catch(x){}render();return}if(e.target.id==='ocr'&&e.target.files[0]){readBox(e.target.files[0]);e.target.value=''}if(e.target.id==='f_cat')swapCat(e.target.value);if(e.target.id==='q_cat'&&$('qbinrow'))$('qbinrow').hidden=e.target.value!=='games'});
 document.addEventListener('input',e=>{if(e.target.id==='f_cover'||e.target.id==='f_title')preview()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close();if(e.key==='Enter'&&e.target.id==='look'){const v=e.target.value.trim();if(v)textLookup(v,$('f_cat').value)}if(e.key==='Enter'&&e.target.id==='si_p')doSignIn()});
 $('q').addEventListener('input',render);
