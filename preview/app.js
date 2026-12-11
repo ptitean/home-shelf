@@ -115,7 +115,8 @@ async function load(){
 function render(){
  const k=(location.hash||'').slice(1),cat=CATS.find(c=>c.k===k),q=$('q').value.trim().toLowerCase(),main=$('main');
  $('back').hidden=!cat&&!q;
- if(k==='pick'&&!q){if(!SPIN)renderPick();return}
+ document.body.classList.toggle('picking',k==='pick');
+ if(k==='pick'){$('q').value='';if(!SPIN)renderPick();return}
  if(q){const r=D.filter(i=>[i.title,i.by,i.genre,i.platform,i.location&&bin(i.location)].join(' ').toLowerCase().includes(q));$('ttl').textContent='Search';$('sub').textContent=r.length+' found';main.innerHTML=r.length?`<div class="bar"><span class="fl"></span>${vt()}</div>`+items(r):'<p class="empty">Nothing matches that yet.</p>';return}
  if(!cat){
   $('ttl').textContent='Home Shelf';$('sub').textContent=D.length+(D.length===1?' thing':' things')+' on the shelves';

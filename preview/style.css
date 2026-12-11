@@ -161,3 +161,4 @@ a.lnk{display:inline-flex;align-items:center;color:var(--ink)}
 .result>span,.result>small{color:var(--mute)}
 .result .row{width:100%;max-width:340px}
 .result .row .btn{flex:1}
+body.picking .search,body.picking .fab{display:none!important}
