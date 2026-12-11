@@ -47,12 +47,28 @@ const items=a=>VIEW==='list'?`<div class="list">${a.map(row).join('')}</div>`:`<
 function filters(k,list){
  const chip=(g,val,label)=>`<button class="chip" data-g="${g}" data-v="${esc(val)}" aria-pressed="${F[g]===String(val)}">${esc(label)}</button>`;
  if(k==='games'){return `<div class="chips"><em>Players</em>${['2','3','4','5','6'].map(n=>chip('pl',n,n==='6'?'6+':n)).join('')}</div><div class="chips"><em>Time</em>${chip('tm','s','Under 30 min')+chip('tm','m','30 to 60')+chip('tm','l','Over an hour')}</div>${(()=>{const bs=[...new Set(list.map(i=>i.location).filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b),undefined,{numeric:true}));return bs.length?`<div class="chips"><em>Bin</em>${bs.map(v=>chip('bin',v,/^\d+$/.test(v)?v:v)).join('')}</div>`:''})()}`}
- const key=k==='video'?'platform':'genre',vals=[...new Set(list.map(i=>i[key]).filter(Boolean))].sort();
- return vals.length?`<div class="chips"><em>${k==='video'?'Platform':'Genre'}</em>${vals.map(v=>chip('g',v,v)).join('')}</div>`:'';
+ const vals=[...new Set(list.flatMap(i=>tags(k==='video'?i.platform:i.genre)))].sort((a,b)=>a.localeCompare(b));
+ return vals.length?`<label class="sl"><select id="fgenre" aria-label="${k==='video'?'Platform':'Genre'}"><option value="">${k==='video'?'All platforms':'All genres'}</option>${vals.map(v=>`<option value="${esc(v)}"${F.g===v?' selected':''}>${esc(v)}</option>`).join('')}</select></label>`:'';
+}
+// "Pop, disco" and "pop / Disco" both become the genres "Pop" and "Disco"
+const tc=v=>v.toLowerCase().replace(/(^|[\s\-&(])([a-z])/g,(m,a,b)=>a+b.toUpperCase()).replace(/\b(And|Of|The|N)\b/g,w=>w.toLowerCase()).replace(/^./,c=>c.toUpperCase());
+const tags=v=>String(v||'').split(/\s*[,;\/|]\s*/).map(x=>x.trim()).filter(Boolean).map(tc);
+let SORT='title';try{SORT=localStorage.getItem('hs-sort')||'title'}catch(e){}
+const sortKey=v=>String(v||'').toLowerCase().replace(/^(the|a|an)\s+/,'');
+function sortSel(k){
+ const by=C(k).by;
+ return `<label class="sl"><select id="fsort" aria-label="Sort">${[['title','Title'],['by',by],['year','Year'],['recent','Newest added']].map(([v,l])=>`<option value="${v}"${SORT===v?' selected':''}>Sort: ${l}</option>`).join('')}</select></label>`;
+}
+function sorted(a){
+ const t=(x,y)=>sortKey(x.title).localeCompare(sortKey(y.title));
+ return a.slice().sort(SORT==='by'?(x,y)=>sortKey(x.by).localeCompare(sortKey(y.by))||(+x.year||0)-(+y.year||0)||t(x,y)
+  :SORT==='year'?(x,y)=>(+x.year||9999)-(+y.year||9999)||t(x,y)
+  :SORT==='recent'?(x,y)=>String(y.created||'').localeCompare(String(x.created||''))
+  :t);
 }
 function pass(it){
  if(F.bin&&String(it.location)!==F.bin)return false;
- if(F.g&&(it.cat==='video'?it.platform:it.genre)!==F.g)return false;
+ if(F.g&&!tags(it.cat==='video'?it.platform:it.genre).includes(F.g))return false;
  if(F.pl){const r=range(it.players),n=+F.pl;if(!r||(n<6?(n<r[0]||n>r[1]):r[1]<6))return false}
  if(F.tm){const m=+it.minutes||0;if(F.tm==='s'&&!(m&&m<30))return false;if(F.tm==='m'&&!(m>=30&&m<=60))return false;if(F.tm==='l'&&!(m>60))return false}
  return true;
@@ -97,9 +113,9 @@ function render(){
   main.innerHTML=`<div class="tiles">${CATS.map(c=>{const n=D.filter(i=>i.cat===c.k).length;return `<button class="tile" data-k="${c.k}" style="background:${c.bg};color:${c.fg}">${ICON[c.k]}<b>${c.n}</b><span>${n} ${n===1?'item':'items'}</span></button>`}).join('')}</div>${DEMO?'<p class="note">Preview with sample items. Add your Supabase details to config.js to make it yours.</p>':''}`;
   return;
  }
- const list=D.filter(i=>i.cat===k),shown=list.filter(pass).sort((a,b)=>a.title.localeCompare(b.title));
+ const list=D.filter(i=>i.cat===k),shown=sorted(list.filter(pass));
  $('ttl').textContent=cat.n;$('sub').textContent=`${shown.length} of ${list.length}`;
- main.innerHTML=`<div class="bar"><div class="fl">${filters(k,list)}</div>${vt()}</div>`+(shown.length?items(shown):`<p class="empty">${list.length?'Nothing fits those filters.':USER?'Empty shelf. Tap + Add to start it.':'Nothing on this shelf yet.'}</p>`);
+ main.innerHTML=(k==='games'?`<div class="bar"><div class="fl">${filters(k,list)}</div></div>`:'')+`<div class="bar ctrls">${k==='games'?'':filters(k,list)}${sortSel(k)}${vt()}</div>`+(shown.length?items(shown):`<p class="empty">${list.length?'Nothing fits those filters.':USER?'Empty shelf. Tap + Add to start it.':'Nothing on this shelf yet.'}</p>`);
 }
 function sheet(html){$('layer').innerHTML=`<div class="scrim" id="scrim"><div class="sheet" role="dialog" aria-modal="true">${html}</div></div>`}
 function close(){stopScan();$('layer').innerHTML=''}
@@ -121,7 +137,8 @@ function addForm(pre){
  const k=(location.hash||'').slice(1),p=pre||{cat:CATS.some(c=>c.k===k)?k:'records'};
  sheet(`<div class="hd"><h2 style="flex:1">${p.id?'Edit item':'Add to the shelf'}</h2><button class="x" data-a="close" aria-label="Close">&times;</button></div>
  ${p.id?'':`<div class="scanrow"><button class="btn pri big" data-a="scan">Scan a barcode</button><button class="btn big alt" data-a="quick">Quick scan<small>many in a row</small></button></div><div id="reader" hidden></div>
- <div class="or"><input id="look" type="text" placeholder="No barcode? Type the title" aria-label="Title to look up"><button class="btn" data-a="look">Look up</button></div>`}
+ <div class="or"><input id="look" type="text" placeholder="No barcode? Type the title" aria-label="Title to look up"><button class="btn" data-a="look">Look up</button></div>
+ <label class="btn photo" for="ocr">Or snap the box title</label><input id="ocr" type="file" accept="image/*" capture="environment" hidden>`}
  <div class="status" id="st" aria-live="polite"></div>
  <div class="pv"><div id="cvp"></div><div style="flex:1"><label class="f" for="f_cat">Shelf</label><select id="f_cat">${CATS.map(c=>`<option value="${c.k}"${c.k===p.cat?' selected':''}>${c.n}</option>`).join('')}</select>
  <label class="f" for="f_cover">Cover image link (optional)</label><input id="f_cover" type="url" inputmode="url" value="${esc(p.cover||'')}"></div></div>
@@ -259,6 +276,34 @@ async function textLookup(q,cat,keepTitle){
  }catch(e){st.textContent='Lookup failed. Fill it in by hand.'}
 }
 
+/* ---------- photo of the box: read the title on the phone (Tesseract) ---------- */
+let TES=null;
+function loadTes(){return TES||(TES=new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';sc.onload=()=>ok(window.Tesseract);sc.onerror=()=>{TES=null;no(new Error('load'))};document.head.appendChild(sc)}))}
+async function prepImage(file){
+ const img=await createImageBitmap(file),k=Math.min(1,1600/Math.max(img.width,img.height));
+ const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+ const g=c.getContext('2d');g.filter='grayscale(1) contrast(1.4)';g.drawImage(img,0,0,c.width,c.height);return c;
+}
+function pickTitle(lines){
+ const ok=lines.map(l=>({t:l.text.replace(/[^A-Za-z0-9'&:!?\- ]+/g,' ').replace(/\s+/g,' ').trim(),h:l.bbox.y1-l.bbox.y0,y:l.bbox.y0,c:l.confidence})).filter(l=>l.c>45&&/[A-Za-z]{3,}/.test(l.t));
+ if(!ok.length)return '';
+ const top=ok.slice().sort((a,b)=>b.h-a.h),big=top[0].h;
+ return top.filter(l=>l.h>=big*0.45).slice(0,2).sort((a,b)=>a.y-b.y).map(l=>l.t).join(' ').replace(/\b(\w)(\w*)/g,(m,a,b)=>a.toUpperCase()+b.toLowerCase()).slice(0,80);
+}
+async function readBox(file){
+ const st=$('st');st.textContent='Loading the reader (first time takes a few seconds)…';
+ try{
+  const T=await loadTes(),c=await prepImage(file);st.textContent='Reading the box…';
+  const r=await T.recognize(c,'eng',{logger:m=>{if(m.status==='recognizing text'&&$('st'))$('st').textContent='Reading the box… '+Math.round(m.progress*100)+'%'}});
+  const t=pickTitle((r.data&&r.data.lines)||[]);
+  if(!t){st.textContent="Couldn't read a title. Try closer, with the title filling the photo, or type it.";return}
+  $('look').value=t;st.textContent='Read "'+t+'". Looking it up…';
+  await textLookup(t,$('f_cat').value);
+  if(!$('f_title').value)$('f_title').value=t;
+  const s2=$('st');if(s2)s2.textContent+=' Not right? Fix the words above and tap Look up.';
+ }catch(e){st.textContent="The photo reader didn't load. Check your connection, or type the title."}
+}
+
 /* ---------- export ---------- */
 async function exportCSV(){
  // Headers match the database columns exactly, so this file can be imported straight back into Supabase.
@@ -316,7 +361,7 @@ document.addEventListener('click',e=>{
  if(t.dataset.g){F[t.dataset.g]=F[t.dataset.g]===t.dataset.v?undefined:t.dataset.v;render();return}
  if(t.classList.contains('it')||t.classList.contains('li'))detail(t.dataset.id);
 });
-document.addEventListener('change',e=>{if(e.target.id==='f_cat')swapCat(e.target.value);if(e.target.id==='q_cat'&&$('qbinrow'))$('qbinrow').hidden=e.target.value!=='games'});
+document.addEventListener('change',e=>{if(e.target.id==='fgenre'){F.g=e.target.value||undefined;render();return}if(e.target.id==='fsort'){SORT=e.target.value;try{localStorage.setItem('hs-sort',SORT)}catch(x){}render();return}if(e.target.id==='ocr'&&e.target.files[0]){readBox(e.target.files[0]);e.target.value=''}if(e.target.id==='f_cat')swapCat(e.target.value);if(e.target.id==='q_cat'&&$('qbinrow'))$('qbinrow').hidden=e.target.value!=='games'});
 document.addEventListener('input',e=>{if(e.target.id==='f_cover'||e.target.id==='f_title')preview()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close();if(e.key==='Enter'&&e.target.id==='look'){const v=e.target.value.trim();if(v)textLookup(v,$('f_cat').value)}if(e.key==='Enter'&&e.target.id==='si_p')doSignIn()});
 $('q').addEventListener('input',render);
