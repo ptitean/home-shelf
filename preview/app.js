@@ -47,12 +47,28 @@ const items=a=>VIEW==='list'?`<div class="list">${a.map(row).join('')}</div>`:`<
 function filters(k,list){
  const chip=(g,val,label)=>`<button class="chip" data-g="${g}" data-v="${esc(val)}" aria-pressed="${F[g]===String(val)}">${esc(label)}</button>`;
  if(k==='games'){return `<div class="chips"><em>Players</em>${['2','3','4','5','6'].map(n=>chip('pl',n,n==='6'?'6+':n)).join('')}</div><div class="chips"><em>Time</em>${chip('tm','s','Under 30 min')+chip('tm','m','30 to 60')+chip('tm','l','Over an hour')}</div>${(()=>{const bs=[...new Set(list.map(i=>i.location).filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b),undefined,{numeric:true}));return bs.length?`<div class="chips"><em>Bin</em>${bs.map(v=>chip('bin',v,/^\d+$/.test(v)?v:v)).join('')}</div>`:''})()}`}
- const key=k==='video'?'platform':'genre',vals=[...new Set(list.map(i=>i[key]).filter(Boolean))].sort();
- return vals.length?`<div class="chips"><em>${k==='video'?'Platform':'Genre'}</em>${vals.map(v=>chip('g',v,v)).join('')}</div>`:'';
+ const vals=[...new Set(list.flatMap(i=>tags(k==='video'?i.platform:i.genre)))].sort((a,b)=>a.localeCompare(b));
+ return vals.length?`<label class="sl"><select id="fgenre" aria-label="${k==='video'?'Platform':'Genre'}"><option value="">${k==='video'?'All platforms':'All genres'}</option>${vals.map(v=>`<option value="${esc(v)}"${F.g===v?' selected':''}>${esc(v)}</option>`).join('')}</select></label>`:'';
+}
+// "Pop, disco" and "pop / Disco" both become the genres "Pop" and "Disco"
+const tc=v=>v.toLowerCase().replace(/(^|[\s\-&(])([a-z])/g,(m,a,b)=>a+b.toUpperCase()).replace(/\b(And|Of|The|N)\b/g,w=>w.toLowerCase()).replace(/^./,c=>c.toUpperCase());
+const tags=v=>String(v||'').split(/\s*[,;\/|]\s*/).map(x=>x.trim()).filter(Boolean).map(tc);
+let SORT='title';try{SORT=localStorage.getItem('hs-sort')||'title'}catch(e){}
+const sortKey=v=>String(v||'').toLowerCase().replace(/^(the|a|an)\s+/,'');
+function sortSel(k){
+ const by=C(k).by;
+ return `<label class="sl"><select id="fsort" aria-label="Sort">${[['title','Title'],['by',by],['year','Year'],['recent','Newest added']].map(([v,l])=>`<option value="${v}"${SORT===v?' selected':''}>Sort: ${l}</option>`).join('')}</select></label>`;
+}
+function sorted(a){
+ const t=(x,y)=>sortKey(x.title).localeCompare(sortKey(y.title));
+ return a.slice().sort(SORT==='by'?(x,y)=>sortKey(x.by).localeCompare(sortKey(y.by))||(+x.year||0)-(+y.year||0)||t(x,y)
+  :SORT==='year'?(x,y)=>(+x.year||9999)-(+y.year||9999)||t(x,y)
+  :SORT==='recent'?(x,y)=>String(y.created||'').localeCompare(String(x.created||''))
+  :t);
 }
 function pass(it){
  if(F.bin&&String(it.location)!==F.bin)return false;
- if(F.g&&(it.cat==='video'?it.platform:it.genre)!==F.g)return false;
+ if(F.g&&!tags(it.cat==='video'?it.platform:it.genre).includes(F.g))return false;
  if(F.pl){const r=range(it.players),n=+F.pl;if(!r||(n<6?(n<r[0]||n>r[1]):r[1]<6))return false}
  if(F.tm){const m=+it.minutes||0;if(F.tm==='s'&&!(m&&m<30))return false;if(F.tm==='m'&&!(m>=30&&m<=60))return false;if(F.tm==='l'&&!(m>60))return false}
  return true;
@@ -97,9 +113,9 @@ function render(){
   main.innerHTML=`<div class="tiles">${CATS.map(c=>{const n=D.filter(i=>i.cat===c.k).length;return `<button class="tile" data-k="${c.k}" style="background:${c.bg};color:${c.fg}">${ICON[c.k]}<b>${c.n}</b><span>${n} ${n===1?'item':'items'}</span></button>`}).join('')}</div>${DEMO?'<p class="note">Preview with sample items. Add your Supabase details to config.js to make it yours.</p>':''}`;
   return;
  }
- const list=D.filter(i=>i.cat===k),shown=list.filter(pass).sort((a,b)=>a.title.localeCompare(b.title));
+ const list=D.filter(i=>i.cat===k),shown=sorted(list.filter(pass));
  $('ttl').textContent=cat.n;$('sub').textContent=`${shown.length} of ${list.length}`;
- main.innerHTML=`<div class="bar"><div class="fl">${filters(k,list)}</div>${vt()}</div>`+(shown.length?items(shown):`<p class="empty">${list.length?'Nothing fits those filters.':USER?'Empty shelf. Tap + Add to start it.':'Nothing on this shelf yet.'}</p>`);
+ main.innerHTML=(k==='games'?`<div class="bar"><div class="fl">${filters(k,list)}</div></div>`:'')+`<div class="bar ctrls">${k==='games'?'':filters(k,list)}${sortSel(k)}${vt()}</div>`+(shown.length?items(shown):`<p class="empty">${list.length?'Nothing fits those filters.':USER?'Empty shelf. Tap + Add to start it.':'Nothing on this shelf yet.'}</p>`);
 }
 function sheet(html){$('layer').innerHTML=`<div class="scrim" id="scrim"><div class="sheet" role="dialog" aria-modal="true">${html}</div></div>`}
 function close(){stopScan();$('layer').innerHTML=''}
@@ -345,7 +361,7 @@ document.addEventListener('click',e=>{
  if(t.dataset.g){F[t.dataset.g]=F[t.dataset.g]===t.dataset.v?undefined:t.dataset.v;render();return}
  if(t.classList.contains('it')||t.classList.contains('li'))detail(t.dataset.id);
 });
-document.addEventListener('change',e=>{if(e.target.id==='ocr'&&e.target.files[0]){readBox(e.target.files[0]);e.target.value=''}if(e.target.id==='f_cat')swapCat(e.target.value);if(e.target.id==='q_cat'&&$('qbinrow'))$('qbinrow').hidden=e.target.value!=='games'});
+document.addEventListener('change',e=>{if(e.target.id==='fgenre'){F.g=e.target.value||undefined;render();return}if(e.target.id==='fsort'){SORT=e.target.value;try{localStorage.setItem('hs-sort',SORT)}catch(x){}render();return}if(e.target.id==='ocr'&&e.target.files[0]){readBox(e.target.files[0]);e.target.value=''}if(e.target.id==='f_cat')swapCat(e.target.value);if(e.target.id==='q_cat'&&$('qbinrow'))$('qbinrow').hidden=e.target.value!=='games'});
 document.addEventListener('input',e=>{if(e.target.id==='f_cover'||e.target.id==='f_title')preview()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close();if(e.key==='Enter'&&e.target.id==='look'){const v=e.target.value.trim();if(v)textLookup(v,$('f_cat').value)}if(e.key==='Enter'&&e.target.id==='si_p')doSignIn()});
 $('q').addEventListener('input',render);
