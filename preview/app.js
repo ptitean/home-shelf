@@ -12,6 +12,7 @@ const $=id=>document.getElementById(id);
 const hash=s=>{let h=7;for(const ch of String(s))h=(h*31+ch.charCodeAt(0))%100003;return h};
 const range=p=>{const m=String(p||'').match(/(\d+)\s*[-–to]*\s*(\d+)?/);return m?[+m[1],+(m[2]||m[1])]:null};
 const ICON={
+pick:`<svg viewBox="0 0 160 96"><rect x="18" y="8" width="124" height="80" rx="14" fill="#3b2314"/><rect x="28" y="18" width="32" height="60" rx="5" fill="#f6e7c8"/><rect x="64" y="18" width="32" height="60" rx="5" fill="#f6e7c8"/><rect x="100" y="18" width="32" height="60" rx="5" fill="#f6e7c8"/><circle cx="44" cy="48" r="10" fill="#e8742a"/><rect x="70" y="38" width="20" height="20" rx="3" fill="#7a8b3a"/><path d="M116 36 L127 58 H105z" fill="#c2452d"/><rect x="22" y="46" width="116" height="3" fill="#f2b134"/><circle cx="148" cy="30" r="7" fill="#c2452d"/><rect x="145" y="30" width="6" height="30" rx="3" fill="#8a4b2a"/></svg>`,
 records:`<svg viewBox="0 0 160 96"><rect x="70" y="8" width="80" height="80" rx="4" fill="rgba(0,0,0,.25)"/><circle cx="72" cy="48" r="40" fill="#3b2314"/><circle cx="72" cy="48" r="30" fill="none" stroke="#6b4a33" stroke-width="1.5"/><circle cx="72" cy="48" r="22" fill="none" stroke="#6b4a33" stroke-width="1.5"/><circle cx="72" cy="48" r="12" fill="#f2b134"/><circle cx="72" cy="48" r="2.5" fill="#3b2314"/><rect x="96" y="8" width="56" height="80" rx="4" fill="#fff" opacity=".92"/><circle cx="124" cy="40" r="16" fill="#e8742a"/><rect x="104" y="66" width="40" height="6" rx="3" fill="#e8742a" opacity=".5"/></svg>`,
 cds:`<svg viewBox="0 0 160 96"><defs><linearGradient id="cdg" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#e9e6f5"/><stop offset=".5" stop-color="#b9f0ff"/><stop offset="1" stop-color="#ffd1f0"/></linearGradient></defs><rect x="30" y="6" width="84" height="84" rx="4" fill="rgba(255,255,255,.28)" stroke="#fff" stroke-width="2"/><circle cx="96" cy="48" r="38" fill="url(#cdg)"/><circle cx="96" cy="48" r="11" fill="#c2452d"/><circle cx="96" cy="48" r="5" fill="#fff"/><path d="M70 30 A34 34 0 0 1 96 14" stroke="#fff" stroke-width="3" fill="none" opacity=".8"/></svg>`,
 tapes:`<svg viewBox="0 0 160 96"><rect x="20" y="10" width="120" height="76" rx="8" fill="#3b2314"/><rect x="30" y="18" width="100" height="40" rx="4" fill="#fff"/><rect x="30" y="18" width="100" height="10" fill="#e8742a"/><rect x="52" y="34" width="56" height="18" rx="9" fill="#3b2314"/><circle cx="62" cy="43" r="6" fill="#fff"/><circle cx="98" cy="43" r="6" fill="#fff"/><path d="M45 86 L52 66 H108 L115 86" fill="#6b4a33"/></svg>`,
@@ -114,10 +115,11 @@ async function load(){
 function render(){
  const k=(location.hash||'').slice(1),cat=CATS.find(c=>c.k===k),q=$('q').value.trim().toLowerCase(),main=$('main');
  $('back').hidden=!cat&&!q;
+ if(k==='pick'&&!q){if(!SPIN)renderPick();return}
  if(q){const r=D.filter(i=>[i.title,i.by,i.genre,i.platform,i.location&&bin(i.location)].join(' ').toLowerCase().includes(q));$('ttl').textContent='Search';$('sub').textContent=r.length+' found';main.innerHTML=r.length?`<div class="bar"><span class="fl"></span>${vt()}</div>`+items(r):'<p class="empty">Nothing matches that yet.</p>';return}
  if(!cat){
   $('ttl').textContent='Home Shelf';$('sub').textContent=D.length+(D.length===1?' thing':' things')+' on the shelves';
-  main.innerHTML=`<div class="tiles">${CATS.map(c=>{const n=D.filter(i=>i.cat===c.k).length;return `<button class="tile" data-k="${c.k}" style="background:${c.bg};color:${c.fg}">${ICON[c.k]}<b>${c.n}</b><span>${n} ${n===1?'item':'items'}</span></button>`}).join('')}</div>${DEMO?'<p class="note">Preview with sample items. Add your Supabase details to config.js to make it yours.</p>':''}`;
+  main.innerHTML=`<div class="tiles">${CATS.map(c=>{const n=D.filter(i=>i.cat===c.k).length;return `<button class="tile" data-k="${c.k}" style="background:${c.bg};color:${c.fg}">${ICON[c.k]}<b>${c.n}</b><span>${n} ${n===1?'item':'items'}</span></button>`}).join('')}<button class="tile picktile" data-k="pick">${ICON.pick}<b>Can't decide?</b><span>Spin the jukebox</span></button></div>${DEMO?'<p class="note">Preview with sample items. Add your Supabase details to config.js to make it yours.</p>':''}`;
   return;
  }
  const list=D.filter(i=>i.cat===k),shown=sorted(list.filter(pass));
@@ -404,6 +406,63 @@ async function coverPhoto(file){
  }catch(e){st.textContent='Could not save the photo: '+((e&&e.message)||'try again')}
 }
 
+
+/* ---------- Can't decide? jukebox reel ---------- */
+const PRESETS=[['listen','Something to listen to',['records','cds','tapes']],['play','Something to play',['games','video']],['read','Something to read',['books']]];
+let PK={cats:['records','cds','tapes'],pl:'',tm:'',g:''},SPIN=false,NOPE=new Set(),PICKED=null;
+try{const v=JSON.parse(localStorage.getItem('hs-pick')||'null');if(v&&Array.isArray(v.cats))PK=Object.assign(PK,v)}catch(e){}
+const savePK=()=>{try{localStorage.setItem('hs-pick',JSON.stringify(PK))}catch(e){}};
+function mix(){
+ const gamesOn=PK.cats.some(c=>c==='games'||c==='video'),readOn=PK.cats.some(c=>c!=='games'&&c!=='video');
+ return D.filter(i=>{
+  if(!PK.cats.includes(i.cat)||NOPE.has(i.id))return false;
+  const isGame=i.cat==='games'||i.cat==='video';
+  if(isGame&&gamesOn&&PK.pl){const r=range(i.players),n=+PK.pl;if(r&&(n<6?(n<r[0]||n>r[1]):r[1]<6))return false}
+  if(i.cat==='games'&&PK.tm&&+i.minutes&&+i.minutes>+PK.tm)return false;
+  if(!isGame&&readOn&&PK.g&&!tags(i.genre).includes(PK.g))return false;
+  return true;
+ });
+}
+function renderPick(){
+ const main=$('main');$('back').hidden=false;$('ttl').textContent="Can't decide?";
+ const m=mix(),gamesOn=PK.cats.some(c=>c==='games'||c==='video'),other=PK.cats.filter(c=>c!=='games'&&c!=='video');
+ const genres=[...new Set(D.filter(i=>other.includes(i.cat)).flatMap(i=>tags(i.genre)))].sort((a,b)=>a.localeCompare(b));
+ if(PK.g&&!genres.includes(PK.g))PK.g='';
+ $('sub').textContent=m.length+(m.length===1?' thing':' things')+' in the mix'+(NOPE.size?` (${NOPE.size} skipped tonight)`:'');
+ const pc=(a,v,l,on)=>`<button class="chip" data-pk="${a}" data-v="${esc(v)}" aria-pressed="${on}">${esc(l)}</button>`;
+ main.innerHTML=`<div class="pick">
+ <div class="presets">${PRESETS.map(([k,l,cs])=>`<button class="preset" data-preset="${k}" aria-pressed="${cs.length===PK.cats.length&&cs.every(c=>PK.cats.includes(c))}">${l}</button>`).join('')}</div>
+ <div class="chips"><em>Shelves</em>${CATS.map(c=>pc('cat',c.k,c.n,PK.cats.includes(c.k))).join('')}</div>
+ ${gamesOn?`<div class="chips"><em>Players</em>${pc('pl','','Any',!PK.pl)}${['2','3','4','5','6'].map(n=>pc('pl',n,n==='6'?'6+':n,PK.pl===n)).join('')}</div>
+ <div class="chips"><em>Time</em>${[['','Any'],['30','Up to 30 min'],['60','Up to an hour'],['90','Up to 90 min']].map(([v,l])=>pc('tm',v,l,PK.tm===v)).join('')}</div>`:''}
+ ${other.length&&genres.length?`<div class="chips"><em>Genre</em><label class="sl"><select id="pkg" aria-label="Genre"><option value="">Any genre</option>${genres.map(g=>`<option value="${esc(g)}"${PK.g===g?' selected':''}>${esc(g)}</option>`).join('')}</select></label></div>`:''}
+ <div class="jukebox"><div class="jbtop"><span></span><span></span><span></span><span></span><span></span></div>
+  <div class="reelwin"><div class="reel" id="reel">${PICKED&&m.find(i=>i.id===PICKED)?`<div class="rc">${cv(m.find(i=>i.id===PICKED))}</div>`:`<div class="rc empty">${m.length?'Ready when you are':'Nothing fits. Loosen the filters.'}</div>`}</div><div class="pointer l"></div><div class="pointer r"></div></div>
+  <button class="spin" data-a="spin"${m.length?'':' disabled'}>${PICKED?'Spin again':'Spin'}</button>
+ </div>
+ <div id="pickres">${PICKED?resultHTML(D.find(i=>i.id===PICKED)):''}</div>
+ </div>`;
+}
+function resultHTML(it){
+ if(!it)return '';
+ return `<div class="result"><b>${esc(it.title)}</b><span>${esc(it.by||'')}${it.year?' · '+esc(it.year):''}</span>${it.location?`<div class="binbig">${/^\d+$/.test(String(it.location).trim())?`Clear bin <b>${esc(String(it.location).trim())}</b>`:`Kept in <b>${esc(it.location)}</b>`}</div>`:`<small>${esc(C(it.cat).n)}</small>`}
+ <div class="row"><button class="btn" data-a="nope" data-id="${esc(it.id)}">Not tonight</button><button class="btn pri" data-id="${esc(it.id)}" data-a="open">Open details</button></div></div>`;
+}
+function spin(){
+ if(SPIN)return;const m=mix();if(!m.length)return;
+ const win=m[Math.floor(Math.random()*m.length)],reel=$('reel'),N=Math.min(34,Math.max(18,m.length*2));
+ const seq=[];for(let i=0;i<N;i++)seq.push(m[Math.floor(Math.random()*m.length)]);seq.push(win);
+ reel.style.transition='none';reel.style.transform='translateY(0)';
+ reel.innerHTML=seq.map(it=>`<div class="rc">${cv(it)}</div>`).join('');
+ $('pickres').innerHTML='';SPIN=true;
+ const h=reel.firstElementChild.getBoundingClientRect().height,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const done=()=>{SPIN=false;PICKED=win.id;try{navigator.vibrate&&navigator.vibrate([30,40,60])}catch(e){}$('pickres').innerHTML=resultHTML(win);const b=document.querySelector('.spin');if(b){b.textContent='Spin again';b.disabled=false}};
+ const b=document.querySelector('.spin');if(b){b.disabled=true;b.textContent='Spinning…'}
+ if(reduce){reel.style.transform=`translateY(${-h*seq.length+h}px)`;done();return}
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{reel.style.transition='transform 3.4s cubic-bezier(.12,.72,.18,1)';reel.style.transform=`translateY(${-h*(seq.length-1)}px)`}));
+ setTimeout(done,3500);
+}
+
 /* ---------- export ---------- */
 async function exportCSV(){
  // Headers match the database columns exactly, so this file can be imported straight back into Supabase.
@@ -437,14 +496,19 @@ function ui(){$('fab').hidden=!(USER||DEMO);$('exp').hidden=!(USER||DEMO);$('who
 
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{
- const t=e.target.closest('[data-k],[data-id],[data-g],[data-a],[data-view],#back,#fab,#scrim,#who,#exp');if(!t)return;
+ const t=e.target.closest('[data-pk],[data-preset],[data-k],[data-id],[data-g],[data-a],[data-view],#back,#fab,#scrim,#who,#exp');if(!t)return;
  if(t.id==='scrim'){if(e.target===t)close();return}
  if(t.id==='back'){$('q').value='';if(location.hash)location.hash='';else render();return}
  if(t.id==='fab'){addForm();return}
  if(t.id==='exp'){exportCSV();return}
  if(t.id==='who'){if(USER)sb.auth.signOut();else signIn();return}
+ if(t.dataset.preset){const pr=PRESETS.find(p=>p[0]===t.dataset.preset);PK.cats=pr[2].slice();PICKED=null;savePK();renderPick();return}
+ if(t.dataset.pk){const g=t.dataset.pk,v=t.dataset.v;if(g==='cat'){PK.cats=PK.cats.includes(v)?PK.cats.filter(c=>c!==v):PK.cats.concat(v)}else PK[g]=v;PICKED=null;savePK();renderPick();return}
  const a=t.dataset.a;
  if(a==='close'){close();return}
+ if(a==='spin'){spin();return}
+ if(a==='open'){detail(t.dataset.id);return}
+ if(a==='nope'){NOPE.add(t.dataset.id);PICKED=null;renderPick();toast('Skipped for tonight');return}
  if(a==='scan'){scan();return}
  if(a==='cvweb'){coverOnline();return}
  if(a==='cvclear'){$('f_cover').value='';preview();$('st').textContent='Cover removed. Tap Save to keep the retro art.';return}
@@ -463,7 +527,7 @@ document.addEventListener('click',e=>{
  if(t.dataset.g){F[t.dataset.g]=F[t.dataset.g]===t.dataset.v?undefined:t.dataset.v;render();return}
  if(t.classList.contains('it')||t.classList.contains('li'))detail(t.dataset.id);
 });
-document.addEventListener('change',e=>{if(e.target.id==='cvfile'&&e.target.files[0]){coverPhoto(e.target.files[0]);e.target.value='';return}if(e.target.id==='fgenre'){F.g=e.target.value||undefined;render();return}if(e.target.id==='fbin'){F.bin=e.target.value||undefined;render();return}if(e.target.id==='fsort'){SORT=e.target.value;try{localStorage.setItem('hs-sort',SORT)}catch(x){}render();return}if(e.target.id==='ocr'&&e.target.files[0]){readBox(e.target.files[0]);e.target.value=''}if(e.target.id==='f_cat')swapCat(e.target.value);if(e.target.id==='q_cat'&&$('qbinrow'))$('qbinrow').hidden=e.target.value!=='games'});
+document.addEventListener('change',e=>{if(e.target.id==='pkg'){PK.g=e.target.value;PICKED=null;savePK();renderPick();return}if(e.target.id==='cvfile'&&e.target.files[0]){coverPhoto(e.target.files[0]);e.target.value='';return}if(e.target.id==='fgenre'){F.g=e.target.value||undefined;render();return}if(e.target.id==='fbin'){F.bin=e.target.value||undefined;render();return}if(e.target.id==='fsort'){SORT=e.target.value;try{localStorage.setItem('hs-sort',SORT)}catch(x){}render();return}if(e.target.id==='ocr'&&e.target.files[0]){readBox(e.target.files[0]);e.target.value=''}if(e.target.id==='f_cat')swapCat(e.target.value);if(e.target.id==='q_cat'&&$('qbinrow'))$('qbinrow').hidden=e.target.value!=='games'});
 document.addEventListener('input',e=>{if(e.target.id==='f_cover'||e.target.id==='f_title')preview()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close();if(e.key==='Enter'&&e.target.id==='look'){const v=e.target.value.trim();if(v)textLookup(v,$('f_cat').value)}if(e.key==='Enter'&&e.target.id==='si_p')doSignIn()});
 $('q').addEventListener('input',render);
