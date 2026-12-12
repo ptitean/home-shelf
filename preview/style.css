@@ -222,3 +222,8 @@ body.picking .search,body.picking .fab{display:none!important}
 .mixcount b{font:900 22px/1 Fraunces,Georgia,serif;font-variation-settings:"SOFT" 100;vertical-align:-2px}
 .mixcount small{display:block;font-size:12px;opacity:.85}
 .jukebox{gap:14px}
+/* Jukebox crown: a rainbow arch set inside the cabinet, like the bubble tubes on a real Wurlitzer */
+.jukebox{padding-top:30px}
+.jbtop{width:74%;height:74px;display:block;border-radius:200px 200px 0 0;background:radial-gradient(ellipse closest-side at 50% 100%,#24150c 0 44%,#2f7f7a 44% 55%,#7a8b3a 55% 66%,#f2b134 66% 77%,#e8742a 77% 88%,#c2452d 88% 99%,transparent 99.5%);background-size:100% 200%;background-position:top;filter:drop-shadow(0 2px 0 rgba(0,0,0,.35))}
+.jbtop span{display:none}
+.jbtop{width:72%;height:auto;background:none;border-radius:0;filter:drop-shadow(0 2px 0 rgba(0,0,0,.3));display:block}

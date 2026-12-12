@@ -522,7 +522,7 @@ function renderPick(){
  ${PKOPEN?`<div class="custbox">
  <div class="shgrid">${CATS.map(c=>`<button class="shb" data-pk="cat" data-v="${c.k}" aria-pressed="${PK.cats.includes(c.k)}">${ICON[c.k]}<span>${c.n}</span></button>`).join('')}</div>
  </div>`:''}
- <div class="jukebox"><div class="jbtop"><span></span><span></span><span></span><span></span><span></span></div>
+ <div class="jukebox"><svg class="jbtop" viewBox="0 0 200 74" aria-hidden="true"><path d="M8 72 A92 66.2 0 0 1 192 72 Z" fill="#24150c"/><path d="M8 72 A92 66.2 0 0 1 192 72" fill="none" stroke="#c2452d" stroke-width="8"/><path d="M17 72 A83 59.8 0 0 1 183 72" fill="none" stroke="#e8742a" stroke-width="8"/><path d="M26 72 A74 53.3 0 0 1 174 72" fill="none" stroke="#f2b134" stroke-width="8"/><path d="M35 72 A65 46.8 0 0 1 165 72" fill="none" stroke="#7a8b3a" stroke-width="8"/><path d="M44 72 A56 40.3 0 0 1 156 72" fill="none" stroke="#2f7f7a" stroke-width="8"/><path d="M52 72 A48 34.6 0 0 1 148 72 Z" fill="#3b2314"/><g fill="#f6e7c8" opacity=".55"><circle cx="70" cy="62" r="3"/><circle cx="85" cy="54" r="3"/><circle cx="100" cy="51" r="3"/><circle cx="115" cy="54" r="3"/><circle cx="130" cy="62" r="3"/></g></svg>
   <div class="mixcount"><b>${m.length}</b> ${m.length===1?'thing':'things'} in the mix${NOPE.size?`<small>${NOPE.size} skipped tonight</small>`:''}</div>
   <div class="reelwin"><div class="reel" id="reel">${PICKED&&m.find(i=>i.id===PICKED)?`<div class="rc">${cv(m.find(i=>i.id===PICKED))}</div>`:`<div class="rc empty">${m.length?'Ready when you are':'Nothing fits. Loosen the filters.'}</div>`}</div><div class="pointer l"></div><div class="pointer r"></div></div>
   <button class="spin" data-a="spin"${m.length?'':' disabled'}>${PICKED?'Spin again':'Spin'}</button>
