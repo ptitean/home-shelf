@@ -170,5 +170,3 @@ body.picking .search,body.picking .fab{display:none!important}
 .picktile .pt span{font-size:14px;opacity:.9}
 .picktile .go{font-style:normal;font-size:34px;color:#f2b134;line-height:1}
 @media(max-width:400px){.picktile svg{width:84px;height:52px}}
-.picktile::after{content:"";position:absolute;right:0;top:0;bottom:0;width:12px;background:linear-gradient(#c2452d 0 20%,#e8742a 0 40%,#f2b134 0 60%,#7a8b3a 0 80%,#2f7f7a 0)}
-.picktile{padding-right:26px}
