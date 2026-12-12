@@ -206,3 +206,11 @@ body.picking .search,body.picking .fab{display:none!important}
 .shb svg{width:52px;height:32px}
 .shb[aria-pressed=true]{background:#e8742a;border-color:#3b2314;color:#fff}
 .shb[aria-pressed=false] svg{opacity:.55;filter:grayscale(.4)}
+.gamefilt{margin-top:14px}
+.gamefilt .chips{flex-wrap:nowrap;overflow-x:auto;gap:6px;margin:0 0 10px;scrollbar-width:none}
+.gamefilt .chips::-webkit-scrollbar{display:none}
+.gamefilt .chip{flex:none;padding:0 12px;min-width:44px}
+.gamefilt em{flex:none;width:58px}
+.gamefilt .chips{gap:5px}
+.gamefilt .chip{padding:0 9px;min-width:40px;font-size:14px}
+.gamefilt em{width:52px}
