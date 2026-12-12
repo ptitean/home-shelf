@@ -45,6 +45,15 @@ function row(it){
 let VIEW='tiles';try{VIEW=localStorage.getItem('hs-view')==='list'?'list':'tiles'}catch(e){}
 const vt=()=>`<div class="vt" role="group" aria-label="View"><button data-view="tiles" aria-pressed="${VIEW==='tiles'}"><svg viewBox="0 0 16 16"><rect x="1" y="1" width="6" height="6" rx="1" fill="currentColor"/><rect x="9" y="1" width="6" height="6" rx="1" fill="currentColor"/><rect x="1" y="9" width="6" height="6" rx="1" fill="currentColor"/><rect x="9" y="9" width="6" height="6" rx="1" fill="currentColor"/></svg>Tiles</button><button data-view="list" aria-pressed="${VIEW==='list'}"><svg viewBox="0 0 16 16"><rect x="1" y="2" width="14" height="2.5" rx="1" fill="currentColor"/><rect x="1" y="7" width="14" height="2.5" rx="1" fill="currentColor"/><rect x="1" y="12" width="14" height="2.5" rx="1" fill="currentColor"/></svg>List</button></div>`;
 const items=a=>VIEW==='list'?`<div class="list">${a.map(row).join('')}</div>`:`<div class="grid">${a.map(card).join('')}</div>`;
+// When sorted by a name, drop a letter divider before each new starting letter (A, B, C… and # for numbers).
+const fold=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[æÆ]/g,'ae').replace(/[øØ]/g,'o').replace(/[œŒ]/g,'oe').replace(/ß/g,'ss').replace(/[þÞ]/g,'th').replace(/[ðÐđĐ]/g,'d').replace(/[łŁ]/g,'l').replace(/[ıİ]/g,'i');
+const letterOf=v=>{const c=fold(v).toLowerCase().replace(/^(the|a|an)\s+/,'').replace(/^[^a-z0-9]+/,'').charAt(0).toUpperCase();return /[A-Z]/.test(c)?c:'#'};
+function grouped(a){
+ if(SORT!=='title'&&SORT!=='by')return items(a);
+ const f=SORT==='by'?'by':'title',mk=VIEW==='list'?row:card;let last=null,html='';
+ for(const it of a){const L=letterOf(it[f]);if(L!==last){html+=`<div class="ltr" role="heading" aria-level="3"><span>${L}</span></div>`;last=L}html+=mk(it)}
+ return VIEW==='list'?`<div class="list">${html}</div>`:`<div class="grid">${html}</div>`;
+}
 function gameSelects(list){
  const bs=[...new Set(list.map(i=>String(i.location||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
  const kinds=[...new Set(list.flatMap(i=>tags(i.genre)))].sort((a,b)=>a.localeCompare(b));
@@ -62,7 +71,7 @@ function filters(k,list){
 const tc=v=>v.toLowerCase().replace(/(^|[\s\-&(])([a-z])/g,(m,a,b)=>a+b.toUpperCase()).replace(/\b(And|Of|The|N)\b/g,w=>w.toLowerCase()).replace(/^./,c=>c.toUpperCase());
 const tags=v=>String(v||'').split(/\s*[,;\/|]\s*/).map(x=>x.trim()).filter(Boolean).map(tc);
 let SORT='title';try{SORT=localStorage.getItem('hs-sort')||'title'}catch(e){}
-const sortKey=v=>String(v||'').toLowerCase().replace(/^(the|a|an)\s+/,'');
+const sortKey=v=>fold(v).toLowerCase().replace(/^(the|a|an)\s+/,'');
 function sortSel(k){
  const by=C(k).by;
  return `<label class="sl"><select id="fsort" aria-label="Sort">${[['title','Title'],['by',by],['year','Year'],['recent','Newest added']].map(([v,l])=>`<option value="${v}"${SORT===v?' selected':''}>Sort: ${l}</option>`).join('')}</select></label>`;
@@ -125,7 +134,7 @@ function render(){
  }
  const list=D.filter(i=>i.cat===k),shown=sorted(list.filter(pass));
  $('ttl').textContent=cat.n;$('sub').textContent=`${shown.length} of ${list.length}`;
- main.innerHTML=(k==='games'?`<div class="bar"><div class="fl">${filters(k,list)}</div></div>`:'')+`<div class="bar ctrls">${k==='games'?gameSelects(list):filters(k,list)}${sortSel(k)}${vt()}</div>`+(shown.length?items(shown):`<p class="empty">${list.length?'Nothing fits those filters.':USER?'Empty shelf. Tap + Add to start it.':'Nothing on this shelf yet.'}</p>`);
+ main.innerHTML=(k==='games'?`<div class="bar"><div class="fl">${filters(k,list)}</div></div>`:'')+`<div class="bar ctrls">${k==='games'?gameSelects(list):filters(k,list)}${sortSel(k)}${vt()}</div>`+(shown.length?grouped(shown):`<p class="empty">${list.length?'Nothing fits those filters.':USER?'Empty shelf. Tap + Add to start it.':'Nothing on this shelf yet.'}</p>`);
 }
 function sheet(html){$('layer').innerHTML=`<div class="scrim" id="scrim"><div class="sheet" role="dialog" aria-modal="true">${html}</div></div>`}
 function close(){stopScan();$('layer').innerHTML=''}
