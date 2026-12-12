@@ -176,3 +176,7 @@ body.picking .search,body.picking .fab{display:none!important}
 .ltr span{min-width:34px;height:34px;padding:0 8px;display:inline-flex;align-items:center;justify-content:center;border-radius:10px;background:#e8742a;color:#fff;border:2px solid #3b2314;box-shadow:2px 2px 0 #3b2314;font:900 20px/1 Fraunces,Georgia,serif;font-variation-settings:"SOFT" 100}
 .list .ltr+.li{border-top:0}
 .ver{margin:6px 0 0;font-size:13px;color:var(--mute)}
+.vrow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px}
+.vrow>span{color:var(--mute);font-size:14px}
+.vrow .vt{margin:0}
+.sub:empty{display:none}

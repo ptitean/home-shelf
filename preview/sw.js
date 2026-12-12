@@ -1,6 +1,6 @@
 // Keeps the app shell available offline. Bump VERSION when you change files.
 const PREFIX = 'hs-preview-';
-const VERSION = PREFIX + 'v34';
+const VERSION = PREFIX + 'v35';
 const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'config.js', 'seed.js', 'manifest.webmanifest', 'icons/icon-192.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith(PREFIX) && k !== VERSION).map(k => caches.delete(k))))); self.clients.claim(); });
