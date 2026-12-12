@@ -55,3 +55,6 @@ drop policy if exists "owners change covers" on storage.objects;
 create policy "owners change covers" on storage.objects for update to authenticated using (bucket_id = 'covers');
 drop policy if exists "owners remove covers" on storage.objects;
 create policy "owners remove covers" on storage.objects for delete to authenticated using (bucket_id = 'covers');
+
+-- Added later: page count for books.
+alter table public.items add column if not exists pages int;
