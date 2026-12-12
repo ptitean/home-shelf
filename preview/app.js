@@ -502,7 +502,7 @@ function mix(){
 let PKOPEN=false;
 function mixSummary(){
  const names=CATS.filter(c=>PK.cats.includes(c.k)).map(c=>c.n),bits=[names.length===CATS.length?'Everything':names.length?names.join(', '):'Nothing picked'];
-if(PK.g)bits.push(PK.g);
+
  return bits.join(' · ');
 }
 function renderPick(){
@@ -517,10 +517,10 @@ function renderPick(){
  <div class="presets">${PRESETS.map(([k,l,cs])=>`<button class="preset p-${k}" data-preset="${k}" aria-pressed="${cs.length===PK.cats.length&&cs.every(c=>PK.cats.includes(c))}">${PICON[k]}<span><small>Something to</small>${l.replace('Something to ','')}</span></button>`).join('')}</div>
  ${gamesOn?`<div class="gamefilt"><div class="chips"><em>Players</em>${pc('pl','','Any',!PK.pl)}${['2','3','4','5','6'].map(n=>pc('pl',n,n==='6'?'6+':n,PK.pl===n)).join('')}</div>
  <div class="chips"><em>Time</em>${[['','Any'],['30','30 min'],['60','1 hour'],['90','90 min']].map(([v,l])=>pc('tm',v,l,PK.tm===v)).join('')}</div></div>`:''}
+ ${other.length&&genres.length?`<div class="chips genrefilt"><em>Genre</em><label class="sl"><select id="pkg" aria-label="Genre"><option value="">Any genre</option>${genres.map(g=>`<option value="${esc(g)}"${PK.g===g?' selected':''}>${esc(g)}</option>`).join('')}</select></label></div>`:''}
  <button class="custom" data-a="pkopen" aria-expanded="${PKOPEN}"><span>Customize the mix</span><small>${esc(mixSummary())}</small><i aria-hidden="true">${PKOPEN?'▴':'▾'}</i></button>
  ${PKOPEN?`<div class="custbox">
  <div class="shgrid">${CATS.map(c=>`<button class="shb" data-pk="cat" data-v="${c.k}" aria-pressed="${PK.cats.includes(c.k)}">${ICON[c.k]}<span>${c.n}</span></button>`).join('')}</div>
- ${other.length&&genres.length?`<div class="chips"><em>Genre</em><label class="sl"><select id="pkg" aria-label="Genre"><option value="">Any genre</option>${genres.map(g=>`<option value="${esc(g)}"${PK.g===g?' selected':''}>${esc(g)}</option>`).join('')}</select></label></div>`:''}
  </div>`:''}
  <div class="jukebox"><div class="jbtop"><span></span><span></span><span></span><span></span><span></span></div>
   <div class="reelwin"><div class="reel" id="reel">${PICKED&&m.find(i=>i.id===PICKED)?`<div class="rc">${cv(m.find(i=>i.id===PICKED))}</div>`:`<div class="rc empty">${m.length?'Ready when you are':'Nothing fits. Loosen the filters.'}</div>`}</div><div class="pointer l"></div><div class="pointer r"></div></div>

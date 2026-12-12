@@ -2,7 +2,7 @@
 // New feature: middle number goes up (1.10 -> 1.11). Small fix: third number (1.11 -> 1.11.1). Big redesign: 2.0.
 window.HS_VERSION = '1.12.6';
 window.HS_HISTORY = [
-  ['1.12.6', '2026-12-12', 'Can\'t decide?: players and time stay visible whenever games are in the mix'],
+  ['1.12.6', '2026-12-12', 'Can\'t decide?: players and time (for games) and genre (for music and books) stay visible outside Customize the mix'],
   ['1.12.5', '2026-12-12', 'Can\'t decide?: shelf filters tucked under Customize the mix, with a tidy 3-by-2 shelf grid'],
   ['1.12.4', '2026-12-12', 'Can\'t decide?: mood buttons are bigger, colour-coded cards with icons, set apart from the shelf filters'],
   ['1.12.3', '2026-12-12', 'Tiles/List switch sits in the same spot on every shelf, next to the item count'],

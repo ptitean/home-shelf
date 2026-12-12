@@ -214,3 +214,7 @@ body.picking .search,body.picking .fab{display:none!important}
 .gamefilt .chips{gap:5px}
 .gamefilt .chip{padding:0 9px;min-width:40px;font-size:14px}
 .gamefilt em{width:52px}
+.genrefilt{margin:14px 0 0;flex-wrap:nowrap}
+.genrefilt em{flex:none;width:52px}
+.genrefilt .sl{flex:1}
+.genrefilt .sl select{max-width:none;width:100%}
