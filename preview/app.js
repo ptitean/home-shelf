@@ -47,7 +47,9 @@ const vt=()=>`<div class="vt" role="group" aria-label="View"><button data-view="
 const items=a=>VIEW==='list'?`<div class="list">${a.map(row).join('')}</div>`:`<div class="grid">${a.map(card).join('')}</div>`;
 // When sorted by a name, drop a letter divider before each new starting letter (A, B, C… and # for numbers).
 const fold=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[æÆ]/g,'ae').replace(/[øØ]/g,'o').replace(/[œŒ]/g,'oe').replace(/ß/g,'ss').replace(/[þÞ]/g,'th').replace(/[ðÐđĐ]/g,'d').replace(/[łŁ]/g,'l').replace(/[ıİ]/g,'i');
-const letterOf=v=>{const c=fold(v).toLowerCase().replace(/^(the|a|an)\s+/,'').replace(/^[^a-z0-9]+/,'').charAt(0).toUpperCase();return /[A-Z]/.test(c)?c:'#'};
+// Sort and file by the first real word: skip leading punctuation (…, ", ') and a leading The/A/An.
+const nameKey=v=>fold(v).toLowerCase().replace(/^[^a-z0-9]+/,'').replace(/^(the|a|an)\s+/,'').replace(/^[^a-z0-9]+/,'');
+const letterOf=v=>{const c=nameKey(v).charAt(0).toUpperCase();return /[A-Z]/.test(c)?c:'#'};
 function grouped(a){
  if(VIEW!=='list'||(SORT!=='title'&&SORT!=='by'))return items(a);
  const f=SORT==='by'?'by':'title',mk=VIEW==='list'?row:card;let last=null,html='';
@@ -71,7 +73,7 @@ function filters(k,list){
 const tc=v=>v.toLowerCase().replace(/(^|[\s\-&(])([a-z])/g,(m,a,b)=>a+b.toUpperCase()).replace(/\b(And|Of|The|N)\b/g,w=>w.toLowerCase()).replace(/^./,c=>c.toUpperCase());
 const tags=v=>String(v||'').split(/\s*[,;\/|]\s*/).map(x=>x.trim()).filter(Boolean).map(tc);
 let SORT='title';try{SORT=localStorage.getItem('hs-sort')||'title'}catch(e){}
-const sortKey=v=>fold(v).toLowerCase().replace(/^(the|a|an)\s+/,'');
+const sortKey=v=>nameKey(v);
 function sortSel(k){
  const by=C(k).by;
  return `<label class="sl"><select id="fsort" aria-label="Sort">${[['title','Title'],['by',by],['year','Year'],['recent','Newest added']].map(([v,l])=>`<option value="${v}"${SORT===v?' selected':''}>Sort: ${l}</option>`).join('')}</select></label>`;
@@ -259,9 +261,24 @@ function parseDetails(src,extract,cat){
  const how=gameplay(extract);if(how)o.rules=how;
  return o;
 }
+// Is a found title really what was typed? Most of the title's main words must appear in the search
+// (close spellings count), and "List of…" pages never count.
+const STOPW=new Set(['the','and','for','with','from','book','books','novel','album','game','board','video','series','edition','volume','vol']);
+const toks=v=>fold(v).toLowerCase().replace(/\([^)]*\)/g,' ').split(/[^a-z0-9]+/).filter(w=>w.length>2&&!STOPW.has(w));
+function relevant(q,title){
+ if(/^list of\b/i.test(String(title||'')))return false;
+ const qt=toks(q),tt=toks(title);if(!tt.length)return true;
+ const near=(a,b)=>a===b||(a.length>4&&b.length>4&&a.slice(0,5)===b.slice(0,5));
+ return tt.filter(w=>qt.some(x=>near(x,w))).length/tt.length>=0.6;
+}
+// Drop filler people naturally type first: "book …", "album called …", "game: …"
+const cleanQ=q=>String(q).trim().replace(/^(the\s+)?(book|novel|album|record|cd|tape|cassette|board game|video game|game)\s*(title|called|named)?\s*[:\-]?\s+/i,'').trim()||String(q).trim();
 async function wiki(q){
- const s=await J(`https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(q)}&srlimit=1&format=json&origin=*`);
- const t=s&&s.query&&s.query.search[0]&&s.query.search[0].title;if(!t)return null;
+ let s=await J(`https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(q)}&srlimit=6&srinfo=suggestion&format=json&origin=*`);
+ let hit=((s.query&&s.query.search)||[]).find(r=>relevant(q,r.title));
+ const sug=s.query&&s.query.searchinfo&&s.query.searchinfo.suggestion;
+ if(!hit&&sug){s=await J(`https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(sug)}&srlimit=6&format=json&origin=*`);hit=((s.query&&s.query.search)||[]).find(r=>relevant(sug,r.title))}
+ const t=hit&&hit.title;if(!t)return null;
  const p=await J(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(t.replace(/ /g,'_'))}`);
  return {title:p.title,desc:two(p.extract),cover:(p.thumbnail&&p.thumbnail.source)||''};
 }
@@ -270,7 +287,13 @@ async function book(isbn){
  return {cat:'books',title:b.title+(b.subtitle?': '+b.subtitle:''),by:(b.authors||[]).map(a=>a.name).join(', '),year:yr(b.publish_date),genre:((b.subjects||[])[0]||{}).name||'',cover:(b.cover&&b.cover.medium)||'',barcode:isbn};
 }
 async function bookSearch(q){
- const d=await J(`https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&limit=1&fields=title,author_name,first_publish_year,subject,cover_i`),b=(d.docs||[])[0];if(!b)return null;
+ const w=q.split(/\s+/).filter(Boolean);let b=null;
+ // Try the whole search, then drop words off the end (handles a misspelled author tacked on)
+ for(let n=w.length,tries=0;n>=Math.min(2,w.length)&&tries<4&&!b;n--,tries++){
+  const qq=w.slice(0,n).join(' '),d=await J(`https://openlibrary.org/search.json?q=${encodeURIComponent(qq)}&limit=5&fields=title,author_name,first_publish_year,subject,cover_i`);
+  b=(d.docs||[]).find(x=>relevant(q,x.title))||null;
+ }
+ if(!b)return null;
  return {cat:'books',title:b.title,by:(b.author_name||[]).join(', '),year:b.first_publish_year||'',genre:(b.subject||[])[0]||'',cover:b.cover_i?`https://covers.openlibrary.org/b/id/${b.cover_i}-M.jpg`:''};
 }
 const music=async q=>((await J(`https://musicbrainz.org/ws/2/release/?query=${encodeURIComponent(q)}&limit=8&fmt=json`)).releases)||[];
@@ -333,7 +356,7 @@ async function qAdd(code,li,force){
 }
 let LK=0;
 async function textLookup(q,cat,keepTitle){
- const my=++LK,st=$('st'),btn=document.querySelector('[data-a=look]'),live=()=>my===LK&&$('st');
+ q=cleanQ(q);const my=++LK,st=$('st'),btn=document.querySelector('[data-a=look]'),live=()=>my===LK&&$('st');
  st.textContent='Looking up…';if(btn){btn.disabled=true;btn.textContent='Looking…'}
  const slow=setTimeout(()=>{if(live())$('st').textContent='Still looking… some sources are slow to answer.'},4000);
  try{
@@ -342,7 +365,7 @@ async function textLookup(q,cat,keepTitle){
    if(cat==='books')o=await bookSearch(q);
    else if(isMusic(cat)){
     const clean=q.replace(/"/g,'');let rs=await music('release:"'+clean+'"');if(!rs.length)rs=await music(clean);
-    const want={records:/vinyl|"/i,cds:/cd/i,tapes:/cassette/i}[cat],r=rs.find(r=>want.test((r.media||[]).map(m=>m.format||'').join(' ')))||rs[0];
+    const want={records:/vinyl|"/i,cds:/cd/i,tapes:/cassette/i}[cat],good=rs.filter(r=>relevant(q,r.title)),r=good.find(r=>want.test((r.media||[]).map(m=>m.format||'').join(' ')))||good[0];
     if(r){o=mbRel(r);o.cat=cat}
    }
   }catch(e){o=null}
