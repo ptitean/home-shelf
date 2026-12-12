@@ -46,7 +46,8 @@ let VIEW='tiles';try{VIEW=localStorage.getItem('hs-view')==='list'?'list':'tiles
 const vt=()=>`<div class="vt" role="group" aria-label="View"><button data-view="tiles" aria-pressed="${VIEW==='tiles'}"><svg viewBox="0 0 16 16"><rect x="1" y="1" width="6" height="6" rx="1" fill="currentColor"/><rect x="9" y="1" width="6" height="6" rx="1" fill="currentColor"/><rect x="1" y="9" width="6" height="6" rx="1" fill="currentColor"/><rect x="9" y="9" width="6" height="6" rx="1" fill="currentColor"/></svg>Tiles</button><button data-view="list" aria-pressed="${VIEW==='list'}"><svg viewBox="0 0 16 16"><rect x="1" y="2" width="14" height="2.5" rx="1" fill="currentColor"/><rect x="1" y="7" width="14" height="2.5" rx="1" fill="currentColor"/><rect x="1" y="12" width="14" height="2.5" rx="1" fill="currentColor"/></svg>List</button></div>`;
 const items=a=>VIEW==='list'?`<div class="list">${a.map(row).join('')}</div>`:`<div class="grid">${a.map(card).join('')}</div>`;
 // When sorted by a name, drop a letter divider before each new starting letter (A, B, C… and # for numbers).
-const letterOf=v=>{const c=String(v||'').toLowerCase().replace(/^(the|a|an)\s+/,'').replace(/^[^a-z0-9]+/,'').charAt(0).toUpperCase();return /[A-Z]/.test(c)?c:'#'};
+const fold=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[æÆ]/g,'ae').replace(/[øØ]/g,'o').replace(/[œŒ]/g,'oe').replace(/ß/g,'ss').replace(/[þÞ]/g,'th').replace(/[ðÐđĐ]/g,'d').replace(/[łŁ]/g,'l').replace(/[ıİ]/g,'i');
+const letterOf=v=>{const c=fold(v).toLowerCase().replace(/^(the|a|an)\s+/,'').replace(/^[^a-z0-9]+/,'').charAt(0).toUpperCase();return /[A-Z]/.test(c)?c:'#'};
 function grouped(a){
  if(SORT!=='title'&&SORT!=='by')return items(a);
  const f=SORT==='by'?'by':'title',mk=VIEW==='list'?row:card;let last=null,html='';
@@ -70,7 +71,7 @@ function filters(k,list){
 const tc=v=>v.toLowerCase().replace(/(^|[\s\-&(])([a-z])/g,(m,a,b)=>a+b.toUpperCase()).replace(/\b(And|Of|The|N)\b/g,w=>w.toLowerCase()).replace(/^./,c=>c.toUpperCase());
 const tags=v=>String(v||'').split(/\s*[,;\/|]\s*/).map(x=>x.trim()).filter(Boolean).map(tc);
 let SORT='title';try{SORT=localStorage.getItem('hs-sort')||'title'}catch(e){}
-const sortKey=v=>String(v||'').toLowerCase().replace(/^(the|a|an)\s+/,'');
+const sortKey=v=>fold(v).toLowerCase().replace(/^(the|a|an)\s+/,'');
 function sortSel(k){
  const by=C(k).by;
  return `<label class="sl"><select id="fsort" aria-label="Sort">${[['title','Title'],['by',by],['year','Year'],['recent','Newest added']].map(([v,l])=>`<option value="${v}"${SORT===v?' selected':''}>Sort: ${l}</option>`).join('')}</select></label>`;
