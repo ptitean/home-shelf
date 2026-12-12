@@ -93,10 +93,10 @@ function pass(it){
  return true;
 }
 
-const FIELDS=['cat','title','by','year','genre','platform','players','minutes','desc','rules','cover','barcode','location'];
+const FIELDS=['cat','title','by','year','pages','genre','platform','players','minutes','desc','rules','cover','barcode','location'];
 const FS={
  music:[['title','Album title'],['by','Artist'],['year','Year','n'],['genre','Genre','','Rock, jazz, soul…'],['desc','About this album','t']],
- books:[['title','Book title'],['by','Author'],['year','Year published','n'],['genre','Genre','','Sci-fi, memoir…'],['desc','What it is about','t']],
+ books:[['title','Book title'],['by','Author'],['year','Year published','n'],['pages','Pages','n'],['genre','Genre','','Sci-fi, memoir…'],['desc','What it is about','t']],
  games:[['title','Game name'],['by','Publisher'],['players','Players','','2-4'],['minutes','Play time (minutes)','n','45'],['location','Clear bin #','','Blank if in its own box'],['genre','Kind of game','','Strategy, party, family…'],['year','Year','n'],['desc','What the game is','t'],['rules','How to play','t']],
  video:[['title','Game name'],['platform','Platform','','Switch, PS5…'],['players','Players','','1-4'],['genre','Genre','','Racing, RPG…'],['by','Studio'],['year','Year','n'],['desc','What the game is','t']]};
 const fsFor=c=>FS[['records','cds','tapes'].includes(c)?'music':c]||FS.music;
@@ -112,8 +112,8 @@ const CFG=window.HS_CONFIG||{},DEMO=!CFG.url||!CFG.key||/YOUR_/.test(CFG.url+CFG
 let D=[],F={},sb=null,USER=null,QR=null;
 
 /* ---------- data ---------- */
-const toRow=o=>({cat:o.cat,title:o.title,creator:o.by||'',year:+o.year||null,genre:o.genre||null,platform:o.platform||null,players:o.players||null,minutes:+o.minutes||null,descr:o.desc||null,rules:o.rules||null,cover_url:o.cover||null,barcode:o.barcode||null,location:o.location||null});
-const fromRow=r=>({id:r.id,cat:r.cat,title:r.title,by:r.creator||'',year:r.year||'',genre:r.genre||'',platform:r.platform||'',players:r.players||'',minutes:r.minutes||'',desc:r.descr||'',rules:r.rules||'',cover:r.cover_url||'',barcode:r.barcode||'',location:r.location||'',created:r.created_at||''});
+const toRow=o=>({cat:o.cat,title:o.title,creator:o.by||'',year:+o.year||null,genre:o.genre||null,platform:o.platform||null,players:o.players||null,minutes:+o.minutes||null,descr:o.desc||null,rules:o.rules||null,cover_url:o.cover||null,barcode:o.barcode||null,location:o.location||null,pages:+o.pages||null});
+const fromRow=r=>({id:r.id,cat:r.cat,title:r.title,by:r.creator||'',year:r.year||'',genre:r.genre||'',platform:r.platform||'',players:r.players||'',minutes:r.minutes||'',desc:r.descr||'',rules:r.rules||'',cover:r.cover_url||'',barcode:r.barcode||'',location:r.location||'',pages:r.pages||'',created:r.created_at||''});
 async function load(){
  if(DEMO){D=(window.HS_SEED||[]).slice();render();return}
  if(!sb){try{D=JSON.parse(localStorage.getItem('hs-cache')||'[]')}catch(e){D=[]}render();return}
@@ -144,7 +144,7 @@ function toast(t,ms){const d=document.createElement('div');d.className='toast';d
 
 function detail(id){
  const it=D.find(i=>i.id===id);if(!it)return;
- const facts=[it.year,it.genre,it.platform,it.players&&it.players+' players',it.minutes&&it.minutes+' min'].filter(Boolean);
+ const facts=[it.year,it.pages&&it.pages+' pages',it.genre,it.platform,it.players&&it.players+' players',it.minutes&&it.minutes+' min'].filter(Boolean);
  const bgg=it.cat==='games'?`<p><a class="lnk" href="https://boardgamegeek.com/geeksearch.php?action=search&objecttype=boardgame&q=${encodeURIComponent(it.title)}" target="_blank" rel="noopener">Full rules and reviews on BoardGameGeek</a></p>`:'';
  sheet(`<div class="hd">${cv(it)}<div style="flex:1"><h2>${esc(it.title)}</h2><div class="meta">${esc(it.by)}</div><div class="badges" style="margin-top:8px">${facts.map(f=>`<span class="badge">${esc(f)}</span>`).join('')}</div></div><button class="x" data-a="close" aria-label="Close">&times;</button></div>
  ${it.location?`<div class="binbig">${/^\d+$/.test(String(it.location).trim())?`Clear bin <b>${esc(String(it.location).trim())}</b>`:`Kept in <b>${esc(it.location)}</b>`}</div>`:''}
@@ -205,6 +205,41 @@ async function startScan(onCode,keepOpen){
 }
 async function scan(){if(QR){await stopScan();return}$('st').textContent='Point the camera at the barcode.';startScan(lookupCode,false)}
 async function stopScan(){const q=QR;QR=null;if(q){try{await q.stop();q.clear()}catch(e){}}const r=$('reader');if(r)r.hidden=true}
+
+/* ---------- books: Google Books first, Open Library as backup ---------- */
+// Short, everyday genre names instead of library labels. Specific genres win over plain "Fiction".
+const GENRES=[[/science fiction|sci-?fi/,'Sci-fi'],[/fantasy/,'Fantasy'],[/mystery|detective/,'Mystery'],[/thriller|suspense/,'Thriller'],[/horror/,'Horror'],[/romance/,'Romance'],
+ [/historical fiction/,'Historical fiction'],[/graphic novel|comic/,'Graphic novel'],[/crochet|knit|needlework|sewing|handicraft|crafts?\b/,'Crafts'],[/cook|recipe|baking/,'Cooking'],
+ [/memoir|autobiograph/,'Memoir'],[/biograph/,'Biography'],[/poetry|poems/,'Poetry'],[/self-help|self help|personal development/,'Self-help'],[/humou?r/,'Humor'],[/travel/,'Travel'],
+ [/young adult/,'Young adult'],[/juvenile|children/,"Children's"],[/\bhistory\b/,'History'],[/philosoph/,'Philosophy'],[/religio|spiritual|christian/,'Religion'],[/business|econom/,'Business'],
+ [/\bscience\b|nature|biology|physics/,'Science'],[/\bart\b|photograph|design/,'Art'],[/\bmusic/,'Music'],[/sports?\b/,'Sports'],[/nonfiction|non-fiction/,'Nonfiction'],[/fiction|novel/,'Fiction']];
+function pickGenre(list){const l=(list||[]).flatMap(x=>String(x).split('/')).map(x=>x.toLowerCase().trim()).filter(Boolean);for(const [re,name] of GENRES)if(l.some(x=>re.test(x)))return name;return ''}
+const plain=v=>String(v||'').replace(/<[^>]+>/g,' ').replace(/&[a-z#0-9]+;/gi,' ').replace(/\s+/g,' ').trim();
+function gbItem(v,code){
+ const vi=v.volumeInfo||{},img=vi.imageLinks&&(vi.imageLinks.thumbnail||vi.imageLinks.smallThumbnail);
+ return {cat:'books',title:vi.title||'',by:(vi.authors||[])[0]||'',year:yr(vi.publishedDate),pages:vi.pageCount||'',genre:pickGenre(vi.categories),
+  desc:two(plain(vi.description)),cover:img?img.replace(/^http:/,'https:').replace(/&edge=curl/,''):'',barcode:code||''};
+}
+const gb=async q=>((await J(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(q)}&maxResults=8&printType=books`)).items)||[];
+async function olSubjects(title,by){try{const d=await J(`https://openlibrary.org/search.json?q=${encodeURIComponent(title+' '+(by||''))}&limit=1&fields=subject`);return ((d.docs||[])[0]||{}).subject||[]}catch(e){return []}}
+async function finishBook(o){
+ if(!o.genre||o.genre==='Fiction'||o.genre==='Nonfiction'){const g=pickGenre(await olSubjects(o.title,o.by));if(g&&g!=='Fiction'&&g!=='Nonfiction'||!o.genre)o.genre=g||o.genre}
+ return o;
+}
+async function bookByIsbn(isbn){
+ try{const it=(await gb('isbn:'+isbn))[0];if(it){const o=await finishBook(gbItem(it,isbn));if(o.title){if(!o.desc)o.desc=await wdesc(o,'book');return o}}}catch(e){}
+ const b=await book(isbn);if(b){b.by=String(b.by||'').split(',')[0].trim();b.desc=await wdesc(b,'book');b.barcode=isbn}
+ return b;
+}
+async function findBook(q){
+ const w=q.split(/\s+/).filter(Boolean);
+ try{for(let n=w.length,tries=0;n>=Math.min(2,w.length)&&tries<3;n--,tries++){
+  const its=await gb(w.slice(0,n).join(' ')),hit=its.find(x=>relevant(q,(x.volumeInfo||{}).title));
+  if(hit)return await finishBook(gbItem(hit));
+ }}catch(e){}
+ const b=await bookSearch(q);if(b){b.by=String(b.by||'').split(',')[0].trim();b.genre=pickGenre(b.genre?[b.genre]:[])||pickGenre(await olSubjects(b.title,b.by))}
+ return b;
+}
 
 /* ---------- free lookups ---------- */
 // Free services sometimes stumble on the first request (busy, rate-limited or slow to wake).
@@ -306,7 +341,7 @@ const done=()=>{$('st').textContent='Filled in. Check it, then tap Save.'};
 
 async function wdesc(o,kind){try{const w=await wiki(`${o.title} ${o.by||''} ${kind}`);return (w&&w.desc)||''}catch(e){return ''}}
 async function resolveCode(code,cat){
- if(/^97[89]\d{10}$/.test(code)){const b=await book(code);if(b){b.desc=await wdesc(b,'book');b.barcode=code;return b}}
+ if(/^97[89]\d{10}$/.test(code)){const b=await bookByIsbn(code);if(b)return b}
  const rs=await music('barcode:'+code);
  if(rs.length){const m=mbRel(rs[0]);if(!m.cat)m.cat=isMusic(cat)?cat:'records';m.desc=await wdesc(m,'album');m.barcode=code;return m}
  try{const u=await J(`https://api.upcitemdb.com/prod/trial/lookup?upc=${code}`),it=(u.items||[])[0];
@@ -362,7 +397,7 @@ async function textLookup(q,cat,keepTitle){
  try{
   let o=null;
   try{
-   if(cat==='books')o=await bookSearch(q);
+   if(cat==='books')o=await findBook(q);
    else if(isMusic(cat)){
     const clean=q.replace(/"/g,'');let rs=await music('release:"'+clean+'"');if(!rs.length)rs=await music(clean);
     const want={records:/vinyl|"/i,cds:/cd/i,tapes:/cassette/i}[cat],good=rs.filter(r=>relevant(q,r.title)),r=good.find(r=>want.test((r.media||[]).map(m=>m.format||'').join(' ')))||good[0];
@@ -413,7 +448,7 @@ async function coverOnline(){
  if(!t){st.textContent='Add a title first.';return}
  st.textContent='Looking for a cover online…';let url='';
  try{
-  if(cat==='books'){const b=await bookSearch(t+(by?' '+by:''));url=b&&b.cover}
+  if(cat==='books'){const b=await findBook(t+(by?' '+by:''));url=b&&b.cover}
   else if(isMusic(cat)){let rs=await music('release:"'+t.replace(/"/g,'')+'"'+(by?' AND artist:"'+by.replace(/"/g,'')+'"':''));if(!rs.length)rs=await music(t+' '+by);if(rs.length)url=mbRel(rs[0]).cover}
   else{const w=await wiki(t+(cat==='games'?' board game':' video game'));if(w){try{url=(await wikiDetails(w.title,cat)).cover||''}catch(e){}url=url||w.cover}}
  }catch(e){}
@@ -507,8 +542,8 @@ function exportHistory(){
 /* ---------- export ---------- */
 async function exportCSV(){
  // Headers match the database columns exactly, so this file can be imported straight back into Supabase.
- const cols=['id','cat','title','by','year','genre','platform','players','minutes','location','desc','rules','cover','barcode','created'];
- const head=['id','cat','title','creator','year','genre','platform','players','minutes','location','descr','rules','cover_url','barcode','created_at'];
+ const cols=['id','cat','title','by','year','genre','platform','players','minutes','location','pages','desc','rules','cover','barcode','created'];
+ const head=['id','cat','title','creator','year','genre','platform','players','minutes','location','pages','descr','rules','cover_url','barcode','created_at'];
  const q=v=>{const t=String(v??'');return /[",\n\r]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t};
  const rows=[head.join(',')].concat(D.slice().sort((a,b)=>a.cat.localeCompare(b.cat)||a.title.localeCompare(b.title)).map(it=>cols.map(c=>q(it[c])).join(',')));
  saveCSV(rows,'home-shelf-backup','Home Shelf backup');
