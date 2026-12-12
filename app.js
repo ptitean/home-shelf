@@ -49,7 +49,7 @@ const items=a=>VIEW==='list'?`<div class="list">${a.map(row).join('')}</div>`:`<
 const fold=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[æÆ]/g,'ae').replace(/[øØ]/g,'o').replace(/[œŒ]/g,'oe').replace(/ß/g,'ss').replace(/[þÞ]/g,'th').replace(/[ðÐđĐ]/g,'d').replace(/[łŁ]/g,'l').replace(/[ıİ]/g,'i');
 const letterOf=v=>{const c=fold(v).toLowerCase().replace(/^(the|a|an)\s+/,'').replace(/^[^a-z0-9]+/,'').charAt(0).toUpperCase();return /[A-Z]/.test(c)?c:'#'};
 function grouped(a){
- if(SORT!=='title'&&SORT!=='by')return items(a);
+ if(VIEW!=='list'||(SORT!=='title'&&SORT!=='by'))return items(a);
  const f=SORT==='by'?'by':'title',mk=VIEW==='list'?row:card;let last=null,html='';
  for(const it of a){const L=letterOf(it[f]);if(L!==last){html+=`<div class="ltr" role="heading" aria-level="3"><span>${L}</span></div>`;last=L}html+=mk(it)}
  return VIEW==='list'?`<div class="list">${html}</div>`:`<div class="grid">${html}</div>`;
