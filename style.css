@@ -180,3 +180,17 @@ body.picking .search,body.picking .fab{display:none!important}
 .vrow>span{color:var(--mute);font-size:14px}
 .vrow .vt{margin:0}
 .sub:empty{display:none}
+.mood{font-size:22px;margin:4px 0 10px}
+.presets{gap:10px;margin-bottom:6px}
+.preset{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:10px;min-height:118px;padding:12px;text-align:left;border:3px solid #3b2314;border-radius:20px;color:#fff;font:900 22px/1 Fraunces,Georgia,serif;font-variation-settings:"SOFT" 100;box-shadow:4px 4px 0 #3b2314;transition:transform .12s}
+.preset svg{width:38px;height:38px}
+.preset span{display:flex;flex-direction:column;gap:2px}
+.preset small{font:600 12px "Work Sans",sans-serif;opacity:.85}
+.preset.p-listen{background:#e8742a}.preset.p-play{background:#2f7f7a}.preset.p-read{background:#7a8b3a}
+.preset[aria-pressed=true]{background-image:none;outline:4px solid #f2b134;outline-offset:2px;transform:translateY(-2px)}
+.preset[aria-pressed=true]::after{content:"✓";position:absolute;top:8px;right:10px;width:26px;height:26px;border-radius:50%;background:#f2b134;color:#3b2314;font:900 16px/26px "Work Sans",sans-serif;text-align:center}
+.preset[aria-pressed=false]{opacity:.82}
+.orpick{margin:16px 0 8px;font-size:13px;font-weight:600;color:var(--mute);display:flex;align-items:center;gap:10px}
+.orpick::after{content:"";flex:1;height:2px;background:var(--line)}
+:root[data-theme=dark] .preset{border-color:#f2b134;box-shadow:4px 4px 0 #8a4b2a}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .preset{border-color:#f6e7c8;box-shadow:4px 4px 0 #8a4b2a}}

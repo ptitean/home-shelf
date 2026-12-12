@@ -480,6 +480,10 @@ async function coverPhoto(file){
 
 
 /* ---------- Can't decide? jukebox reel ---------- */
+const PICON={
+ listen:`<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="#24150c"/><circle cx="20" cy="20" r="12" fill="none" stroke="#6b4a33" stroke-width="1.5"/><circle cx="20" cy="20" r="6" fill="#f2b134"/><circle cx="20" cy="20" r="1.6" fill="#24150c"/></svg>`,
+ play:`<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="7" y="7" width="26" height="26" rx="6" fill="#f6e7c8" transform="rotate(-10 20 20)"/><g fill="#24150c" transform="rotate(-10 20 20)"><circle cx="14" cy="14" r="2.6"/><circle cx="20" cy="20" r="2.6"/><circle cx="26" cy="26" r="2.6"/></g></svg>`,
+ read:`<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M4 10c6-2 11-1 16 3v20c-5-4-10-5-16-3z" fill="#f6e7c8"/><path d="M36 10c-6-2-11-1-16 3v20c5-4 10-5 16-3z" fill="#e9d3a8"/><path d="M20 13v20" stroke="#24150c" stroke-width="1.5"/></svg>`};
 const PRESETS=[['listen','Something to listen to',['records','cds','tapes']],['play','Something to play',['games','video']],['read','Something to read',['books']]];
 let PK={cats:['records','cds','tapes'],pl:'',tm:'',g:''},SPIN=false,NOPE=new Set(),PICKED=null;
 try{const v=JSON.parse(localStorage.getItem('hs-pick')||'null');if(v&&Array.isArray(v.cats))PK=Object.assign(PK,v)}catch(e){}
@@ -503,7 +507,9 @@ function renderPick(){
  $('sub').textContent=m.length+(m.length===1?' thing':' things')+' in the mix'+(NOPE.size?` (${NOPE.size} skipped tonight)`:'');
  const pc=(a,v,l,on)=>`<button class="chip" data-pk="${a}" data-v="${esc(v)}" aria-pressed="${on}">${esc(l)}</button>`;
  main.innerHTML=`<div class="pick">
- <div class="presets">${PRESETS.map(([k,l,cs])=>`<button class="preset" data-preset="${k}" aria-pressed="${cs.length===PK.cats.length&&cs.every(c=>PK.cats.includes(c))}">${l}</button>`).join('')}</div>
+ <h3 class="mood">What are you in the mood for?</h3>
+ <div class="presets">${PRESETS.map(([k,l,cs])=>`<button class="preset p-${k}" data-preset="${k}" aria-pressed="${cs.length===PK.cats.length&&cs.every(c=>PK.cats.includes(c))}">${PICON[k]}<span><small>Something to</small>${l.replace('Something to ','')}</span></button>`).join('')}</div>
+ <p class="orpick">Or pick your own mix</p>
  <div class="chips"><em>Shelves</em>${CATS.map(c=>pc('cat',c.k,c.n,PK.cats.includes(c.k))).join('')}</div>
  ${gamesOn?`<div class="chips"><em>Players</em>${pc('pl','','Any',!PK.pl)}${['2','3','4','5','6'].map(n=>pc('pl',n,n==='6'?'6+':n,PK.pl===n)).join('')}</div>
  <div class="chips"><em>Time</em>${[['','Any'],['30','Up to 30 min'],['60','Up to an hour'],['90','Up to 90 min']].map(([v,l])=>pc('tm',v,l,PK.tm===v)).join('')}</div>`:''}
