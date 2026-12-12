@@ -496,6 +496,14 @@ function spin(){
  setTimeout(done,3500);
 }
 
+/* ---------- version ---------- */
+{const v=$('ver');if(v&&window.HS_VERSION)v.textContent='Home Shelf v'+window.HS_VERSION+(/\/preview\//.test(location.pathname)?' · preview':'')}
+function exportHistory(){
+ const q=v=>{const t=String(v??'');return /[",\n\r]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t};
+ const rows=[['version','date','changes'].join(',')].concat((window.HS_HISTORY||[]).map(r=>r.map(q).join(',')));
+ saveCSV(rows,'home-shelf-version-history','Home Shelf version history');
+}
+
 /* ---------- export ---------- */
 async function exportCSV(){
  // Headers match the database columns exactly, so this file can be imported straight back into Supabase.
@@ -503,12 +511,15 @@ async function exportCSV(){
  const head=['id','cat','title','creator','year','genre','platform','players','minutes','location','descr','rules','cover_url','barcode','created_at'];
  const q=v=>{const t=String(v??'');return /[",\n\r]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t};
  const rows=[head.join(',')].concat(D.slice().sort((a,b)=>a.cat.localeCompare(b.cat)||a.title.localeCompare(b.title)).map(it=>cols.map(c=>q(it[c])).join(',')));
+ saveCSV(rows,'home-shelf-backup','Home Shelf backup');
+}
+async function saveCSV(rows,base,label){
  const d=new Date(),day=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
- const name=`home-shelf-backup-${day}.csv`,blob=new Blob(['\ufeff'+rows.join('\r\n')],{type:'text/csv'});
+ const name=`${base}-${day}.csv`,blob=new Blob(['\ufeff'+rows.join('\r\n')],{type:'text/csv'});
  try{const file=new File([blob],name,{type:'text/csv'});
-  if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Home Shelf backup'});return}}catch(e){if(e&&e.name==='AbortError')return}
+  if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:label});return}}catch(e){if(e&&e.name==='AbortError')return}
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
- toast('Backup saved to your downloads. Upload it to Google Drive.',4000);
+ toast(label+' saved to your downloads.',4000);
 }
 
 /* ---------- sign in ---------- */
@@ -525,15 +536,16 @@ async function doSignIn(){
  const {error}=await sb.auth.signInWithPassword({email:$('si_e').value.trim(),password:$('si_p').value});
  if(error){$('st').textContent=error.message;return}close();toast('Signed in');
 }
-function ui(){$('fab').hidden=!(USER||DEMO);$('exp').hidden=!(USER||DEMO);$('who').hidden=DEMO;$('who').textContent=USER?'Sign out':'Owner sign in';render()}
+function ui(){$('fab').hidden=!(USER||DEMO);$('exp').hidden=!(USER||DEMO);if($('exph'))$('exph').hidden=!(USER||DEMO);$('who').hidden=DEMO;$('who').textContent=USER?'Sign out':'Owner sign in';render()}
 
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{
- const t=e.target.closest('[data-pk],[data-preset],[data-k],[data-id],[data-g],[data-a],[data-view],#back,#fab,#scrim,#who,#exp');if(!t)return;
+ const t=e.target.closest('#exph,[data-pk],[data-preset],[data-k],[data-id],[data-g],[data-a],[data-view],#back,#fab,#scrim,#who,#exp');if(!t)return;
  if(t.id==='scrim'){if(e.target===t)close();return}
  if(t.id==='back'){$('q').value='';if(location.hash)location.hash='';else render();return}
  if(t.id==='fab'){addForm();return}
  if(t.id==='exp'){exportCSV();return}
+ if(t.id==='exph'){exportHistory();return}
  if(t.id==='who'){if(USER)sb.auth.signOut();else signIn();return}
  if(t.dataset.preset){const pr=PRESETS.find(p=>p[0]===t.dataset.preset);PK.cats=pr[2].slice();PICKED=null;savePK();renderPick();return}
  if(t.dataset.pk){const g=t.dataset.pk,v=t.dataset.v;if(g==='cat'){PK.cats=PK.cats.includes(v)?PK.cats.filter(c=>c!==v):PK.cats.concat(v)}else PK[g]=v;PICKED=null;savePK();renderPick();return}
