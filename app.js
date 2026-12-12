@@ -131,7 +131,7 @@ function render(){
  $('back').hidden=!cat&&!q;
  document.body.classList.toggle('picking',k==='pick');
  if(k==='pick'){$('q').value='';if(!SPIN)renderPick();return}
- if(q){const r=D.filter(i=>[i.title,i.by,i.genre,i.platform,i.location&&bin(i.location)].join(' ').toLowerCase().includes(q));$('ttl').textContent='Search';$('sub').textContent=r.length+' found';main.innerHTML=r.length?`<div class="bar"><span class="fl"></span>${vt()}</div>`+items(r):'<p class="empty">Nothing matches that yet.</p>';return}
+ if(q){const r=D.filter(i=>[i.title,i.by,i.genre,i.platform,i.location&&bin(i.location)].join(' ').toLowerCase().includes(q));$('ttl').textContent='Search';$('sub').textContent='';main.innerHTML=`<div class="vrow"><span>${r.length} found</span>${vt()}</div>`+(r.length?items(r):'<p class="empty">Nothing matches that yet.</p>');return}
  if(!cat){
   $('ttl').textContent='Home Shelf';$('sub').textContent=D.length+(D.length===1?' thing':' things')+' on the shelves';
   main.innerHTML=`<div class="tiles">${CATS.map(c=>{const n=D.filter(i=>i.cat===c.k).length;return `<button class="tile" data-k="${c.k}" style="background:${c.bg};color:${c.fg}">${ICON[c.k]}<b>${c.n}</b><span>${n} ${n===1?'item':'items'}</span></button>`}).join('')}</div><button class="tile picktile" data-k="pick">${ICON.pick}<span class="pt"><b>Can't decide?</b><span>Spin the jukebox for something to hear, play or read</span></span><i class="go" aria-hidden="true">›</i></button>${DEMO?'<p class="note">Preview with sample items. Add your Supabase details to config.js to make it yours.</p>':''}`;
@@ -139,8 +139,8 @@ function render(){
  }
  SORT=sortFor(k);
  const list=D.filter(i=>i.cat===k),shown=sorted(list.filter(pass));
- $('ttl').textContent=cat.n;$('sub').textContent=`${shown.length} of ${list.length}`;
- main.innerHTML=(k==='games'?`<div class="bar"><div class="fl">${filters(k,list)}</div></div>`:'')+`<div class="bar ctrls">${k==='games'?gameSelects(list):filters(k,list)}${sortSel(k)}${vt()}</div>`+(shown.length?grouped(shown):`<p class="empty">${list.length?'Nothing fits those filters.':USER?'Empty shelf. Tap + Add to start it.':'Nothing on this shelf yet.'}</p>`);
+ $('ttl').textContent=cat.n;$('sub').textContent='';
+ main.innerHTML=`<div class="vrow"><span>${shown.length} of ${list.length}</span>${vt()}</div>`+(k==='games'?`<div class="bar"><div class="fl">${filters(k,list)}</div></div>`:'')+`<div class="bar ctrls">${k==='games'?gameSelects(list):filters(k,list)}${sortSel(k)}</div>`+(shown.length?grouped(shown):`<p class="empty">${list.length?'Nothing fits those filters.':USER?'Empty shelf. Tap + Add to start it.':'Nothing on this shelf yet.'}</p>`);
 }
 function sheet(html){$('layer').innerHTML=`<div class="scrim" id="scrim"><div class="sheet" role="dialog" aria-modal="true">${html}</div></div>`}
 function close(){stopScan();$('layer').innerHTML=''}
