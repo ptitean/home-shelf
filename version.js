@@ -1,7 +1,8 @@
 // Home Shelf version history. Newest first. Every "ship it" adds a line here.
 // New feature: middle number goes up (1.10 -> 1.11). Small fix: third number (1.11 -> 1.11.1). Big redesign: 2.0.
-window.HS_VERSION = '1.12';
+window.HS_VERSION = '1.12.1';
 window.HS_HISTORY = [
+  ['1.12.1', '2026-12-12', 'Books: Google Books connected with its own free key; page count and better genre from the backup source; descriptions are about the book, not the author'],
   ['1.12',   '2026-12-12', 'Books: Google Books lookups with a single main author, short genre names, page count and a real description'],
   ['1.11',   '2026-12-12', 'Version number at the bottom of the page; version history export for signed-in owners'],
   ['1.10.2', '2026-12-12', 'Smarter title lookups that skip filler words, handle typos and reject unrelated matches; titles sort by their first real word'],
