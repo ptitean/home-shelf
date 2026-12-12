@@ -510,7 +510,7 @@ function renderPick(){
  const m=mix(),gamesOn=PK.cats.some(c=>c==='games'||c==='video'),other=PK.cats.filter(c=>c!=='games'&&c!=='video');
  const genres=[...new Set(D.filter(i=>other.includes(i.cat)).flatMap(i=>tags(i.genre)))].sort((a,b)=>a.localeCompare(b));
  if(PK.g&&!genres.includes(PK.g))PK.g='';
- $('sub').textContent=m.length+(m.length===1?' thing':' things')+' in the mix'+(NOPE.size?` (${NOPE.size} skipped tonight)`:'');
+ $('sub').textContent='';
  const pc=(a,v,l,on)=>`<button class="chip" data-pk="${a}" data-v="${esc(v)}" aria-pressed="${on}">${esc(l)}</button>`;
  main.innerHTML=`<div class="pick">
  <h3 class="mood">What are you in the mood for?</h3>
@@ -523,6 +523,7 @@ function renderPick(){
  <div class="shgrid">${CATS.map(c=>`<button class="shb" data-pk="cat" data-v="${c.k}" aria-pressed="${PK.cats.includes(c.k)}">${ICON[c.k]}<span>${c.n}</span></button>`).join('')}</div>
  </div>`:''}
  <div class="jukebox"><div class="jbtop"><span></span><span></span><span></span><span></span><span></span></div>
+  <div class="mixcount"><b>${m.length}</b> ${m.length===1?'thing':'things'} in the mix${NOPE.size?`<small>${NOPE.size} skipped tonight</small>`:''}</div>
   <div class="reelwin"><div class="reel" id="reel">${PICKED&&m.find(i=>i.id===PICKED)?`<div class="rc">${cv(m.find(i=>i.id===PICKED))}</div>`:`<div class="rc empty">${m.length?'Ready when you are':'Nothing fits. Loosen the filters.'}</div>`}</div><div class="pointer l"></div><div class="pointer r"></div></div>
   <button class="spin" data-a="spin"${m.length?'':' disabled'}>${PICKED?'Spin again':'Spin'}</button>
  </div>
