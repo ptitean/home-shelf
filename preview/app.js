@@ -578,6 +578,15 @@ function spin(){
  setTimeout(done,3500);
 }
 
+/* ---------- light / dark switch (starts by following the phone, then remembers your choice) ---------- */
+const SUN='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5" fill="currentColor"/><g stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 1.5v2.5M12 20v2.5M1.5 12H4M20 12h2.5M4.6 4.6l1.8 1.8M17.6 17.6l1.8 1.8M4.6 19.4l1.8-1.8M17.6 6.4l1.8-1.8"/></g></svg>';
+const MOON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" fill="currentColor"/></svg>';
+const isDark=()=>{const t=document.documentElement.getAttribute('data-theme');return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches};
+function themeUI(){const b=$('themeb');if(!b)return;const d=isDark();b.innerHTML=d?SUN:MOON;b.setAttribute('aria-label',d?'Switch to light mode':'Switch to dark mode');const m=document.querySelector('meta[name=theme-color]');if(m)m.setAttribute('content',d?'#24150c':'#e8742a')}
+$('themeb')&&$('themeb').addEventListener('click',()=>{const t=isDark()?'light':'dark';document.documentElement.setAttribute('data-theme',t);try{localStorage.setItem('hs-theme',t)}catch(e){}themeUI()});
+try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',themeUI)}catch(e){}
+themeUI();
+
 /* ---------- version ---------- */
 {const v=$('ver');if(v&&window.HS_VERSION)v.textContent='Home Shelf v'+window.HS_VERSION+(/\/preview\//.test(location.pathname)?' · preview':'')}
 function exportHistory(){
