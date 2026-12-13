@@ -33,14 +33,18 @@ function cover(it){
  return `<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="${c}"/>${a}${it.cat==='cds'?'<path d="M0 0 H100 V3 H0z" fill="rgba(255,255,255,.7)"/><rect x="0" y="0" width="7" height="100" fill="rgba(0,0,0,.25)"/>':''}</svg>`;
 }
 
+// When a search matches song titles, remember which songs, to show them in results and highlight them in details
+let HITS={};
+const NOTE='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2.5v8.2A2.5 2.5 0 1 0 7.5 13V5.6l6-1.4v5A2.5 2.5 0 1 0 15 11.6V1z" fill="currentColor"/></svg>';
+const songHit=it=>{const h=HITS[it.id];if(!h||!h.length)return '';const t=h[0];return `<span class="songhit">${NOTE}<span>${esc(t.t)}${t.p?' · '+esc(/^[A-Z]/i.test(t.p)?'Side '+t.p.charAt(0).toUpperCase()+', track '+(t.p.slice(1)||'1'):'track '+t.p):''}${h.length>1?` <em>+${h.length-1} more</em>`:''}</span></span>`};
 function card(it){
  const b=[];if(it.location)b.push(bin(it.location));if(it.cat==='games'||it.cat==='video'){if(it.players)b.push(it.players+' players');if(it.minutes)b.push(it.minutes+' min');if(it.platform)b.push(it.platform)}else if(it.genre)b.push(it.genre);
- return `<button class="it" data-c="${esc(it.cat)}" data-id="${esc(it.id)}">${cv(it)}<b>${esc(it.title)}</b><small>${esc(it.by)}${it.year?' · '+esc(it.year):''}</small><span class="badges">${b.map(x=>`<span class="badge">${esc(x)}</span>`).join('')}</span></button>`;
+ return `<button class="it" data-c="${esc(it.cat)}" data-id="${esc(it.id)}">${cv(it)}<b>${esc(it.title)}</b><small>${esc(it.by)}${it.year?' · '+esc(it.year):''}</small>${songHit(it)}<span class="badges">${b.map(x=>`<span class="badge">${esc(x)}</span>`).join('')}</span></button>`;
 }
 
 function row(it){
  const b=[];if(it.location)b.push(bin(it.location));if(it.cat==='games'||it.cat==='video'){if(it.players)b.push(it.players+' players');if(it.minutes)b.push(it.minutes+' min');if(it.platform)b.push(it.platform)}else if(it.genre)b.push(it.genre);
- return `<button class="li" data-id="${esc(it.id)}">${cv(it)}<span><b>${esc(it.title)}</b><small>${esc(it.by)}${it.year?' · '+esc(it.year):''}</small><span class="badges">${b.map(x=>`<span class="badge">${esc(x)}</span>`).join('')}</span></span><i aria-hidden="true">›</i></button>`;
+ return `<button class="li" data-id="${esc(it.id)}">${cv(it)}<span><b>${esc(it.title)}</b><small>${esc(it.by)}${it.year?' · '+esc(it.year):''}</small>${songHit(it)}<span class="badges">${b.map(x=>`<span class="badge">${esc(x)}</span>`).join('')}</span></span><i aria-hidden="true">›</i></button>`;
 }
 let VIEW='tiles';try{VIEW=localStorage.getItem('hs-view')==='list'?'list':'tiles'}catch(e){}
 const vt=()=>`<div class="vt" role="group" aria-label="View"><button data-view="tiles" aria-pressed="${VIEW==='tiles'}"><svg viewBox="0 0 16 16"><rect x="1" y="1" width="6" height="6" rx="1" fill="currentColor"/><rect x="9" y="1" width="6" height="6" rx="1" fill="currentColor"/><rect x="1" y="9" width="6" height="6" rx="1" fill="currentColor"/><rect x="9" y="9" width="6" height="6" rx="1" fill="currentColor"/></svg>Tiles</button><button data-view="list" aria-pressed="${VIEW==='list'}"><svg viewBox="0 0 16 16"><rect x="1" y="2" width="14" height="2.5" rx="1" fill="currentColor"/><rect x="1" y="7" width="14" height="2.5" rx="1" fill="currentColor"/><rect x="1" y="12" width="14" height="2.5" rx="1" fill="currentColor"/></svg>List</button></div>`;
@@ -96,7 +100,7 @@ function pass(it){
  return true;
 }
 
-const FIELDS=['cat','title','by','year','pages','genre','platform','players','minutes','desc','rules','cover','barcode','location'];
+const FIELDS=['cat','title','by','year','pages','genre','platform','players','minutes','desc','rules','cover','barcode','location','tracks','dgid'];
 const FS={
  music:[['title','Album title'],['by','Artist'],['year','Year','n'],['genre','Genre','','Rock, jazz, soul…'],['desc','About this album','t']],
  books:[['title','Book title'],['by','Author'],['year','Year published','n'],['pages','Pages','n'],['genre','Genre','','Sci-fi, memoir…'],['desc','What it is about','t']],
@@ -115,8 +119,9 @@ const CFG=window.HS_CONFIG||{},DEMO=!CFG.url||!CFG.key||/YOUR_/.test(CFG.url+CFG
 let D=[],F={},sb=null,USER=null,QR=null;
 
 /* ---------- data ---------- */
-const toRow=o=>({cat:o.cat,title:o.title,creator:o.by||'',year:+o.year||null,genre:o.genre||null,platform:o.platform||null,players:o.players||null,minutes:+o.minutes||null,descr:o.desc||null,rules:o.rules||null,cover_url:o.cover||null,barcode:o.barcode||null,location:o.location||null,pages:+o.pages||null});
-const fromRow=r=>({id:r.id,cat:r.cat,title:r.title,by:r.creator||'',year:r.year||'',genre:r.genre||'',platform:r.platform||'',players:r.players||'',minutes:r.minutes||'',desc:r.descr||'',rules:r.rules||'',cover:r.cover_url||'',barcode:r.barcode||'',location:r.location||'',pages:r.pages||'',created:r.created_at||''});
+const parseTracks=v=>{if(Array.isArray(v))return v.length?v:null;try{const a=JSON.parse(v||'null');return Array.isArray(a)&&a.length?a:null}catch(e){return null}};
+const toRow=o=>({cat:o.cat,title:o.title,creator:o.by||'',year:+o.year||null,genre:o.genre||null,platform:o.platform||null,players:o.players||null,minutes:+o.minutes||null,descr:o.desc||null,rules:o.rules||null,cover_url:o.cover||null,barcode:o.barcode||null,location:o.location||null,pages:+o.pages||null,tracks:parseTracks(o.tracks),discogs_id:+o.dgid||null});
+const fromRow=r=>({id:r.id,cat:r.cat,title:r.title,by:r.creator||'',year:r.year||'',genre:r.genre||'',platform:r.platform||'',players:r.players||'',minutes:r.minutes||'',desc:r.descr||'',rules:r.rules||'',cover:r.cover_url||'',barcode:r.barcode||'',location:r.location||'',pages:r.pages||'',tracks:Array.isArray(r.tracks)?r.tracks:[],dgid:r.discogs_id||'',created:r.created_at||''});
 async function load(){
  if(DEMO){D=(window.HS_SEED||[]).slice();render();return}
  if(!sb){try{D=JSON.parse(localStorage.getItem('hs-cache')||'[]')}catch(e){D=[]}render();return}
@@ -131,7 +136,8 @@ function render(){
  $('back').hidden=!cat&&!q;
  document.body.classList.toggle('picking',k==='pick');
  if(k==='pick'){$('q').value='';if(!SPIN)renderPick();return}
- if(q){const r=D.filter(i=>[i.title,i.by,i.genre,i.platform,i.location&&bin(i.location)].join(' ').toLowerCase().includes(q));$('ttl').textContent='Search';$('sub').textContent='';main.innerHTML=`<div class="vrow"><span>${r.length} found</span>${vt()}</div>`+(r.length?items(r):'<p class="empty">Nothing matches that yet.</p>');return}
+ HITS={};
+ if(q){D.forEach(i=>{const h=(i.tracks||[]).filter(t=>String(t.t||'').toLowerCase().includes(q));if(h.length)HITS[i.id]=h});const r=D.filter(i=>[i.title,i.by,i.genre,i.platform,i.location&&bin(i.location),...(i.tracks||[]).map(t=>t.t)].join(' ').toLowerCase().includes(q));$('ttl').textContent='Search';$('sub').textContent='';main.innerHTML=`<div class="vrow"><span>${r.length} found</span>${vt()}</div>`+(r.length?items(r):'<p class="empty">Nothing matches that yet.</p>');return}
  if(!cat){
   $('ttl').textContent='Home Shelf';$('sub').textContent=D.length+(D.length===1?' thing':' things')+' on the shelves';
   main.innerHTML=`<div class="tiles">${CATS.map(c=>{const n=D.filter(i=>i.cat===c.k).length;return `<button class="tile" data-k="${c.k}" style="background:${c.bg};color:${c.fg}">${ICON[c.k]}<b>${c.n}</b><span>${n} ${n===1?'item':'items'}</span></button>`}).join('')}</div><button class="tile picktile" data-k="pick">${ICON.pick}<span class="pt"><b>Can't decide?</b><span>Spin the jukebox for something to hear, play or read</span></span><i class="go" aria-hidden="true">›</i></button>${DEMO?'<p class="note">Preview with sample items. Add your Supabase details to config.js to make it yours.</p>':''}`;
@@ -146,6 +152,14 @@ function sheet(html){$('layer').innerHTML=`<div class="scrim" id="scrim"><div cl
 function close(){stopScan();$('layer').innerHTML=''}
 function toast(t,ms){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),ms||2600)}
 
+function tracklistHTML(it){
+ const tr=Array.isArray(it.tracks)?it.tracks:[];if(!tr.length)return '';
+ const sides=/^[A-Z]/i.test(tr[0].p||'');let last=null,html='';
+ for(const t of tr){const side=sides?String(t.p||'').charAt(0).toUpperCase():'';if(sides&&side!==last){html+=`<li class="side">Side ${esc(side)}</li>`;last=side}
+  const hit=(HITS[it.id]||[]).some(h=>h.t===t.t&&h.p===t.p);
+  html+=`<li${hit?' class="hit"':''}><span class="tp">${esc(t.p||'')}</span><span class="tt">${esc(t.t)}</span><span class="td">${esc(t.d||'')}</span></li>`}
+ return `<details class="tracks"${HITS[it.id]?' open':''}><summary>Tracklist · ${tr.length} ${tr.length===1?'song':'songs'}</summary><ol>${html}</ol></details>`;
+}
 function detail(id){
  const it=D.find(i=>i.id===id);if(!it)return;
  const facts=[it.year,it.pages&&it.pages+' pages',it.genre,it.platform,it.players&&it.players+' players',it.minutes&&it.minutes+' min'].filter(Boolean);
@@ -153,8 +167,10 @@ function detail(id){
  sheet(`<div class="hd">${cv(it)}<div style="flex:1"><h2>${esc(it.title)}</h2><div class="meta">${esc(it.by)}</div><div class="badges" style="margin-top:8px">${facts.map(f=>`<span class="badge">${esc(f)}</span>`).join('')}</div></div><button class="x" data-a="close" aria-label="Close">&times;</button></div>
  ${it.location?`<div class="binbig">${/^\d+$/.test(String(it.location).trim())?`Clear bin <b>${esc(String(it.location).trim())}</b>`:`Kept in <b>${esc(it.location)}</b>`}</div>`:''}
  ${it.desc?`<h3>About</h3><p style="margin:0">${esc(it.desc)}</p>`:''}
+ ${tracklistHTML(it)}
  ${it.rules?`<h3>How to play</h3><p style="margin:0">${esc(it.rules)}</p>`:''}${bgg}
  ${USER||DEMO?`<div class="row"><button class="btn" data-a="edit" data-id="${esc(it.id)}">Edit</button><button class="btn" data-a="del" data-id="${esc(it.id)}">Remove</button></div>`:''}`);
+ const h=document.querySelector('.tracks li.hit');if(h)setTimeout(()=>h.scrollIntoView({block:'center',behavior:'smooth'}),150);
 }
 
 /* ---------- add / edit ---------- */
@@ -167,14 +183,14 @@ function addForm(pre){
  <div class="status" id="st" aria-live="polite"></div>
  <div class="pv"><div id="cvp"></div><div style="flex:1"><label class="f" for="f_cat">Shelf</label><select id="f_cat">${CATS.map(c=>`<option value="${c.k}"${c.k===p.cat?' selected':''}>${c.n}</option>`).join('')}</select>
  <input id="f_cover" type="hidden" value="${esc(p.cover||'')}"><div class="cvbtns"><span class="cvl">Cover</span><button class="btn sm" data-a="cvweb">Online</button><label class="btn sm" for="cvfile">Photo</label><input id="cvfile" type="file" accept="image/*" hidden><button class="btn sm" data-a="cvclear">Retro art</button></div></div></div>
- <input id="f_id" type="hidden" value="${esc(p.id||'')}"><input id="f_barcode" type="hidden" value="${esc(p.barcode||'')}">
+ <input id="f_id" type="hidden" value="${esc(p.id||'')}"><input id="f_tracks" type="hidden" value="${esc(Array.isArray(p.tracks)&&p.tracks.length?JSON.stringify(p.tracks):'')}"><input id="f_dgid" type="hidden" value="${esc(p.dgid||'')}"><input id="f_barcode" type="hidden" value="${esc(p.barcode||'')}">
  <div id="flds">${fieldsHTML(p.cat,p)}</div>
  <div class="row"><button class="btn pri" data-a="save" style="flex:1">Save to shelf</button></div>`);
  preview();
 }
 function curVals(){const o={};for(const f of FIELDS){const el=$('f_'+f);if(el&&el.value.trim())o[f]=el.value.trim()}return o}
 function swapCat(c){const o=curVals();o.cat=c;$('f_cat').value=c;$('flds').innerHTML=fieldsHTML(c,o);preview()}
-function fill(o){const editing=$('f_id')&&$('f_id').value;if(!editing&&o.cat&&o.cat!==$('f_cat').value)swapCat(o.cat);for(const f of FIELDS){const el=$('f_'+f);if(el&&f!=='cat'&&o[f]!=null&&o[f]!==''&&o[f]!==0&&!(editing&&el.value.trim()))el.value=String(o[f])}preview()}
+function fill(o){const editing=$('f_id')&&$('f_id').value;if(!editing&&o.cat&&o.cat!==$('f_cat').value)swapCat(o.cat);for(const f of FIELDS){const el=$('f_'+f);if(el&&f!=='cat'&&o[f]!=null&&o[f]!==''&&o[f]!==0&&!(editing&&el.value.trim())&&!(Array.isArray(o[f])&&!o[f].length))el.value=Array.isArray(o[f])?JSON.stringify(o[f]):String(o[f])}preview()}
 function preview(){const o=curVals();o.title=o.title||'New';o.by=o.by||'';$('cvp').innerHTML=cv(o)}
 
 const norm=v=>String(v||'').toLowerCase().replace(/[^a-z0-9]/g,'');
@@ -255,17 +271,23 @@ async function dg(params){
 }
 function dgItem(r,code){
  const parts=String(r.title||'').split(' - '),by=parts.length>1?parts.shift().replace(/\s*\(\d+\)$/,'').replace(/\*$/,''):'',title=parts.join(' - ');
- return {cat:dgCat(r.format),title,by,year:+r.year||'',genre:(r.style&&r.style[0])||(r.genre&&r.genre[0])||'',cover:r.cover_image&&!/spacer\.gif/.test(r.cover_image)?r.cover_image:'',barcode:code||'',src:'Discogs'};
+ return {cat:dgCat(r.format),title,by,year:+r.year||'',genre:(r.style&&r.style[0])||(r.genre&&r.genre[0])||'',cover:r.cover_image&&!/spacer\.gif/.test(r.cover_image)?r.cover_image:'',barcode:code||'',dgid:r.id||'',src:'Discogs'};
+}
+// Full release: the tracklist, kept as [{p:'A1',t:'Dreams',d:'4:14'}]
+async function dgTracks(id){
+ if(!id||!CFG.dgkey)return [];
+ try{const r=await J(`https://api.discogs.com/releases/${id}?key=${CFG.dgkey}&secret=${CFG.dgsecret}`,2);
+  return (r.tracklist||[]).filter(t=>(t.type_||'track')==='track'&&t.title).map(t=>({p:t.position||'',t:t.title,d:t.duration||''}))}catch(e){return []}
 }
 async function dgBarcode(code,cat){
- try{const rs=await dg({barcode:code});if(rs.length){const o=dgItem(rs[0],code);if(!o.cat)o.cat=isMusic(cat)?cat:'records';return o}}catch(e){}
+ try{const rs=await dg({barcode:code});if(rs.length){const o=dgItem(rs[0],code);if(!o.cat)o.cat=isMusic(cat)?cat:'records';o.tracks=await dgTracks(o.dgid);return o}}catch(e){}
  return null;
 }
 async function dgSearch(q,cat){
  try{
   let rs=await dg({q,format:DGFMT[cat]||''});if(!rs.length)rs=await dg({q});
   const hit=rs.find(r=>relevant(q,String(r.title||'').split(' - ').slice(1).join(' - ')||r.title));
-  if(hit){const o=dgItem(hit);o.cat=cat;return o}
+  if(hit){const o=dgItem(hit);o.cat=cat;o.tracks=await dgTracks(o.dgid);return o}
  }catch(e){}
  return null;
 }
@@ -590,16 +612,21 @@ themeUI();
 /* ---------- version ---------- */
 {const v=$('ver');if(v&&window.HS_VERSION)v.textContent='Home Shelf v'+window.HS_VERSION+(/\/preview\//.test(location.pathname)?' · preview':'')}
 function exportHistory(){
- const q=v=>{const t=String(v??'');return /[",\n\r]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t};
+ const q=v=>{const t=Array.isArray(v)?(v.length?JSON.stringify(v):''):String(v??'');return /[",\n\r]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t};
  const rows=[['version','date','changes'].join(',')].concat((window.HS_HISTORY||[]).map(r=>r.map(q).join(',')));
  saveCSV(rows,'home-shelf-version-history','Home Shelf version history');
+}
+
+function pickRelease(rs,it){
+ const named=rs.filter(r=>relevant(it.title,String(r.title||'').split(' - ').slice(1).join(' - ')||r.title));
+ return named.find(r=>it.year&&+r.year===+it.year)||named.find(r=>+r.year)||named[0]||null;
 }
 
 /* ---------- export ---------- */
 async function exportCSV(){
  // Headers match the database columns exactly, so this file can be imported straight back into Supabase.
- const cols=['id','cat','title','by','year','genre','platform','players','minutes','location','pages','desc','rules','cover','barcode','created'];
- const head=['id','cat','title','creator','year','genre','platform','players','minutes','location','pages','descr','rules','cover_url','barcode','created_at'];
+ const cols=['id','cat','title','by','year','genre','platform','players','minutes','location','pages','desc','rules','cover','barcode','tracks','dgid','created'];
+ const head=['id','cat','title','creator','year','genre','platform','players','minutes','location','pages','descr','rules','cover_url','barcode','tracks','discogs_id','created_at'];
  const q=v=>{const t=String(v??'');return /[",\n\r]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t};
  const rows=[head.join(',')].concat(D.slice().sort((a,b)=>a.cat.localeCompare(b.cat)||a.title.localeCompare(b.title)).map(it=>cols.map(c=>q(it[c])).join(',')));
  saveCSV(rows,'home-shelf-backup','Home Shelf backup');
