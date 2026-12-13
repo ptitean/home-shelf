@@ -245,6 +245,31 @@ async function findBook(q){
  return b;
 }
 
+/* ---------- music: Discogs first, MusicBrainz as backup ---------- */
+const DGFMT={records:'Vinyl',cds:'CD',tapes:'Cassette'};
+const dgCat=f=>{const s=(f||[]).join(' ');return /vinyl|\bLP\b|7"|12"/i.test(s)?'records':/cassette/i.test(s)?'tapes':/\bCD\b|CDr|SACD/i.test(s)?'cds':null};
+async function dg(params){
+ if(!CFG.dgkey)return [];
+ const qs=new URLSearchParams(Object.assign({type:'release',per_page:'10',key:CFG.dgkey,secret:CFG.dgsecret},params));
+ return ((await J('https://api.discogs.com/database/search?'+qs.toString(),2)).results)||[];
+}
+function dgItem(r,code){
+ const parts=String(r.title||'').split(' - '),by=parts.length>1?parts.shift().replace(/\s*\(\d+\)$/,'').replace(/\*$/,''):'',title=parts.join(' - ');
+ return {cat:dgCat(r.format),title,by,year:+r.year||'',genre:(r.style&&r.style[0])||(r.genre&&r.genre[0])||'',cover:r.cover_image&&!/spacer\.gif/.test(r.cover_image)?r.cover_image:'',barcode:code||'',src:'Discogs'};
+}
+async function dgBarcode(code,cat){
+ try{const rs=await dg({barcode:code});if(rs.length){const o=dgItem(rs[0],code);if(!o.cat)o.cat=isMusic(cat)?cat:'records';return o}}catch(e){}
+ return null;
+}
+async function dgSearch(q,cat){
+ try{
+  let rs=await dg({q,format:DGFMT[cat]||''});if(!rs.length)rs=await dg({q});
+  const hit=rs.find(r=>relevant(q,String(r.title||'').split(' - ').slice(1).join(' - ')||r.title));
+  if(hit){const o=dgItem(hit);o.cat=cat;return o}
+ }catch(e){}
+ return null;
+}
+
 /* ---------- free lookups ---------- */
 // Free services sometimes stumble on the first request (busy, rate-limited or slow to wake).
 // Retry up to 3 times with a short pause, and give up on any single try after 9 seconds.
@@ -346,6 +371,7 @@ const done=()=>{$('st').textContent='Filled in. Check it, then tap Save.'};
 async function wdesc(o,kind){try{const w=await wiki(`${o.title} ${o.by||''} ${kind}`,o.title);return (w&&w.desc)||''}catch(e){return ''}}
 async function resolveCode(code,cat){
  if(/^97[89]\d{10}$/.test(code)){const b=await bookByIsbn(code);if(b)return b}
+ {const d=await dgBarcode(code,cat);if(d){d.desc=await wdesc(d,'album');return d}}
  const rs=await music('barcode:'+code);
  if(rs.length){const m=mbRel(rs[0]);if(!m.cat)m.cat=isMusic(cat)?cat:'records';m.desc=await wdesc(m,'album');m.barcode=code;return m}
  try{const u=await J(`https://api.upcitemdb.com/prod/trial/lookup?upc=${code}`),it=(u.items||[])[0];
@@ -402,6 +428,7 @@ async function textLookup(q,cat,keepTitle){
   let o=null;
   try{
    if(cat==='books')o=await findBook(q);
+   else if(isMusic(cat)&&(o=await dgSearch(q,cat))){}
    else if(isMusic(cat)){
     const clean=q.replace(/"/g,'');let rs=await music('release:"'+clean+'"');if(!rs.length)rs=await music(clean);
     const want={records:/vinyl|"/i,cds:/cd/i,tapes:/cassette/i}[cat],good=rs.filter(r=>relevant(q,r.title)),r=good.find(r=>want.test((r.media||[]).map(m=>m.format||'').join(' ')))||good[0];
@@ -453,6 +480,7 @@ async function coverOnline(){
  st.textContent='Looking for a cover online…';let url='';
  try{
   if(cat==='books'){const b=await findBook(t+(by?' '+by:''));url=b&&b.cover}
+  else if(isMusic(cat)&&(url=((await dgSearch(t+(by?' '+by:''),cat))||{}).cover||'')){}
   else if(isMusic(cat)){let rs=await music('release:"'+t.replace(/"/g,'')+'"'+(by?' AND artist:"'+by.replace(/"/g,'')+'"':''));if(!rs.length)rs=await music(t+' '+by);if(rs.length)url=mbRel(rs[0]).cover}
   else{const w=await wiki(t+(cat==='games'?' board game':' video game'));if(w){try{url=(await wikiDetails(w.title,cat)).cover||''}catch(e){}url=url||w.cover}}
  }catch(e){}
