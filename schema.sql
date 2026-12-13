@@ -58,3 +58,7 @@ create policy "owners remove covers" on storage.objects for delete to authentica
 
 -- Added later: page count for books.
 alter table public.items add column if not exists pages int;
+
+-- Added later: song lists for music (from Discogs) and the Discogs release number.
+alter table public.items add column if not exists tracks jsonb;
+alter table public.items add column if not exists discogs_id int;

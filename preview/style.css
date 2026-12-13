@@ -233,3 +233,12 @@ body.picking .search,body.picking .fab{display:none!important}
 .top .search{order:3}
 .top h1{flex:1 1 0;min-width:0}
 .top .back{order:0}.top h1{order:1}
+.tracks{margin-top:16px;border:2px solid var(--line);border-radius:14px;background:var(--card)}
+.tracks summary{cursor:pointer;padding:12px 14px;font-weight:600;list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:48px}
+.tracks summary::-webkit-details-marker{display:none}
+.tracks summary::after{content:"▾";color:#e8742a}
+.tracks[open] summary::after{content:"▴"}
+.tracks ol{list-style:none;margin:0;padding:0 14px 10px}
+.tracks li{display:grid;grid-template-columns:2.4em minmax(0,1fr) auto;gap:8px;padding:6px 0;border-top:1px solid var(--line);font-size:15px}
+.tracks li.side{display:block;border-top:0;padding:10px 0 2px;font:900 15px Fraunces,Georgia,serif;font-variation-settings:"SOFT" 100;color:#e8742a}
+.tracks .tp,.tracks .td{color:var(--mute);font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}

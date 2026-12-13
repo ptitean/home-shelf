@@ -1,7 +1,8 @@
 // Home Shelf version history. Newest first. Every "ship it" adds a line here.
 // New feature: middle number goes up (1.10 -> 1.11). Small fix: third number (1.11 -> 1.11.1). Big redesign: 2.0.
-window.HS_VERSION = '1.14';
+window.HS_VERSION = '1.15';
 window.HS_HISTORY = [
+  ['1.15',   '2026-12-13', 'Music: tracklists from Discogs, tucked into a collapsible list by side; search finds albums by song title'],
   ['1.14',   '2026-12-13', 'Light and dark mode switch at the top of every page; starts by following the phone, then remembers your choice'],
   ['1.13',   '2026-12-13', 'Music: Discogs lookups first (exact pressing, vinyl/CD/cassette detected, clean genres, covers); data source credits at the bottom'],
   ['1.12.7', '2026-12-12', 'Jukebox gets a rainbow arch crown set inside the cabinet, like a real Wurlitzer'],
