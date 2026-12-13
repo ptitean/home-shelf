@@ -242,3 +242,10 @@ body.picking .search,body.picking .fab{display:none!important}
 .tracks li{display:grid;grid-template-columns:2.4em minmax(0,1fr) auto;gap:8px;padding:6px 0;border-top:1px solid var(--line);font-size:15px}
 .tracks li.side{display:block;border-top:0;padding:10px 0 2px;font:900 15px Fraunces,Georgia,serif;font-variation-settings:"SOFT" 100;color:#e8742a}
 .tracks .tp,.tracks .td{color:var(--mute);font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.songhit{display:flex;align-items:center;gap:6px;margin:2px 0 4px;color:#e8742a;font-size:14px;font-weight:600;line-height:1.25}
+.songhit svg{width:14px;height:14px;flex:none}
+.songhit em{font-style:normal;font-weight:400;color:var(--mute)}
+.it .songhit{font-size:13px}
+.tracks li.hit{background:#f2b134;color:#3b2314;border-radius:8px;border-top-color:transparent;padding-inline:8px;margin-inline:-8px}
+.tracks li.hit .tp,.tracks li.hit .td{color:#3b2314}
+.tracks li.hit+li{border-top-color:transparent}

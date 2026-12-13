@@ -33,14 +33,18 @@ function cover(it){
  return `<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="${c}"/>${a}${it.cat==='cds'?'<path d="M0 0 H100 V3 H0z" fill="rgba(255,255,255,.7)"/><rect x="0" y="0" width="7" height="100" fill="rgba(0,0,0,.25)"/>':''}</svg>`;
 }
 
+// When a search matches song titles, remember which songs, to show them in results and highlight them in details
+let HITS={};
+const NOTE='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2.5v8.2A2.5 2.5 0 1 0 7.5 13V5.6l6-1.4v5A2.5 2.5 0 1 0 15 11.6V1z" fill="currentColor"/></svg>';
+const songHit=it=>{const h=HITS[it.id];if(!h||!h.length)return '';const t=h[0];return `<span class="songhit">${NOTE}<span>${esc(t.t)}${t.p?' · '+esc(/^[A-Z]/i.test(t.p)?'Side '+t.p.charAt(0).toUpperCase()+', track '+(t.p.slice(1)||'1'):'track '+t.p):''}${h.length>1?` <em>+${h.length-1} more</em>`:''}</span></span>`};
 function card(it){
  const b=[];if(it.location)b.push(bin(it.location));if(it.cat==='games'||it.cat==='video'){if(it.players)b.push(it.players+' players');if(it.minutes)b.push(it.minutes+' min');if(it.platform)b.push(it.platform)}else if(it.genre)b.push(it.genre);
- return `<button class="it" data-c="${esc(it.cat)}" data-id="${esc(it.id)}">${cv(it)}<b>${esc(it.title)}</b><small>${esc(it.by)}${it.year?' · '+esc(it.year):''}</small><span class="badges">${b.map(x=>`<span class="badge">${esc(x)}</span>`).join('')}</span></button>`;
+ return `<button class="it" data-c="${esc(it.cat)}" data-id="${esc(it.id)}">${cv(it)}<b>${esc(it.title)}</b><small>${esc(it.by)}${it.year?' · '+esc(it.year):''}</small>${songHit(it)}<span class="badges">${b.map(x=>`<span class="badge">${esc(x)}</span>`).join('')}</span></button>`;
 }
 
 function row(it){
  const b=[];if(it.location)b.push(bin(it.location));if(it.cat==='games'||it.cat==='video'){if(it.players)b.push(it.players+' players');if(it.minutes)b.push(it.minutes+' min');if(it.platform)b.push(it.platform)}else if(it.genre)b.push(it.genre);
- return `<button class="li" data-id="${esc(it.id)}">${cv(it)}<span><b>${esc(it.title)}</b><small>${esc(it.by)}${it.year?' · '+esc(it.year):''}</small><span class="badges">${b.map(x=>`<span class="badge">${esc(x)}</span>`).join('')}</span></span><i aria-hidden="true">›</i></button>`;
+ return `<button class="li" data-id="${esc(it.id)}">${cv(it)}<span><b>${esc(it.title)}</b><small>${esc(it.by)}${it.year?' · '+esc(it.year):''}</small>${songHit(it)}<span class="badges">${b.map(x=>`<span class="badge">${esc(x)}</span>`).join('')}</span></span><i aria-hidden="true">›</i></button>`;
 }
 let VIEW='tiles';try{VIEW=localStorage.getItem('hs-view')==='list'?'list':'tiles'}catch(e){}
 const vt=()=>`<div class="vt" role="group" aria-label="View"><button data-view="tiles" aria-pressed="${VIEW==='tiles'}"><svg viewBox="0 0 16 16"><rect x="1" y="1" width="6" height="6" rx="1" fill="currentColor"/><rect x="9" y="1" width="6" height="6" rx="1" fill="currentColor"/><rect x="1" y="9" width="6" height="6" rx="1" fill="currentColor"/><rect x="9" y="9" width="6" height="6" rx="1" fill="currentColor"/></svg>Tiles</button><button data-view="list" aria-pressed="${VIEW==='list'}"><svg viewBox="0 0 16 16"><rect x="1" y="2" width="14" height="2.5" rx="1" fill="currentColor"/><rect x="1" y="7" width="14" height="2.5" rx="1" fill="currentColor"/><rect x="1" y="12" width="14" height="2.5" rx="1" fill="currentColor"/></svg>List</button></div>`;
@@ -132,7 +136,8 @@ function render(){
  $('back').hidden=!cat&&!q;
  document.body.classList.toggle('picking',k==='pick');
  if(k==='pick'){$('q').value='';if(!SPIN)renderPick();return}
- if(q){const r=D.filter(i=>[i.title,i.by,i.genre,i.platform,i.location&&bin(i.location),...(i.tracks||[]).map(t=>t.t)].join(' ').toLowerCase().includes(q));$('ttl').textContent='Search';$('sub').textContent='';main.innerHTML=`<div class="vrow"><span>${r.length} found</span>${vt()}</div>`+(r.length?items(r):'<p class="empty">Nothing matches that yet.</p>');return}
+ HITS={};
+ if(q){D.forEach(i=>{const h=(i.tracks||[]).filter(t=>String(t.t||'').toLowerCase().includes(q));if(h.length)HITS[i.id]=h});const r=D.filter(i=>[i.title,i.by,i.genre,i.platform,i.location&&bin(i.location),...(i.tracks||[]).map(t=>t.t)].join(' ').toLowerCase().includes(q));$('ttl').textContent='Search';$('sub').textContent='';main.innerHTML=`<div class="vrow"><span>${r.length} found</span>${vt()}</div>`+(r.length?items(r):'<p class="empty">Nothing matches that yet.</p>');return}
  if(!cat){
   $('ttl').textContent='Home Shelf';$('sub').textContent=D.length+(D.length===1?' thing':' things')+' on the shelves';
   main.innerHTML=`<div class="tiles">${CATS.map(c=>{const n=D.filter(i=>i.cat===c.k).length;return `<button class="tile" data-k="${c.k}" style="background:${c.bg};color:${c.fg}">${ICON[c.k]}<b>${c.n}</b><span>${n} ${n===1?'item':'items'}</span></button>`}).join('')}</div><button class="tile picktile" data-k="pick">${ICON.pick}<span class="pt"><b>Can't decide?</b><span>Spin the jukebox for something to hear, play or read</span></span><i class="go" aria-hidden="true">›</i></button>${DEMO?'<p class="note">Preview with sample items. Add your Supabase details to config.js to make it yours.</p>':''}`;
@@ -151,8 +156,9 @@ function tracklistHTML(it){
  const tr=Array.isArray(it.tracks)?it.tracks:[];if(!tr.length)return '';
  const sides=/^[A-Z]/i.test(tr[0].p||'');let last=null,html='';
  for(const t of tr){const side=sides?String(t.p||'').charAt(0).toUpperCase():'';if(sides&&side!==last){html+=`<li class="side">Side ${esc(side)}</li>`;last=side}
-  html+=`<li><span class="tp">${esc(t.p||'')}</span><span class="tt">${esc(t.t)}</span><span class="td">${esc(t.d||'')}</span></li>`}
- return `<details class="tracks"><summary>Tracklist · ${tr.length} ${tr.length===1?'song':'songs'}</summary><ol>${html}</ol></details>`;
+  const hit=(HITS[it.id]||[]).some(h=>h.t===t.t&&h.p===t.p);
+  html+=`<li${hit?' class="hit"':''}><span class="tp">${esc(t.p||'')}</span><span class="tt">${esc(t.t)}</span><span class="td">${esc(t.d||'')}</span></li>`}
+ return `<details class="tracks"${HITS[it.id]?' open':''}><summary>Tracklist · ${tr.length} ${tr.length===1?'song':'songs'}</summary><ol>${html}</ol></details>`;
 }
 function detail(id){
  const it=D.find(i=>i.id===id);if(!it)return;
@@ -164,6 +170,7 @@ function detail(id){
  ${tracklistHTML(it)}
  ${it.rules?`<h3>How to play</h3><p style="margin:0">${esc(it.rules)}</p>`:''}${bgg}
  ${USER||DEMO?`<div class="row"><button class="btn" data-a="edit" data-id="${esc(it.id)}">Edit</button><button class="btn" data-a="del" data-id="${esc(it.id)}">Remove</button></div>`:''}`);
+ const h=document.querySelector('.tracks li.hit');if(h)setTimeout(()=>h.scrollIntoView({block:'center',behavior:'smooth'}),150);
 }
 
 /* ---------- add / edit ---------- */
@@ -610,39 +617,6 @@ function exportHistory(){
  saveCSV(rows,'home-shelf-version-history','Home Shelf version history');
 }
 
-/* ---------- one-time: add tracklists to music already on the shelves ---------- */
-let TB=null;
-function tracksSheet(){
- const list=D.filter(i=>isMusic(i.cat)&&!(i.tracks&&i.tracks.length));
- sheet(`<div class="hd"><h2 style="flex:1">Add tracklists</h2><button class="x" data-a="close" aria-label="Close">&times;</button></div>
- <p style="margin:0 0 8px">Finds the song list on Discogs for the ${list.length} records, CDs and cassettes that don't have one yet. Nothing else about them changes.</p>
- <p class="meta" style="margin:0 0 12px">Takes about ${Math.max(1,Math.round(list.length*2.3/60))} minute${list.length*2.3>90?'s':''}. Keep this screen open.</p>
- <div class="row"><button class="btn pri" data-a="tbstart" style="flex:1"${list.length?'':' disabled'}>Add tracklists</button></div>
- <div class="status" id="st" aria-live="polite"></div><div class="qlist" id="tblist"></div>`);
-}
-async function addTracklists(){
- if(!USER||!sb){$('st').textContent='Sign in first.';return}
- const list=D.filter(i=>isMusic(i.cat)&&!(i.tracks&&i.tracks.length)).sort((a,b)=>a.title.localeCompare(b.title));
- TB={n:0,ok:0};const out=$('tblist');const b=document.querySelector('[data-a=tbstart]');if(b){b.disabled=true;b.textContent='Working…'}
- for(const it of list){
-  if(!$('tblist'))return;
-  TB.n++;$('st').textContent=`Checking ${TB.n} of ${list.length}…`;
-  const li=document.createElement('div');li.className='qi t';li.textContent=it.title+' …';out.prepend(li);
-  let id=it.dgid;
-  try{
-   if(!id){let rs=it.barcode?await dg({barcode:it.barcode}):[];const byCode=rs.length>0;
-    if(!rs.length){await sleep(1100);rs=await dg({artist:it.by||'',release_title:it.title,format:DGFMT[it.cat]||''})}
-    const r=byCode?rs[0]:pickRelease(rs,it);id=r&&r.id;await sleep(1100)}
-  }catch(e){id=null}
-  if(!id){li.textContent='No match: '+it.title;continue}
-  const tr=await dgTracks(id);await sleep(1100);
-  if(!tr.length){li.textContent='No song list on Discogs: '+it.title;continue}
-  const {error}=await sb.from('items').update({tracks:tr,discogs_id:+id}).eq('id',it.id);
-  if(error){li.textContent='Could not save '+it.title+': '+error.message;continue}
-  TB.ok++;li.className='qi';li.innerHTML=`${cv(it)}<span><b>${esc(it.title)}</b><small>${tr.length} songs added</small></span><span></span>`;
- }
- $('st').textContent=`Done. Added tracklists to ${TB.ok} of ${list.length}.`;if(b)b.textContent='Finished';load();
-}
 function pickRelease(rs,it){
  const named=rs.filter(r=>relevant(it.title,String(r.title||'').split(' - ').slice(1).join(' - ')||r.title));
  return named.find(r=>it.year&&+r.year===+it.year)||named.find(r=>+r.year)||named[0]||null;
@@ -680,23 +654,21 @@ async function doSignIn(){
  const {error}=await sb.auth.signInWithPassword({email:$('si_e').value.trim(),password:$('si_p').value});
  if(error){$('st').textContent=error.message;return}close();toast('Signed in');
 }
-function ui(){$('fab').hidden=!(USER||DEMO);$('exp').hidden=!(USER||DEMO);if($('exph'))$('exph').hidden=!(USER||DEMO);if($('tbtool'))$('tbtool').hidden=!USER;$('who').hidden=DEMO;$('who').textContent=USER?'Sign out':'Owner sign in';render()}
+function ui(){$('fab').hidden=!(USER||DEMO);$('exp').hidden=!(USER||DEMO);if($('exph'))$('exph').hidden=!(USER||DEMO);$('who').hidden=DEMO;$('who').textContent=USER?'Sign out':'Owner sign in';render()}
 
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{
- const t=e.target.closest('#tbtool,#exph,[data-pk],[data-preset],[data-k],[data-id],[data-g],[data-a],[data-view],#back,#fab,#scrim,#who,#exp');if(!t)return;
+ const t=e.target.closest('#exph,[data-pk],[data-preset],[data-k],[data-id],[data-g],[data-a],[data-view],#back,#fab,#scrim,#who,#exp');if(!t)return;
  if(t.id==='scrim'){if(e.target===t)close();return}
  if(t.id==='back'){$('q').value='';if(location.hash)location.hash='';else render();return}
  if(t.id==='fab'){addForm();return}
  if(t.id==='exp'){exportCSV();return}
  if(t.id==='exph'){exportHistory();return}
- if(t.id==='tbtool'){tracksSheet();return}
  if(t.id==='who'){if(USER)sb.auth.signOut();else signIn();return}
  if(t.dataset.preset){const pr=PRESETS.find(p=>p[0]===t.dataset.preset);PK.cats=pr[2].slice();PICKED=null;savePK();renderPick();return}
  if(t.dataset.pk){const g=t.dataset.pk,v=t.dataset.v;if(g==='cat'){PK.cats=PK.cats.includes(v)?PK.cats.filter(c=>c!==v):PK.cats.concat(v)}else PK[g]=v;PICKED=null;savePK();renderPick();return}
  const a=t.dataset.a;
  if(a==='close'){close();return}
- if(a==='tbstart'){addTracklists();return}
  if(a==='spin'){spin();return}
  if(a==='pkopen'){PKOPEN=!PKOPEN;renderPick();return}
  if(a==='open'){detail(t.dataset.id);return}
