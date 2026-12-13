@@ -586,60 +586,6 @@ function exportHistory(){
  saveCSV(rows,'home-shelf-version-history','Home Shelf version history');
 }
 
-/* ---------- one-time: refresh existing music from Discogs ---------- */
-let RF=null;
-function refreshSheet(){
- const list=D.filter(i=>isMusic(i.cat));
- sheet(`<div class="hd"><h2 style="flex:1">Refresh music from Discogs</h2><button class="x" data-a="close" aria-label="Close">&times;</button></div>
- <p style="margin:0 0 8px">Looks up your ${list.length} records, CDs and cassettes on Discogs and updates title, artist, year, genre and cover to match. Bin numbers, your own cover photos and anything Discogs doesn't have stay as they are.</p>
- <p class="meta" style="margin:0 0 12px">It takes about a minute (Discogs allows one lookup a second). Export a backup first if you'd like a copy. You can also undo everything at the end.</p>
- <div class="row"><button class="btn" data-a="exportfirst">Export backup</button><button class="btn pri" data-a="rfstart" style="flex:1">Start refresh</button></div>
- <div class="status" id="st" aria-live="polite"></div><div class="qlist" id="rflist"></div>`);
-}
-function pickRelease(rs,it){
- const named=rs.filter(r=>relevant(it.title,String(r.title||'').split(' - ').slice(1).join(' - ')||r.title));
- const pool=named.length?named:[];
- return pool.find(r=>it.year&&+r.year===+it.year)||pool.find(r=>+r.year)||pool[0]||null;
-}
-async function refreshMusic(){
- if(!USER||!sb){$('st').textContent='Sign in first.';return}
- if(!CFG.dgkey){$('st').textContent='Discogs is not set up.';return}
- const list=D.filter(i=>isMusic(i.cat)).sort((a,b)=>a.title.localeCompare(b.title));
- RF={undo:[],n:0,changed:0};const out=$('rflist');out.innerHTML='';
- const b=document.querySelector('[data-a=rfstart]');if(b){b.disabled=true;b.textContent='Refreshing…'}
- for(const it of list){
-  if(!$('rflist'))return; // sheet closed: stop
-  RF.n++;$('st').textContent=`Checking ${RF.n} of ${list.length}…`;
-  const li=document.createElement('div');li.className='qi t';li.textContent=it.title+' …';out.prepend(li);
-  let r=null;
-  try{
-   let rs=it.barcode?await dg({barcode:it.barcode}):[];const byCode=rs.length>0;
-   if(!rs.length){await sleep(1100);rs=await dg({artist:it.by||'',release_title:it.title,format:DGFMT[it.cat]||''})}
-   if(!rs.length&&it.by){await sleep(1100);rs=await dg({q:it.by+' '+it.title})}
-   r=byCode?rs[0]:pickRelease(rs,it);
-  }catch(e){r=null}
-  await sleep(1100);
-  if(!r){li.className='qi t';li.textContent='No match: '+it.title+' (left as is)';continue}
-  const d=dgItem(r),ownPhoto=/\/storage\/v1\/object\/public\/covers\//.test(it.cover||'');
-  const nu=Object.assign({},it,{title:d.title||it.title,by:d.by||it.by,year:d.year||it.year,genre:d.genre||it.genre,cover:ownPhoto?it.cover:(d.cover||it.cover)});
-  const diffs=['title','by','year','genre','cover'].filter(f=>String(nu[f]||'')!==String(it[f]||''));
-  if(!diffs.length){li.textContent='Already matches: '+it.title;continue}
-  const {error}=await sb.from('items').update(toRow(nu)).eq('id',it.id);
-  if(error){li.textContent='Could not save '+it.title+': '+error.message;continue}
-  RF.undo.push(Object.assign({},it));RF.changed++;
-  const show=diffs.filter(f=>f!=='cover').map(f=>`${f==='by'?'artist':f}: ${esc(it[f]||'—')} → ${esc(nu[f])}`).concat(diffs.includes('cover')?['new cover']:[]);
-  li.className='qi';li.innerHTML=`${cv(nu)}<span><b>${esc(nu.title)}</b><small>${show.join(' · ')}</small></span><span></span>`;
- }
- $('st').innerHTML=`Done. Updated ${RF.changed} of ${list.length}.${RF.changed?' <button class="btn sm" data-a="rfundo">Undo all</button>':''}`;
- if(b){b.textContent='Finished'}
- load();
-}
-async function refreshUndo(){
- if(!RF||!RF.undo.length)return;$('st').textContent='Putting everything back…';
- for(const it of RF.undo){await sb.from('items').update(toRow(it)).eq('id',it.id)}
- $('st').textContent='Undone. Everything is back the way it was.';RF.undo=[];load();
-}
-
 /* ---------- export ---------- */
 async function exportCSV(){
  // Headers match the database columns exactly, so this file can be imported straight back into Supabase.
@@ -672,25 +618,21 @@ async function doSignIn(){
  const {error}=await sb.auth.signInWithPassword({email:$('si_e').value.trim(),password:$('si_p').value});
  if(error){$('st').textContent=error.message;return}close();toast('Signed in');
 }
-function ui(){$('fab').hidden=!(USER||DEMO);$('exp').hidden=!(USER||DEMO);if($('exph'))$('exph').hidden=!(USER||DEMO);if($('rfmusic'))$('rfmusic').hidden=!USER;$('who').hidden=DEMO;$('who').textContent=USER?'Sign out':'Owner sign in';render()}
+function ui(){$('fab').hidden=!(USER||DEMO);$('exp').hidden=!(USER||DEMO);if($('exph'))$('exph').hidden=!(USER||DEMO);$('who').hidden=DEMO;$('who').textContent=USER?'Sign out':'Owner sign in';render()}
 
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{
- const t=e.target.closest('#rfmusic,#exph,[data-pk],[data-preset],[data-k],[data-id],[data-g],[data-a],[data-view],#back,#fab,#scrim,#who,#exp');if(!t)return;
+ const t=e.target.closest('#exph,[data-pk],[data-preset],[data-k],[data-id],[data-g],[data-a],[data-view],#back,#fab,#scrim,#who,#exp');if(!t)return;
  if(t.id==='scrim'){if(e.target===t)close();return}
  if(t.id==='back'){$('q').value='';if(location.hash)location.hash='';else render();return}
  if(t.id==='fab'){addForm();return}
  if(t.id==='exp'){exportCSV();return}
  if(t.id==='exph'){exportHistory();return}
- if(t.id==='rfmusic'){refreshSheet();return}
  if(t.id==='who'){if(USER)sb.auth.signOut();else signIn();return}
  if(t.dataset.preset){const pr=PRESETS.find(p=>p[0]===t.dataset.preset);PK.cats=pr[2].slice();PICKED=null;savePK();renderPick();return}
  if(t.dataset.pk){const g=t.dataset.pk,v=t.dataset.v;if(g==='cat'){PK.cats=PK.cats.includes(v)?PK.cats.filter(c=>c!==v):PK.cats.concat(v)}else PK[g]=v;PICKED=null;savePK();renderPick();return}
  const a=t.dataset.a;
  if(a==='close'){close();return}
- if(a==='rfstart'){refreshMusic();return}
- if(a==='rfundo'){refreshUndo();return}
- if(a==='exportfirst'){exportCSV();return}
  if(a==='spin'){spin();return}
  if(a==='pkopen'){PKOPEN=!PKOPEN;renderPick();return}
  if(a==='open'){detail(t.dataset.id);return}
