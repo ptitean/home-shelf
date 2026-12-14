@@ -276,3 +276,11 @@ body.picking .search,body.picking .fab{display:none!important}
 .srow{gap:8px}
 .srow .sl select{font-size:15px;padding-left:12px;padding-right:26px;background-position:right 9px center}
 .srow .vt.compact button{padding:0 10px}
+.sub{margin:-2px auto 8px}
+.top .sub{order:2;flex:1 1 100%;padding:0;margin:-6px 0 0;max-width:none;text-align:right}
+.top .sub:empty{display:none}
+.tblock{order:1;flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:2px}
+.tblock h1{flex:none}
+.top .sub{order:0;flex:none;margin:0;text-align:left;padding:0}
+.tblock h1{order:0}
+.tblock .sub{order:1}
