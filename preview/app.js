@@ -48,7 +48,7 @@ function row(it){
  return `<button class="li" data-id="${esc(it.id)}">${cv(it)}<span><b>${esc(it.title)}</b><small>${esc(it.by)}${it.year?' · '+esc(it.year):''}</small>${songHit(it)}<span class="badges">${b.map(x=>`<span class="badge">${esc(x)}</span>`).join('')}</span></span><i aria-hidden="true">›</i></button>`;
 }
 let VIEW='tiles';try{VIEW=localStorage.getItem('hs-view')==='list'?'list':'tiles'}catch(e){}
-const vt=()=>`<div class="vt" role="group" aria-label="View"><button data-view="tiles" aria-pressed="${VIEW==='tiles'}"><svg viewBox="0 0 16 16"><rect x="1" y="1" width="6" height="6" rx="1" fill="currentColor"/><rect x="9" y="1" width="6" height="6" rx="1" fill="currentColor"/><rect x="1" y="9" width="6" height="6" rx="1" fill="currentColor"/><rect x="9" y="9" width="6" height="6" rx="1" fill="currentColor"/></svg>Tiles</button><button data-view="list" aria-pressed="${VIEW==='list'}"><svg viewBox="0 0 16 16"><rect x="1" y="2" width="14" height="2.5" rx="1" fill="currentColor"/><rect x="1" y="7" width="14" height="2.5" rx="1" fill="currentColor"/><rect x="1" y="12" width="14" height="2.5" rx="1" fill="currentColor"/></svg>List</button></div>`;
+const vt=()=>`<div class="vt compact" role="group" aria-label="View"><button data-view="tiles" aria-pressed="${VIEW==='tiles'}"><svg viewBox="0 0 16 16"><rect x="1" y="1" width="6" height="6" rx="1" fill="currentColor"/><rect x="9" y="1" width="6" height="6" rx="1" fill="currentColor"/><rect x="1" y="9" width="6" height="6" rx="1" fill="currentColor"/><rect x="9" y="9" width="6" height="6" rx="1" fill="currentColor"/></svg>Tiles</button><button data-view="list" aria-pressed="${VIEW==='list'}"><svg viewBox="0 0 16 16"><rect x="1" y="2" width="14" height="2.5" rx="1" fill="currentColor"/><rect x="1" y="7" width="14" height="2.5" rx="1" fill="currentColor"/><rect x="1" y="12" width="14" height="2.5" rx="1" fill="currentColor"/></svg>List</button></div>`;
 const items=a=>VIEW==='list'?`<div class="list">${a.map(row).join('')}</div>`:`<div class="grid">${a.map(card).join('')}</div>`;
 // When sorted by a name, drop a letter divider before each new starting letter (A, B, C… and # for numbers).
 const fold=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[æÆ]/g,'ae').replace(/[øØ]/g,'o').replace(/[œŒ]/g,'oe').replace(/ß/g,'ss').replace(/[þÞ]/g,'th').replace(/[ðÐđĐ]/g,'d').replace(/[łŁ]/g,'l').replace(/[ıİ]/g,'i');
@@ -148,22 +148,24 @@ async function load(){
 }
 
 /* ---------- views ---------- */
+const setTitle=(t,count)=>{$('ttl').innerHTML=esc(t)+(count!=null?`<span class="hcount">${esc(count)}</span>`:'')};
+const setVT=()=>{};
 function render(){
  const k=(location.hash||'').slice(1),cat=CATS.find(c=>c.k===k),q=$('q').value.trim().toLowerCase(),main=$('main');
  $('back').hidden=!cat&&!q;
  document.body.classList.toggle('picking',k==='pick');
  if(k==='pick'){$('q').value='';if(!SPIN)renderPick();return}
  HITS={};
- if(q){D.forEach(i=>{const h=(i.tracks||[]).filter(t=>String(t.t||'').toLowerCase().includes(q));if(h.length)HITS[i.id]=h});const r=D.filter(i=>[i.title,i.by,i.genre,i.platform,i.location&&bin(i.location),...(i.tracks||[]).map(t=>t.t)].join(' ').toLowerCase().includes(q));$('ttl').textContent='Search';$('sub').textContent='';main.innerHTML=`<div class="vrow"><span>${r.length} found</span>${vt()}</div>`+(r.length?items(r):'<p class="empty">Nothing matches that yet.</p>');return}
+ if(q){D.forEach(i=>{const h=(i.tracks||[]).filter(t=>String(t.t||'').toLowerCase().includes(q));if(h.length)HITS[i.id]=h});const r=D.filter(i=>[i.title,i.by,i.genre,i.platform,i.location&&bin(i.location),...(i.tracks||[]).map(t=>t.t)].join(' ').toLowerCase().includes(q));setTitle('Search',r.length+' found');setVT(true);$('sub').textContent='';main.innerHTML=(r.length?items(r):'<p class="empty">Nothing matches that yet.</p>');return}
  if(!cat){
-  $('ttl').textContent='Home Shelf';$('sub').textContent=D.length+(D.length===1?' thing':' things')+' on the shelves';
+  setVT(false);$('ttl').textContent='Home Shelf';$('sub').textContent=D.length+(D.length===1?' thing':' things')+' on the shelves';
   main.innerHTML=`<div class="tiles">${CATS.map(c=>{const n=D.filter(i=>i.cat===c.k).length;return `<button class="tile" data-k="${c.k}" style="background:${c.bg};color:${c.fg}">${ICON[c.k]}<b>${c.n}</b><span>${n} ${n===1?'item':'items'}</span></button>`}).join('')}</div><button class="tile picktile" data-k="pick">${ICON.pick}<span class="pt"><b>Can't decide?</b><span>Spin the jukebox for something to hear, play or read</span></span><i class="go" aria-hidden="true">›</i></button>${DEMO?'<p class="note">Preview with sample items. Add your Supabase details to config.js to make it yours.</p>':''}`;
   return;
  }
  SORT=sortFor(k);
  const list=D.filter(i=>i.cat===k),shown=sorted(list.filter(pass));
- $('ttl').textContent=cat.n;$('sub').textContent='';
- main.innerHTML=`<div class="vrow"><span>${shown.length} of ${list.length}</span>${vt()}</div>`+(k==='games'?filters(k,list)+`<div class="bar ctrls">${sortSel(k)}</div>`+moreFilters(list):`<div class="bar ctrls">${filters(k,list)}${sortSel(k)}</div>`)+(shown.length?grouped(shown):`<p class="empty">${list.length?'Nothing fits those filters.':USER?'Empty shelf. Tap + Add to start it.':'Nothing on this shelf yet.'}</p>`);
+ setTitle(cat.n,shown.length===list.length?String(list.length):shown.length+' of '+list.length);setVT(true);$('sub').textContent='';
+ main.innerHTML=(k==='games'?filters(k,list)+`<div class="bar ctrls srow">${sortSel(k)}${vt()}</div>`+moreFilters(list):`<div class="bar ctrls srow">${filters(k,list)}${sortSel(k)}${vt()}</div>`)+(shown.length?grouped(shown):`<p class="empty">${list.length?'Nothing fits those filters.':USER?'Empty shelf. Tap + Add to start it.':'Nothing on this shelf yet.'}</p>`);
 }
 function sheet(html){$('layer').innerHTML=`<div class="scrim" id="scrim"><div class="sheet" role="dialog" aria-modal="true">${html}</div></div>`}
 function close(){stopScan();$('layer').innerHTML=''}
@@ -653,7 +655,7 @@ function mixSummary(){
  return bits.join(' · ');
 }
 function renderPick(){
- const main=$('main');$('back').hidden=false;$('ttl').textContent="Can't decide?";
+ const main=$('main');$('back').hidden=false;setVT(false);$('ttl').textContent="Can't decide?";
  const m=mix(),gamesOn=PK.cats.some(c=>c==='games'||c==='video'),other=PK.cats.filter(c=>c!=='games'&&c!=='video');
  const genres=[...new Set(D.filter(i=>other.includes(i.cat)).flatMap(i=>tags(i.genre)))].sort((a,b)=>a.localeCompare(b));
  if(PK.g&&!genres.includes(PK.g))PK.g='';
