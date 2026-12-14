@@ -149,6 +149,12 @@ async function load(){
 
 /* ---------- views ---------- */
 const setTitle=(t,count)=>{$('ttl').innerHTML=esc(t)+(count!=null?`<span class="hcount">${esc(count)}</span>`:'')};
+// Inside a shelf the heading becomes a compact band in the shelf's own colour and icon, like its home tile
+function shelfBand(c){
+ const b=document.body;if(!c){delete b.dataset.shelf;return}
+ b.dataset.shelf=c.k||'plain';const r=$('hrow');r.style.setProperty('--sbg',c.bg||'');r.style.setProperty('--sfg',c.fg||'');
+ if(c.k&&ICON[c.k])$('ttl').innerHTML=`<span class="bicon">${ICON[c.k]}</span><span class="btxt">${esc(c.n)}</span>`;
+}
 const setVT=()=>{};
 function render(){
  const k=(location.hash||'').slice(1),cat=CATS.find(c=>c.k===k),q=$('q').value.trim().toLowerCase(),main=$('main');
@@ -156,15 +162,15 @@ function render(){
  document.body.classList.toggle('picking',k==='pick');
  if(k==='pick'){$('q').value='';if(!SPIN)renderPick();return}
  HITS={};
- if(q){D.forEach(i=>{const h=(i.tracks||[]).filter(t=>String(t.t||'').toLowerCase().includes(q));if(h.length)HITS[i.id]=h});const r=D.filter(i=>[i.title,i.by,i.genre,i.platform,i.location&&bin(i.location),...(i.tracks||[]).map(t=>t.t)].join(' ').toLowerCase().includes(q));setTitle('Search');$('sub').textContent=r.length+' found';$('q').placeholder='Search everything';main.innerHTML=(r.length?items(r):'<p class="empty">Nothing matches that yet.</p>');return}
+ if(q){D.forEach(i=>{const h=(i.tracks||[]).filter(t=>String(t.t||'').toLowerCase().includes(q));if(h.length)HITS[i.id]=h});const r=D.filter(i=>[i.title,i.by,i.genre,i.platform,i.location&&bin(i.location),...(i.tracks||[]).map(t=>t.t)].join(' ').toLowerCase().includes(q));setTitle('Search');shelfBand({n:'Search'});$('sub').textContent=r.length+' found';$('q').placeholder='Search everything';main.innerHTML=(r.length?items(r):'<p class="empty">Nothing matches that yet.</p>');return}
  if(!cat){
-  setVT(false);$('q').placeholder='Search everything';$('ttl').textContent='Home Shelf';$('sub').textContent=D.length+(D.length===1?' thing':' things')+' on the shelves';
+  setVT(false);shelfBand(null);$('q').placeholder='Search everything';$('ttl').textContent='Home Shelf';$('sub').textContent=D.length+(D.length===1?' thing':' things')+' on the shelves';
   main.innerHTML=`<div class="tiles">${CATS.map(c=>{const n=D.filter(i=>i.cat===c.k).length;return `<button class="tile" data-k="${c.k}" style="background:${c.bg};color:${c.fg}">${ICON[c.k]}<b>${c.n}</b><span>${n} ${n===1?'item':'items'}</span></button>`}).join('')}</div><button class="tile picktile" data-k="pick">${ICON.pick}<span class="pt"><b>Can't decide?</b><span>Spin the jukebox for something to hear, play or read</span></span><i class="go" aria-hidden="true">›</i></button>${DEMO?'<p class="note">Preview with sample items. Add your Supabase details to config.js to make it yours.</p>':''}`;
   return;
  }
  SORT=sortFor(k);
  const list=D.filter(i=>i.cat===k),shown=sorted(list.filter(pass));
- setTitle(cat.n);$('sub').textContent='';const NOUN={records:['record','records'],cds:['CD','CDs'],tapes:['cassette','cassettes'],books:['book','books'],games:['board game','board games'],video:['video game','video games']}[k],what=NOUN[list.length===1?0:1];$('q').placeholder=shown.length===list.length?`Search ${list.length} ${what}`:`Search ${shown.length} of ${list.length} ${what}`;
+ setTitle(cat.n);shelfBand(cat);$('sub').textContent='';const NOUN={records:['record','records'],cds:['CD','CDs'],tapes:['cassette','cassettes'],books:['book','books'],games:['board game','board games'],video:['video game','video games']}[k],what=NOUN[list.length===1?0:1];$('q').placeholder=shown.length===list.length?`Search ${list.length} ${what}`:`Search ${shown.length} of ${list.length} ${what}`;
  main.innerHTML=(k==='games'?filters(k,list)+`<div class="bar ctrls srow">${sortSel(k)}${vt()}</div>`+moreFilters(list):`<div class="bar ctrls srow">${filters(k,list)}${sortSel(k)}${vt()}</div>`)+(shown.length?grouped(shown):`<p class="empty">${list.length?'Nothing fits those filters.':USER?'Empty shelf. Tap + Add to start it.':'Nothing on this shelf yet.'}</p>`);
 }
 function sheet(html){$('layer').innerHTML=`<div class="scrim" id="scrim"><div class="sheet" role="dialog" aria-modal="true">${html}</div></div>`}
@@ -655,7 +661,7 @@ function mixSummary(){
  return bits.join(' · ');
 }
 function renderPick(){
- const main=$('main');$('back').hidden=false;setVT(false);$('ttl').textContent="Can't decide?";
+ const main=$('main');$('back').hidden=false;setVT(false);$('ttl').textContent="Can't decide?";shelfBand({n:"Can't decide?"});
  const m=mix(),gamesOn=PK.cats.some(c=>c==='games'||c==='video'),other=PK.cats.filter(c=>c!=='games'&&c!=='video');
  const genres=[...new Set(D.filter(i=>other.includes(i.cat)).flatMap(i=>tags(i.genre)))].sort((a,b)=>a.localeCompare(b));
  if(PK.g&&!genres.includes(PK.g))PK.g='';
