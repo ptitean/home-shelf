@@ -37,17 +37,18 @@ function cover(it){
 let HITS={};
 const NOTE='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2.5v8.2A2.5 2.5 0 1 0 7.5 13V5.6l6-1.4v5A2.5 2.5 0 1 0 15 11.6V1z" fill="currentColor"/></svg>';
 const songHit=it=>{const h=HITS[it.id];if(!h||!h.length)return '';const t=h[0];return `<span class="songhit">${NOTE}<span>${esc(t.t)}${t.p?' · '+esc(/^[A-Z]/i.test(t.p)?'Side '+t.p.charAt(0).toUpperCase()+', track '+(t.p.slice(1)||'1'):'track '+t.p):''}${h.length>1?` <em>+${h.length-1} more</em>`:''}</span></span>`};
+const timeTxt=it=>(+it.minmin&&+it.minmin<+it.minutes?it.minmin+'–':'')+it.minutes+' min';
 function card(it){
- const b=[];if(it.location)b.push(bin(it.location));if(it.cat==='games'||it.cat==='video'){if(it.players)b.push(it.players+' players');if(it.minutes)b.push(it.minutes+' min');if(it.platform)b.push(it.platform)}else if(it.genre)b.push(it.genre);
+ const b=[];if(it.location)b.push(bin(it.location));if(it.cat==='games'||it.cat==='video'){if(it.players)b.push(it.players+' players');if(it.minutes)b.push(timeTxt(it));if(it.weight)b.push(weightLabel(+it.weight));if(it.coop==='yes')b.push('Co-op');if(it.platform)b.push(it.platform)}else if(it.genre)b.push(it.genre);
  return `<button class="it" data-c="${esc(it.cat)}" data-id="${esc(it.id)}">${cv(it)}<b>${esc(it.title)}</b><small>${esc(it.by)}${it.year?' · '+esc(it.year):''}</small>${songHit(it)}<span class="badges">${b.map(x=>`<span class="badge">${esc(x)}</span>`).join('')}</span></button>`;
 }
 
 function row(it){
- const b=[];if(it.location)b.push(bin(it.location));if(it.cat==='games'||it.cat==='video'){if(it.players)b.push(it.players+' players');if(it.minutes)b.push(it.minutes+' min');if(it.platform)b.push(it.platform)}else if(it.genre)b.push(it.genre);
+ const b=[];if(it.location)b.push(bin(it.location));if(it.cat==='games'||it.cat==='video'){if(it.players)b.push(it.players+' players');if(it.minutes)b.push(timeTxt(it));if(it.weight)b.push(weightLabel(+it.weight));if(it.coop==='yes')b.push('Co-op');if(it.platform)b.push(it.platform)}else if(it.genre)b.push(it.genre);
  return `<button class="li" data-id="${esc(it.id)}">${cv(it)}<span><b>${esc(it.title)}</b><small>${esc(it.by)}${it.year?' · '+esc(it.year):''}</small>${songHit(it)}<span class="badges">${b.map(x=>`<span class="badge">${esc(x)}</span>`).join('')}</span></span><i aria-hidden="true">›</i></button>`;
 }
 let VIEW='tiles';try{VIEW=localStorage.getItem('hs-view')==='list'?'list':'tiles'}catch(e){}
-const vt=()=>`<div class="vt" role="group" aria-label="View"><button data-view="tiles" aria-pressed="${VIEW==='tiles'}"><svg viewBox="0 0 16 16"><rect x="1" y="1" width="6" height="6" rx="1" fill="currentColor"/><rect x="9" y="1" width="6" height="6" rx="1" fill="currentColor"/><rect x="1" y="9" width="6" height="6" rx="1" fill="currentColor"/><rect x="9" y="9" width="6" height="6" rx="1" fill="currentColor"/></svg>Tiles</button><button data-view="list" aria-pressed="${VIEW==='list'}"><svg viewBox="0 0 16 16"><rect x="1" y="2" width="14" height="2.5" rx="1" fill="currentColor"/><rect x="1" y="7" width="14" height="2.5" rx="1" fill="currentColor"/><rect x="1" y="12" width="14" height="2.5" rx="1" fill="currentColor"/></svg>List</button></div>`;
+const vt=()=>`<div class="vt compact" role="group" aria-label="View"><button data-view="tiles" aria-pressed="${VIEW==='tiles'}"><svg viewBox="0 0 16 16"><rect x="1" y="1" width="6" height="6" rx="1" fill="currentColor"/><rect x="9" y="1" width="6" height="6" rx="1" fill="currentColor"/><rect x="1" y="9" width="6" height="6" rx="1" fill="currentColor"/><rect x="9" y="9" width="6" height="6" rx="1" fill="currentColor"/></svg>Tiles</button><button data-view="list" aria-pressed="${VIEW==='list'}"><svg viewBox="0 0 16 16"><rect x="1" y="2" width="14" height="2.5" rx="1" fill="currentColor"/><rect x="1" y="7" width="14" height="2.5" rx="1" fill="currentColor"/><rect x="1" y="12" width="14" height="2.5" rx="1" fill="currentColor"/></svg>List</button></div>`;
 const items=a=>VIEW==='list'?`<div class="list">${a.map(row).join('')}</div>`:`<div class="grid">${a.map(card).join('')}</div>`;
 // When sorted by a name, drop a letter divider before each new starting letter (A, B, C… and # for numbers).
 const fold=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[æÆ]/g,'ae').replace(/[øØ]/g,'o').replace(/[œŒ]/g,'oe').replace(/ß/g,'ss').replace(/[þÞ]/g,'th').replace(/[ðÐđĐ]/g,'d').replace(/[łŁ]/g,'l').replace(/[ıİ]/g,'i');
@@ -60,6 +61,13 @@ function grouped(a){
  for(const it of a){const L=letterOf(it[f]);if(L!==last){html+=`<div class="ltr" role="heading" aria-level="3"><span>${L}</span></div>`;last=L}html+=mk(it)}
  return VIEW==='list'?`<div class="list">${html}</div>`:`<div class="grid">${html}</div>`;
 }
+let FOPEN=false;
+const fchip=(g,val,label)=>`<button class="chip" data-g="${g}" data-v="${esc(val)}" aria-pressed="${F[g]===String(val)}">${esc(label)}</button>`;
+function moreFilters(list){
+ const n=['wt','co','bin','g'].filter(k=>F[k]).length;
+ return `<button class="custom mf" data-a="fopen" aria-expanded="${FOPEN}"><span>More filters${n?` <b class="cnt">${n}</b>`:''}</span><small>Weight, style, bin, kind</small><i aria-hidden="true">${FOPEN?'▴':'▾'}</i></button>`+
+ (FOPEN?`<div class="custbox"><div class="gamefilt shelf"><div class="chips"><em>Weight</em>${fchip('wt','Light','Light')+fchip('wt','Medium','Medium')+fchip('wt','Heavy','Heavy')}</div><div class="chips"><em>Style</em>${fchip('co','yes','Co-op')+fchip('co','no','Competitive')}</div></div><div class="bar ctrls">${gameSelects(list)}</div>${n?'<button class="lnk" data-a="fclear">Clear these filters</button>':''}</div>`:'');
+}
 function gameSelects(list){
  const bs=[...new Set(list.map(i=>String(i.location||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
  const kinds=[...new Set(list.flatMap(i=>tags(i.genre)))].sort((a,b)=>a.localeCompare(b));
@@ -69,7 +77,7 @@ function gameSelects(list){
 }
 function filters(k,list){
  const chip=(g,val,label)=>`<button class="chip" data-g="${g}" data-v="${esc(val)}" aria-pressed="${F[g]===String(val)}">${esc(label)}</button>`;
- if(k==='games'){return `<div class="chips"><em>Players</em>${['2','3','4','5','6'].map(n=>chip('pl',n,n==='6'?'6+':n)).join('')}</div><div class="chips"><em>Time</em>${chip('tm','s','Under 30 min')+chip('tm','m','30 to 60')+chip('tm','l','Over an hour')}</div>`}
+ if(k==='games'){return `<div class="gamefilt shelf"><div class="chips"><em>Players</em>${['2','3','4','5','6'].map(n=>chip('pl',n,n==='6'?'6+':n)).join('')}</div><div class="chips"><em>Time</em>${chip('tm','s','Under 30')+chip('tm','m','30–60')+chip('tm','l','60+ min')}</div></div>`}
  const vals=[...new Set(list.flatMap(i=>tags(k==='video'?i.platform:i.genre)))].sort((a,b)=>a.localeCompare(b));
  return vals.length?`<label class="sl"><select id="fgenre" aria-label="${k==='video'?'Platform':'Genre'}"><option value="">${k==='video'?'All platforms':'All genres'}</option>${vals.map(v=>`<option value="${esc(v)}"${F.g===v?' selected':''}>${esc(v)}</option>`).join('')}</select></label>`:'';
 }
@@ -96,21 +104,30 @@ function pass(it){
  if(F.bin&&(F.bin==='__none'?!!String(it.location||'').trim():String(it.location)!==F.bin))return false;
  if(F.g&&!tags(it.cat==='video'?it.platform:it.genre).includes(F.g))return false;
  if(F.pl){const r=range(it.players),n=+F.pl;if(!r||(n<6?(n<r[0]||n>r[1]):r[1]<6))return false}
- if(F.tm){const m=+it.minutes||0;if(F.tm==='s'&&!(m&&m<30))return false;if(F.tm==='m'&&!(m>=30&&m<=60))return false;if(F.tm==='l'&&!(m>60))return false}
+ if(F.wt&&weightLabel(+it.weight)!==F.wt)return false;
+ if(F.co&&it.coop!==F.co)return false;
+ if(F.tm){const m=+it.minutes||0,lo=+it.minmin||m;if(F.tm==='s'&&lo&&lo<30)return true;if(F.tm==='s'&&!(m&&m<30))return false;if(F.tm==='m'&&!(m>=30&&m<=60))return false;if(F.tm==='l'&&!(m>60))return false}
  return true;
 }
 
-const FIELDS=['cat','title','by','year','pages','genre','platform','players','minutes','desc','rules','cover','barcode','location','tracks','dgid'];
+const FIELDS=['cat','title','by','year','pages','genre','platform','players','minutes','desc','rules','cover','barcode','location','tracks','dgid','minmin','weight','best','coop','age'];
 const FS={
  music:[['title','Album title'],['by','Artist'],['year','Year','n'],['genre','Genre','','Rock, jazz, soul…'],['desc','About this album','t']],
  books:[['title','Book title'],['by','Author'],['year','Year published','n'],['pages','Pages','n'],['genre','Genre','','Sci-fi, memoir…'],['desc','What it is about','t']],
- games:[['title','Game name'],['by','Publisher'],['players','Players','','2-4'],['minutes','Play time (minutes)','n','45'],['location','Clear bin #','','Blank if in its own box'],['genre','Kind of game','','Strategy, party, family…'],['year','Year','n'],['desc','What the game is','t'],['rules','How to play','t']],
+ games:[['title','Game name'],['by','Publisher'],['players','Players','','2-4'],['best','Best with','','3'],['minmin','Shortest play (min)','n','30'],['minutes','Longest play (min)','n','60'],['weight','Complexity (1–5)','','2.3'],['coop','Co-op?','s'],['age','Ages','n','10'],['location','Clear bin #','','Blank if in its own box'],['genre','Kind of game','','Strategy, party, family…'],['year','Year','n'],['desc','What the game is','t'],['rules','How to play','t']],
  video:[['title','Game name'],['platform','Platform','','Switch, PS5…'],['players','Players','','1-4'],['genre','Genre','','Racing, RPG…'],['by','Studio'],['year','Year','n'],['desc','What the game is','t']]};
 const fsFor=c=>FS[['records','cds','tapes'].includes(c)?'music':c]||FS.music;
+const GAME_MAIN=['title','players','location'];
 function fieldsHTML(cat,p){
  const v=f=>esc(p[f]??''),short=fsFor(cat).filter(x=>x[2]!=='t'),long=fsFor(cat).filter(x=>x[2]==='t');
- const inp=([f,l,t,ph])=>`<div${f==='title'?' style="grid-column:1/-1"':''}><label class="f" for="f_${f}">${l}</label><input id="f_${f}"${t==='n'?' inputmode="numeric"':''}${ph?` placeholder="${esc(ph)}"`:''} value="${v(f)}"></div>`;
- return `<div class="two">${short.map(inp).join('')}</div>`+long.map(([f,l])=>`<label class="f" for="f_${f}">${l}</label><textarea id="f_${f}" rows="3">${v(f)}</textarea>`).join('');
+ const sel=f=>`<select id="f_${f}">${[['','—'],['yes','Co-op'],['no','Competitive']].map(([a,l])=>`<option value="${a}"${String(p[f]||'')===a?' selected':''}>${l}</option>`).join('')}</select>`;
+ const inp=([f,l,t,ph])=>`<div${f==='title'?' style="grid-column:1/-1"':''}><label class="f" for="f_${f}">${l}</label>${t==='s'?sel(f):`<input id="f_${f}"${t==='n'?' inputmode="numeric"':f==='weight'?' inputmode="decimal"':''}${ph?` placeholder="${esc(ph)}"`:''} value="${v(f)}">`}</div>`;
+ const ta=([f,l])=>`<label class="f" for="f_${f}">${l}</label><textarea id="f_${f}" rows="3">${v(f)}</textarea>`;
+ if(cat==='games'){
+  const main=GAME_MAIN.map(f=>short.find(x=>x[0]===f)).filter(Boolean),rest=short.filter(x=>!GAME_MAIN.includes(x[0]));
+  return `<div class="two">${main.map(inp).join('')}</div><details class="more"><summary>More details <small>filled in from BoardGameGeek</small></summary><div class="two">${rest.map(inp).join('')}</div>${long.map(ta).join('')}</details>`;
+ }
+ return `<div class="two">${short.map(inp).join('')}</div>`+long.map(ta).join('');
 }
 
 const bin=v=>/^\d+$/.test(String(v).trim())?'Bin '+String(v).trim():String(v);
@@ -120,8 +137,8 @@ let D=[],F={},sb=null,USER=null,QR=null;
 
 /* ---------- data ---------- */
 const parseTracks=v=>{if(Array.isArray(v))return v.length?v:null;try{const a=JSON.parse(v||'null');return Array.isArray(a)&&a.length?a:null}catch(e){return null}};
-const toRow=o=>({cat:o.cat,title:o.title,creator:o.by||'',year:+o.year||null,genre:o.genre||null,platform:o.platform||null,players:o.players||null,minutes:+o.minutes||null,descr:o.desc||null,rules:o.rules||null,cover_url:o.cover||null,barcode:o.barcode||null,location:o.location||null,pages:+o.pages||null,tracks:parseTracks(o.tracks),discogs_id:+o.dgid||null});
-const fromRow=r=>({id:r.id,cat:r.cat,title:r.title,by:r.creator||'',year:r.year||'',genre:r.genre||'',platform:r.platform||'',players:r.players||'',minutes:r.minutes||'',desc:r.descr||'',rules:r.rules||'',cover:r.cover_url||'',barcode:r.barcode||'',location:r.location||'',pages:r.pages||'',tracks:Array.isArray(r.tracks)?r.tracks:[],dgid:r.discogs_id||'',created:r.created_at||''});
+const toRow=o=>({cat:o.cat,title:o.title,creator:o.by||'',year:+o.year||null,genre:o.genre||null,platform:o.platform||null,players:o.players||null,minutes:+o.minutes||null,descr:o.desc||null,rules:o.rules||null,cover_url:o.cover||null,barcode:o.barcode||null,location:o.location||null,pages:+o.pages||null,tracks:parseTracks(o.tracks),discogs_id:+o.dgid||null,min_minutes:+o.minmin||null,weight:+o.weight||null,best_players:o.best||null,coop:o.coop==='yes'?true:o.coop==='no'?false:null,min_age:+o.age||null});
+const fromRow=r=>({id:r.id,cat:r.cat,title:r.title,by:r.creator||'',year:r.year||'',genre:r.genre||'',platform:r.platform||'',players:r.players||'',minutes:r.minutes||'',desc:r.descr||'',rules:r.rules||'',cover:r.cover_url||'',barcode:r.barcode||'',location:r.location||'',pages:r.pages||'',tracks:Array.isArray(r.tracks)?r.tracks:[],dgid:r.discogs_id||'',minmin:r.min_minutes||'',weight:r.weight||'',best:r.best_players||'',coop:r.coop===true?'yes':r.coop===false?'no':'',age:r.min_age||'',created:r.created_at||''});
 async function load(){
  if(DEMO){D=(window.HS_SEED||[]).slice();render();return}
  if(!sb){try{D=JSON.parse(localStorage.getItem('hs-cache')||'[]')}catch(e){D=[]}render();return}
@@ -131,22 +148,30 @@ async function load(){
 }
 
 /* ---------- views ---------- */
+const setTitle=(t,count)=>{$('ttl').innerHTML=esc(t)+(count!=null?`<span class="hcount">${esc(count)}</span>`:'')};
+// Inside a shelf the heading becomes a compact band in the shelf's own colour and icon, like its home tile
+function shelfBand(c){
+ const b=document.body;if(!c){delete b.dataset.shelf;return}
+ b.dataset.shelf=c.k||'plain';const r=$('hrow');r.style.setProperty('--sbg',c.bg||'');r.style.setProperty('--sfg',c.fg||'');
+ if(c.k&&ICON[c.k])$('ttl').innerHTML=`<span class="bicon">${ICON[c.k]}</span><span class="btxt">${esc(c.n)}</span>`;
+}
+const setVT=()=>{};
 function render(){
  const k=(location.hash||'').slice(1),cat=CATS.find(c=>c.k===k),q=$('q').value.trim().toLowerCase(),main=$('main');
  $('back').hidden=!cat&&!q;
  document.body.classList.toggle('picking',k==='pick');
  if(k==='pick'){$('q').value='';if(!SPIN)renderPick();return}
  HITS={};
- if(q){D.forEach(i=>{const h=(i.tracks||[]).filter(t=>String(t.t||'').toLowerCase().includes(q));if(h.length)HITS[i.id]=h});const r=D.filter(i=>[i.title,i.by,i.genre,i.platform,i.location&&bin(i.location),...(i.tracks||[]).map(t=>t.t)].join(' ').toLowerCase().includes(q));$('ttl').textContent='Search';$('sub').textContent='';main.innerHTML=`<div class="vrow"><span>${r.length} found</span>${vt()}</div>`+(r.length?items(r):'<p class="empty">Nothing matches that yet.</p>');return}
+ if(q){D.forEach(i=>{const h=(i.tracks||[]).filter(t=>String(t.t||'').toLowerCase().includes(q));if(h.length)HITS[i.id]=h});const r=D.filter(i=>[i.title,i.by,i.genre,i.platform,i.location&&bin(i.location),...(i.tracks||[]).map(t=>t.t)].join(' ').toLowerCase().includes(q));setTitle('Search');shelfBand({n:'Search'});$('sub').textContent=r.length+' found';$('q').placeholder='Search everything';main.innerHTML=(r.length?items(r):'<p class="empty">Nothing matches that yet.</p>');return}
  if(!cat){
-  $('ttl').textContent='Home Shelf';$('sub').textContent=D.length+(D.length===1?' thing':' things')+' on the shelves';
+  setVT(false);shelfBand(null);$('q').placeholder='Search everything';$('ttl').textContent='Home Shelf';$('sub').textContent=D.length+(D.length===1?' thing':' things')+' on the shelves';
   main.innerHTML=`<div class="tiles">${CATS.map(c=>{const n=D.filter(i=>i.cat===c.k).length;return `<button class="tile" data-k="${c.k}" style="background:${c.bg};color:${c.fg}">${ICON[c.k]}<b>${c.n}</b><span>${n} ${n===1?'item':'items'}</span></button>`}).join('')}</div><button class="tile picktile" data-k="pick">${ICON.pick}<span class="pt"><b>Can't decide?</b><span>Spin the jukebox for something to hear, play or read</span></span><i class="go" aria-hidden="true">›</i></button>${DEMO?'<p class="note">Preview with sample items. Add your Supabase details to config.js to make it yours.</p>':''}`;
   return;
  }
  SORT=sortFor(k);
  const list=D.filter(i=>i.cat===k),shown=sorted(list.filter(pass));
- $('ttl').textContent=cat.n;$('sub').textContent='';
- main.innerHTML=`<div class="vrow"><span>${shown.length} of ${list.length}</span>${vt()}</div>`+(k==='games'?`<div class="bar"><div class="fl">${filters(k,list)}</div></div>`:'')+`<div class="bar ctrls">${k==='games'?gameSelects(list):filters(k,list)}${sortSel(k)}</div>`+(shown.length?grouped(shown):`<p class="empty">${list.length?'Nothing fits those filters.':USER?'Empty shelf. Tap + Add to start it.':'Nothing on this shelf yet.'}</p>`);
+ setTitle(cat.n);shelfBand(cat);$('sub').textContent='';const NOUN={records:['record','records'],cds:['CD','CDs'],tapes:['cassette','cassettes'],books:['book','books'],games:['board game','board games'],video:['video game','video games']}[k],what=NOUN[list.length===1?0:1];$('q').placeholder=shown.length===list.length?`Search ${list.length} ${what}`:`Search ${shown.length} of ${list.length} ${what}`;
+ main.innerHTML=(k==='games'?filters(k,list)+`<div class="bar ctrls srow">${sortSel(k)}${vt()}</div>`+moreFilters(list):`<div class="bar ctrls srow">${filters(k,list)}${sortSel(k)}${vt()}</div>`)+(shown.length?grouped(shown):`<p class="empty">${list.length?'Nothing fits those filters.':USER?'Empty shelf. Tap + Add to start it.':'Nothing on this shelf yet.'}</p>`);
 }
 function sheet(html){$('layer').innerHTML=`<div class="scrim" id="scrim"><div class="sheet" role="dialog" aria-modal="true">${html}</div></div>`}
 function close(){stopScan();$('layer').innerHTML=''}
@@ -162,13 +187,13 @@ function tracklistHTML(it){
 }
 function detail(id){
  const it=D.find(i=>i.id===id);if(!it)return;
- const facts=[it.year,it.pages&&it.pages+' pages',it.genre,it.platform,it.players&&it.players+' players',it.minutes&&it.minutes+' min'].filter(Boolean);
+ const facts=[it.year,it.pages&&it.pages+' pages',it.genre,it.platform,it.players&&it.players+' players'+(it.best&&it.best!==it.players?' · best with '+it.best:''),it.minutes&&timeTxt(it),it.weight&&weightLabel(+it.weight)+' ('+it.weight+'/5)',it.coop==='yes'?'Co-op':it.coop==='no'&&it.cat==='games'?'Competitive':'',it.age&&'Ages '+it.age+'+'].filter(Boolean);
  const bgg=it.cat==='games'?`<p><a class="lnk" href="https://boardgamegeek.com/geeksearch.php?action=search&objecttype=boardgame&q=${encodeURIComponent(it.title)}" target="_blank" rel="noopener">Full rules and reviews on BoardGameGeek</a></p>`:'';
  sheet(`<div class="hd">${cv(it)}<div style="flex:1"><h2>${esc(it.title)}</h2><div class="meta">${esc(it.by)}</div><div class="badges" style="margin-top:8px">${facts.map(f=>`<span class="badge">${esc(f)}</span>`).join('')}</div></div><button class="x" data-a="close" aria-label="Close">&times;</button></div>
  ${it.location?`<div class="binbig">${/^\d+$/.test(String(it.location).trim())?`Clear bin <b>${esc(String(it.location).trim())}</b>`:`Kept in <b>${esc(it.location)}</b>`}</div>`:''}
  ${it.desc?`<h3>About</h3><p style="margin:0">${esc(it.desc)}</p>`:''}
  ${tracklistHTML(it)}
- ${it.rules?`<h3>How to play</h3><p style="margin:0">${esc(it.rules)}</p>`:''}${bgg}
+ ${it.rules?`<details class="tracks howto"><summary>How to play</summary><p>${esc(it.rules)}</p></details>`:''}${bgg}
  ${USER||DEMO?`<div class="row"><button class="btn" data-a="edit" data-id="${esc(it.id)}">Edit</button><button class="btn" data-a="del" data-id="${esc(it.id)}">Remove</button></div>`:''}`);
  const h=document.querySelector('.tracks li.hit');if(h)setTimeout(()=>h.scrollIntoView({block:'center',behavior:'smooth'}),150);
 }
@@ -301,6 +326,66 @@ async function dgSearch(q,cat){
  return null;
 }
 
+/* ---------- board games: BoardGameGeek first (through the private bgg helper in Supabase), Wikipedia as backup ---------- */
+async function bggXML(params){
+ const u=`${CFG.url}/functions/v1/bgg?`+new URLSearchParams(params).toString();
+ let last=null;
+ for(let i=0;i<3;i++){
+  try{const r=await fetch(u);if(r.status===202){await sleep(1500);continue}if(!r.ok)throw new Error('HTTP '+r.status);
+   return new DOMParser().parseFromString(await r.text(),'text/xml')}catch(e){last=e;await sleep(900*(i+1))}
+ }
+ throw last||new Error('bgg');
+}
+// BGG text arrives with HTML entities still inside (like &#10; for line breaks)
+const decodeEnt=v=>{const t=document.createElement('textarea');t.innerHTML=v;return t.value};
+const xv=(el,sel)=>{const n=el.querySelector(sel);return n?(n.getAttribute('value')||n.textContent||'').trim():''};
+async function bggFind(q){
+ if(DEMO||!CFG.url)return null;
+ const doc=await bggXML({path:'search',query:q});
+ const its=[...doc.querySelectorAll('item')].map(i=>({id:i.getAttribute('id'),name:xv(i,'name'),year:+xv(i,'yearpublished')||0}));
+ const exact=its.filter(i=>norm(i.name)===norm(q)),good=its.filter(i=>relevant(q,i.name));
+ // Prefer the exact name; among several, the original (oldest) edition rather than a later reprint or expansion
+ const pick=(exact.length?exact:good).sort((a,b)=>(a.year||9999)-(b.year||9999))[0];
+ return pick?bggGame(pick.id):null;
+}
+// Short, consistent kinds of game. BGG's own sub-lists (Party, Family…) are the best signal, then its categories.
+const KINDRANK={partygames:'Party',familygames:'Family',strategygames:'Strategy',abstracts:'Abstract',thematic:'Thematic',wargames:'War',childrensgames:'Kids',cgs:'Card'};
+const KINDCAT=[[/party game/i,'Party'],[/abstract strategy/i,'Abstract'],[/children's game/i,'Kids'],[/card game/i,'Card'],[/word game/i,'Word'],[/trivia/i,'Trivia'],[/deduction|bluffing/i,'Deduction'],[/dice/i,'Dice'],[/puzzle/i,'Puzzle'],[/wargame/i,'War']];
+function gameKind(it,cats){
+ const ranks=[...it.querySelectorAll('rank[type="family"]')].filter(r=>+r.getAttribute('value')>0||r.getAttribute('value')==='Not Ranked').map(r=>KINDRANK[r.getAttribute('name')]).filter(Boolean);
+ if(ranks.length)return ranks[0];
+ for(const [re,k] of KINDCAT)if(cats.some(c=>re.test(c)))return k;
+ return cats.length?'Strategy':'';
+}
+function bestWith(it){
+ const s=it.querySelector('poll-summary[name="suggested_numplayers"] result[name="bestwith"]');
+ if(s){const m=(s.getAttribute('value')||'').match(/(\d+(?:\s*[–-]\s*\d+)?)/);if(m)return m[1].replace(/\s/g,'')}
+ let best=null,top=0;
+ for(const r of it.querySelectorAll('poll[name="suggested_numplayers"] results')){
+  const v=+(r.querySelector('result[value="Best"]')||{getAttribute:()=>0}).getAttribute('numvotes')||0;
+  if(v>top){top=v;best=r.getAttribute('numplayers')}
+ }
+ return top>=3&&best?String(best).replace('+',''):'';
+}
+const weightLabel=w=>!w?'':w<2?'Light':w<3?'Medium':'Heavy';
+
+async function bggGame(id){
+ const doc=await bggXML({path:'thing',id}),it=doc.querySelector('item');if(!it)return null;
+ const links=t=>[...it.querySelectorAll(`link[type="${t}"]`)].map(l=>l.getAttribute('value'));
+ const mn=+xv(it,'minplayers')||0,mx=+xv(it,'maxplayers')||0,cats=links('boardgamecategory'),mech=links('boardgamemechanic'),tmin=+xv(it,'minplaytime')||0,tmax=+xv(it,'maxplaytime')||+xv(it,'playingtime')||0,wt=Math.round((+xv(it,'statistics averageweight')||0)*10)/10,txt=decodeEnt(xv(it,'description')||'').replace(/[ \t]+\n/g,'\n');
+ const para=txt.split(/\n{1,}/).map(s=>s.trim()).filter(Boolean);
+ return {cat:'games',title:(it.querySelector('name[type="primary"]')||it.querySelector('name'))?.getAttribute('value')||'',by:links('boardgamepublisher')[0]||'',
+  year:+xv(it,'yearpublished')||'',players:mn&&mx?(mn===mx?String(mn):mn+'-'+mx):'',minutes:tmax||'',minmin:tmin&&tmin<tmax?tmin:'',best:bestWith(it),weight:wt||'',coop:mech.some(m=>/cooperative/i.test(m))?'yes':'no',age:+xv(it,'minage')||'',
+  genre:gameKind(it,cats),desc:(para[0]||'').slice(0,700),cover:xv(it,'image')||xv(it,'thumbnail'),bggid:id,src:'BoardGameGeek'};
+}
+async function gameLookup(q){
+ let o=null;try{o=await bggFind(q)}catch(e){o=null}
+ if(!o)return null;
+ // BGG has no rules summary: borrow the gameplay section from Wikipedia when it has one
+ try{const w=await wiki(q+' board game',o.title);if(w){const d=await wikiDetails(w.title,'games');if(d.rules)o.rules=d.rules}}catch(e){}
+ return o;
+}
+
 /* ---------- free lookups ---------- */
 // Free services sometimes stumble on the first request (busy, rate-limited or slow to wake).
 // Retry up to 3 times with a short pause, and give up on any single try after 9 seconds.
@@ -406,6 +491,7 @@ async function resolveCode(code,cat){
  const rs=await music('barcode:'+code);
  if(rs.length){const m=mbRel(rs[0]);if(!m.cat)m.cat=isMusic(cat)?cat:'records';m.desc=await wdesc(m,'album');m.barcode=code;return m}
  try{const u=await J(`https://api.upcitemdb.com/prod/trial/lookup?upc=${code}`),it=(u.items||[])[0];
+  if(it&&cat==='games'){const g=await gameLookup(it.title.replace(/\s*[-–(].*$/,''));if(g){g.barcode=code;return g}}
   if(it){const o={cat,title:it.title,barcode:code};try{const w=await wiki(it.title+(cat==='games'?' board game':cat==='video'?' video game':''));if(w){o.desc=w.desc;o.cover=w.cover;if(cat==='games'||cat==='video'){try{Object.assign(o,await wikiDetails(w.title,cat))}catch(e){}}}}catch(e){}return o}}catch(e){}
  return null;
 }
@@ -468,6 +554,7 @@ async function textLookup(q,cat,keepTitle){
   }catch(e){o=null}
   if(!live())return;
   if(o){fill(o);await addWiki(o,cat==='books'?'book':'album');if(live())done();return}
+  if(cat==='games'){if(live())$('st').textContent='Checking BoardGameGeek…';const g=await gameLookup(q);if(!live())return;if(g){if(keepTitle||($('f_id')&&$('f_id').value))delete g.title;fill(g);$('st').textContent='Filled in from BoardGameGeek. Check it, then tap Save.';return}}
   const pf=cat==='video'&&$('f_platform')?$('f_platform').value.trim():'';
   let w=null;try{w=await wiki(q+(cat==='games'?' board game':cat==='video'?' '+(pf?pf+' ':'')+'video game':isMusic(cat)?' album':cat==='books'?' book':''))}catch(e){}
   if(!live())return;
@@ -521,6 +608,7 @@ async function coverOnline(){
   if(cat==='books'){const b=await findBook(t+(by?' '+by:''));url=b&&b.cover}
   else if(isMusic(cat)&&(url=((await dgSearch(t+(by?' '+by:''),cat))||{}).cover||'')){}
   else if(isMusic(cat)){let rs=await music('release:"'+t.replace(/"/g,'')+'"'+(by?' AND artist:"'+by.replace(/"/g,'')+'"':''));if(!rs.length)rs=await music(t+' '+by);if(rs.length)url=mbRel(rs[0]).cover}
+  else if(cat==='games'&&(url=(await bggFind(t).catch(()=>null)||{}).cover||'')){}
   else{const w=await wiki(t+(cat==='games'?' board game':' video game'));if(w){try{url=(await wikiDetails(w.title,cat)).cover||''}catch(e){}url=url||w.cover}}
  }catch(e){}
  if(url){$('f_cover').value=url;preview();st.textContent='Found one. Tap Save to keep it.'}
@@ -573,7 +661,7 @@ function mixSummary(){
  return bits.join(' · ');
 }
 function renderPick(){
- const main=$('main');$('back').hidden=false;$('ttl').textContent="Can't decide?";
+ const main=$('main');$('back').hidden=false;setVT(false);$('ttl').textContent="Can't decide?";shelfBand({n:"Can't decide?"});
  const m=mix(),gamesOn=PK.cats.some(c=>c==='games'||c==='video'),other=PK.cats.filter(c=>c!=='games'&&c!=='video');
  const genres=[...new Set(D.filter(i=>other.includes(i.cat)).flatMap(i=>tags(i.genre)))].sort((a,b)=>a.localeCompare(b));
  if(PK.g&&!genres.includes(PK.g))PK.g='';
@@ -642,10 +730,10 @@ function pickRelease(rs,it){
 /* ---------- export ---------- */
 async function exportCSV(){
  // Headers match the database columns exactly, so this file can be imported straight back into Supabase.
- const cols=['id','cat','title','by','year','genre','platform','players','minutes','location','pages','desc','rules','cover','barcode','tracks','dgid','created'];
- const head=['id','cat','title','creator','year','genre','platform','players','minutes','location','pages','descr','rules','cover_url','barcode','tracks','discogs_id','created_at'];
+ const cols=['id','cat','title','by','year','genre','platform','players','minutes','location','pages','desc','rules','cover','barcode','tracks','dgid','minmin','weight','best','coop','age','created'];
+ const head=['id','cat','title','creator','year','genre','platform','players','minutes','location','pages','descr','rules','cover_url','barcode','tracks','discogs_id','min_minutes','weight','best_players','coop','min_age','created_at'];
  const q=v=>{const t=String(v??'');return /[",\n\r]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t};
- const rows=[head.join(',')].concat(D.slice().sort((a,b)=>a.cat.localeCompare(b.cat)||a.title.localeCompare(b.title)).map(it=>cols.map(c=>q(it[c])).join(',')));
+ const rows=[head.join(',')].concat(D.slice().sort((a,b)=>a.cat.localeCompare(b.cat)||a.title.localeCompare(b.title)).map(it=>cols.map(c=>q(c==='coop'?(it.coop==='yes'?'true':it.coop==='no'?'false':''):it[c])).join(',')));
  saveCSV(rows,'home-shelf-backup','Home Shelf backup');
 }
 async function saveCSV(rows,base,label){
@@ -686,6 +774,8 @@ document.addEventListener('click',e=>{
  if(t.dataset.pk){const g=t.dataset.pk,v=t.dataset.v;if(g==='cat'){PK.cats=PK.cats.includes(v)?PK.cats.filter(c=>c!==v):PK.cats.concat(v)}else PK[g]=v;PICKED=null;savePK();renderPick();return}
  const a=t.dataset.a;
  if(a==='close'){close();return}
+ if(a==='fopen'){FOPEN=!FOPEN;render();return}
+ if(a==='fclear'){['wt','co','bin','g'].forEach(k=>delete F[k]);render();return}
  if(a==='spin'){spin();return}
  if(a==='pkopen'){PKOPEN=!PKOPEN;renderPick();return}
  if(a==='open'){detail(t.dataset.id);return}

@@ -249,3 +249,52 @@ body.picking .search,body.picking .fab{display:none!important}
 .tracks li.hit{background:#f2b134;color:#3b2314;border-radius:8px;border-top-color:transparent;padding-inline:8px;margin-inline:-8px}
 .tracks li.hit .tp,.tracks li.hit .td{color:#3b2314}
 .tracks li.hit+li{border-top-color:transparent}
+.gamefilt.shelf{margin:0 0 4px}.gamefilt.shelf .chips{margin-bottom:8px}
+.more{margin-top:14px;border:2px solid var(--line);border-radius:14px;padding:0 12px}
+.more summary{cursor:pointer;list-style:none;padding:12px 0;font-weight:600;display:flex;align-items:baseline;gap:8px;min-height:48px}
+.more summary::-webkit-details-marker{display:none}
+.more summary::after{content:"▾";margin-left:auto;color:#e8742a}
+.more[open] summary::after{content:"▴"}
+.more summary small{font-weight:400;color:var(--mute);font-size:13px}
+.more[open]{padding-bottom:12px}
+.howto p{margin:0;padding:0 14px 14px}
+.mf{margin:0 0 12px}
+.mf .cnt{display:inline-block;min-width:22px;height:22px;line-height:22px;border-radius:11px;background:#e8742a;color:#fff;text-align:center;font-size:13px;margin-left:6px}
+.mf+.custbox{margin:-12px 0 12px}
+.custbox .bar.ctrls{margin:4px 0 6px}
+#vtslot{order:2;display:flex}
+#vtslot:empty{display:none}
+.vt.compact{margin:0}
+.vt.compact button{min-height:44px;padding:0 12px;font-size:0;gap:0}
+.vt.compact button svg{width:18px;height:18px}
+.hcount{display:inline-block;vertical-align:middle;margin-left:10px;padding:3px 10px;border-radius:999px;background:var(--card);border:2px solid var(--line);color:var(--ink);font:600 14px/1.2 "Work Sans",sans-serif;text-shadow:none;letter-spacing:0;transform:translateY(-6px)}
+.srow{flex-wrap:nowrap;align-items:center}
+.srow .sl{flex:1 1 0;min-width:0}
+.srow .sl select{width:100%;max-width:none;padding-right:30px;background-position:right 10px center;text-overflow:ellipsis}
+.srow .vt{flex:none;margin:0}
+.hcount{transform:translateY(-4px)}
+.srow{gap:8px}
+.srow .sl select{font-size:15px;padding-left:12px;padding-right:26px;background-position:right 9px center}
+.srow .vt.compact button{padding:0 10px}
+.sub{margin:-2px auto 8px}
+.top .sub{order:2;flex:1 1 100%;padding:0;margin:-6px 0 0;max-width:none;text-align:right}
+.top .sub:empty{display:none}
+.tblock{order:1;flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:2px}
+.tblock h1{flex:none}
+.top .sub{order:0;flex:none;margin:0;text-align:left;padding:0}
+.tblock h1{order:0}
+.tblock .sub{order:1}
+/* header row; inside a shelf it becomes a compact band in the shelf's colour */
+.hrow{display:flex;align-items:center;gap:12px;width:100%}
+body[data-shelf] .hrow{background:var(--sbg,var(--card));color:var(--sfg,var(--ink));border:3px solid #3b2314;border-radius:22px;box-shadow:4px 4px 0 #3b2314;padding:8px 10px}
+body[data-shelf="plain"] .hrow{--sbg:var(--card);--sfg:var(--ink)}
+body[data-shelf] .top h1{font:900 26px/1.1 Fraunces,Georgia,serif;font-variation-settings:"SOFT" 100;color:inherit;text-shadow:none;letter-spacing:-.01em;display:flex;align-items:center;gap:10px;white-space:nowrap;overflow:hidden}
+body[data-shelf] .top h1 .btxt{overflow:hidden;text-overflow:ellipsis}
+body[data-shelf] .top h1 .bicon svg{width:52px;height:32px;display:block}
+body[data-shelf] .top .sub{color:inherit;opacity:.8}
+body[data-shelf] .back{width:44px;height:44px;padding:0;border-radius:50%;background:rgba(0,0,0,.18);color:inherit;font-size:20px;flex:none;display:inline-flex;align-items:center;justify-content:center}
+body[data-shelf] .back .bt{display:none}
+body[data-shelf] .themeb{background:rgba(0,0,0,.18);border-color:transparent;color:inherit}
+:root[data-theme=dark] body[data-shelf] .hrow{border-color:#f6e7c8;box-shadow:4px 4px 0 #8a4b2a}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) body[data-shelf] .hrow{border-color:#f6e7c8;box-shadow:4px 4px 0 #8a4b2a}}
+body[data-shelf] .top h1{text-shadow:none!important}
