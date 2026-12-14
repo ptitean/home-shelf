@@ -62,3 +62,10 @@ alter table public.items add column if not exists pages int;
 -- Added later: song lists for music (from Discogs) and the Discogs release number.
 alter table public.items add column if not exists tracks jsonb;
 alter table public.items add column if not exists discogs_id int;
+
+-- Added later: board game details from BoardGameGeek.
+alter table public.items add column if not exists min_minutes int;
+alter table public.items add column if not exists weight real;
+alter table public.items add column if not exists best_players text;
+alter table public.items add column if not exists coop boolean;
+alter table public.items add column if not exists min_age int;

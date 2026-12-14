@@ -37,13 +37,14 @@ function cover(it){
 let HITS={};
 const NOTE='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2.5v8.2A2.5 2.5 0 1 0 7.5 13V5.6l6-1.4v5A2.5 2.5 0 1 0 15 11.6V1z" fill="currentColor"/></svg>';
 const songHit=it=>{const h=HITS[it.id];if(!h||!h.length)return '';const t=h[0];return `<span class="songhit">${NOTE}<span>${esc(t.t)}${t.p?' · '+esc(/^[A-Z]/i.test(t.p)?'Side '+t.p.charAt(0).toUpperCase()+', track '+(t.p.slice(1)||'1'):'track '+t.p):''}${h.length>1?` <em>+${h.length-1} more</em>`:''}</span></span>`};
+const timeTxt=it=>(+it.minmin&&+it.minmin<+it.minutes?it.minmin+'–':'')+it.minutes+' min';
 function card(it){
- const b=[];if(it.location)b.push(bin(it.location));if(it.cat==='games'||it.cat==='video'){if(it.players)b.push(it.players+' players');if(it.minutes)b.push(it.minutes+' min');if(it.platform)b.push(it.platform)}else if(it.genre)b.push(it.genre);
+ const b=[];if(it.location)b.push(bin(it.location));if(it.cat==='games'||it.cat==='video'){if(it.players)b.push(it.players+' players');if(it.minutes)b.push(timeTxt(it));if(it.weight)b.push(weightLabel(+it.weight));if(it.coop==='yes')b.push('Co-op');if(it.platform)b.push(it.platform)}else if(it.genre)b.push(it.genre);
  return `<button class="it" data-c="${esc(it.cat)}" data-id="${esc(it.id)}">${cv(it)}<b>${esc(it.title)}</b><small>${esc(it.by)}${it.year?' · '+esc(it.year):''}</small>${songHit(it)}<span class="badges">${b.map(x=>`<span class="badge">${esc(x)}</span>`).join('')}</span></button>`;
 }
 
 function row(it){
- const b=[];if(it.location)b.push(bin(it.location));if(it.cat==='games'||it.cat==='video'){if(it.players)b.push(it.players+' players');if(it.minutes)b.push(it.minutes+' min');if(it.platform)b.push(it.platform)}else if(it.genre)b.push(it.genre);
+ const b=[];if(it.location)b.push(bin(it.location));if(it.cat==='games'||it.cat==='video'){if(it.players)b.push(it.players+' players');if(it.minutes)b.push(timeTxt(it));if(it.weight)b.push(weightLabel(+it.weight));if(it.coop==='yes')b.push('Co-op');if(it.platform)b.push(it.platform)}else if(it.genre)b.push(it.genre);
  return `<button class="li" data-id="${esc(it.id)}">${cv(it)}<span><b>${esc(it.title)}</b><small>${esc(it.by)}${it.year?' · '+esc(it.year):''}</small>${songHit(it)}<span class="badges">${b.map(x=>`<span class="badge">${esc(x)}</span>`).join('')}</span></span><i aria-hidden="true">›</i></button>`;
 }
 let VIEW='tiles';try{VIEW=localStorage.getItem('hs-view')==='list'?'list':'tiles'}catch(e){}
@@ -69,7 +70,7 @@ function gameSelects(list){
 }
 function filters(k,list){
  const chip=(g,val,label)=>`<button class="chip" data-g="${g}" data-v="${esc(val)}" aria-pressed="${F[g]===String(val)}">${esc(label)}</button>`;
- if(k==='games'){return `<div class="chips"><em>Players</em>${['2','3','4','5','6'].map(n=>chip('pl',n,n==='6'?'6+':n)).join('')}</div><div class="chips"><em>Time</em>${chip('tm','s','Under 30 min')+chip('tm','m','30 to 60')+chip('tm','l','Over an hour')}</div>`}
+ if(k==='games'){return `<div class="gamefilt shelf"><div class="chips"><em>Players</em>${['2','3','4','5','6'].map(n=>chip('pl',n,n==='6'?'6+':n)).join('')}</div><div class="chips"><em>Time</em>${chip('tm','s','Under 30')+chip('tm','m','30–60')+chip('tm','l','60+ min')}</div><div class="chips"><em>Weight</em>${chip('wt','Light','Light')+chip('wt','Medium','Medium')+chip('wt','Heavy','Heavy')}</div><div class="chips"><em>Style</em>${chip('co','yes','Co-op')+chip('co','no','Competitive')}</div></div>`}
  const vals=[...new Set(list.flatMap(i=>tags(k==='video'?i.platform:i.genre)))].sort((a,b)=>a.localeCompare(b));
  return vals.length?`<label class="sl"><select id="fgenre" aria-label="${k==='video'?'Platform':'Genre'}"><option value="">${k==='video'?'All platforms':'All genres'}</option>${vals.map(v=>`<option value="${esc(v)}"${F.g===v?' selected':''}>${esc(v)}</option>`).join('')}</select></label>`:'';
 }
@@ -96,20 +97,23 @@ function pass(it){
  if(F.bin&&(F.bin==='__none'?!!String(it.location||'').trim():String(it.location)!==F.bin))return false;
  if(F.g&&!tags(it.cat==='video'?it.platform:it.genre).includes(F.g))return false;
  if(F.pl){const r=range(it.players),n=+F.pl;if(!r||(n<6?(n<r[0]||n>r[1]):r[1]<6))return false}
- if(F.tm){const m=+it.minutes||0;if(F.tm==='s'&&!(m&&m<30))return false;if(F.tm==='m'&&!(m>=30&&m<=60))return false;if(F.tm==='l'&&!(m>60))return false}
+ if(F.wt&&weightLabel(+it.weight)!==F.wt)return false;
+ if(F.co&&it.coop!==F.co)return false;
+ if(F.tm){const m=+it.minutes||0,lo=+it.minmin||m;if(F.tm==='s'&&lo&&lo<30)return true;if(F.tm==='s'&&!(m&&m<30))return false;if(F.tm==='m'&&!(m>=30&&m<=60))return false;if(F.tm==='l'&&!(m>60))return false}
  return true;
 }
 
-const FIELDS=['cat','title','by','year','pages','genre','platform','players','minutes','desc','rules','cover','barcode','location','tracks','dgid'];
+const FIELDS=['cat','title','by','year','pages','genre','platform','players','minutes','desc','rules','cover','barcode','location','tracks','dgid','minmin','weight','best','coop','age'];
 const FS={
  music:[['title','Album title'],['by','Artist'],['year','Year','n'],['genre','Genre','','Rock, jazz, soul…'],['desc','About this album','t']],
  books:[['title','Book title'],['by','Author'],['year','Year published','n'],['pages','Pages','n'],['genre','Genre','','Sci-fi, memoir…'],['desc','What it is about','t']],
- games:[['title','Game name'],['by','Publisher'],['players','Players','','2-4'],['minutes','Play time (minutes)','n','45'],['location','Clear bin #','','Blank if in its own box'],['genre','Kind of game','','Strategy, party, family…'],['year','Year','n'],['desc','What the game is','t'],['rules','How to play','t']],
+ games:[['title','Game name'],['by','Publisher'],['players','Players','','2-4'],['best','Best with','','3'],['minmin','Shortest play (min)','n','30'],['minutes','Longest play (min)','n','60'],['weight','Complexity (1–5)','','2.3'],['coop','Co-op?','s'],['age','Ages','n','10'],['location','Clear bin #','','Blank if in its own box'],['genre','Kind of game','','Strategy, party, family…'],['year','Year','n'],['desc','What the game is','t'],['rules','How to play','t']],
  video:[['title','Game name'],['platform','Platform','','Switch, PS5…'],['players','Players','','1-4'],['genre','Genre','','Racing, RPG…'],['by','Studio'],['year','Year','n'],['desc','What the game is','t']]};
 const fsFor=c=>FS[['records','cds','tapes'].includes(c)?'music':c]||FS.music;
 function fieldsHTML(cat,p){
  const v=f=>esc(p[f]??''),short=fsFor(cat).filter(x=>x[2]!=='t'),long=fsFor(cat).filter(x=>x[2]==='t');
- const inp=([f,l,t,ph])=>`<div${f==='title'?' style="grid-column:1/-1"':''}><label class="f" for="f_${f}">${l}</label><input id="f_${f}"${t==='n'?' inputmode="numeric"':''}${ph?` placeholder="${esc(ph)}"`:''} value="${v(f)}"></div>`;
+ const sel=f=>`<select id="f_${f}">${[['','—'],['yes','Co-op'],['no','Competitive']].map(([a,l])=>`<option value="${a}"${String(p[f]||'')===a?' selected':''}>${l}</option>`).join('')}</select>`;
+ const inp=([f,l,t,ph])=>`<div${f==='title'?' style="grid-column:1/-1"':''}><label class="f" for="f_${f}">${l}</label>${t==='s'?sel(f):`<input id="f_${f}"${t==='n'?' inputmode="numeric"':f==='weight'?' inputmode="decimal"':''}${ph?` placeholder="${esc(ph)}"`:''} value="${v(f)}">`}</div>`;
  return `<div class="two">${short.map(inp).join('')}</div>`+long.map(([f,l])=>`<label class="f" for="f_${f}">${l}</label><textarea id="f_${f}" rows="3">${v(f)}</textarea>`).join('');
 }
 
@@ -120,8 +124,8 @@ let D=[],F={},sb=null,USER=null,QR=null;
 
 /* ---------- data ---------- */
 const parseTracks=v=>{if(Array.isArray(v))return v.length?v:null;try{const a=JSON.parse(v||'null');return Array.isArray(a)&&a.length?a:null}catch(e){return null}};
-const toRow=o=>({cat:o.cat,title:o.title,creator:o.by||'',year:+o.year||null,genre:o.genre||null,platform:o.platform||null,players:o.players||null,minutes:+o.minutes||null,descr:o.desc||null,rules:o.rules||null,cover_url:o.cover||null,barcode:o.barcode||null,location:o.location||null,pages:+o.pages||null,tracks:parseTracks(o.tracks),discogs_id:+o.dgid||null});
-const fromRow=r=>({id:r.id,cat:r.cat,title:r.title,by:r.creator||'',year:r.year||'',genre:r.genre||'',platform:r.platform||'',players:r.players||'',minutes:r.minutes||'',desc:r.descr||'',rules:r.rules||'',cover:r.cover_url||'',barcode:r.barcode||'',location:r.location||'',pages:r.pages||'',tracks:Array.isArray(r.tracks)?r.tracks:[],dgid:r.discogs_id||'',created:r.created_at||''});
+const toRow=o=>({cat:o.cat,title:o.title,creator:o.by||'',year:+o.year||null,genre:o.genre||null,platform:o.platform||null,players:o.players||null,minutes:+o.minutes||null,descr:o.desc||null,rules:o.rules||null,cover_url:o.cover||null,barcode:o.barcode||null,location:o.location||null,pages:+o.pages||null,tracks:parseTracks(o.tracks),discogs_id:+o.dgid||null,min_minutes:+o.minmin||null,weight:+o.weight||null,best_players:o.best||null,coop:o.coop==='yes'?true:o.coop==='no'?false:null,min_age:+o.age||null});
+const fromRow=r=>({id:r.id,cat:r.cat,title:r.title,by:r.creator||'',year:r.year||'',genre:r.genre||'',platform:r.platform||'',players:r.players||'',minutes:r.minutes||'',desc:r.descr||'',rules:r.rules||'',cover:r.cover_url||'',barcode:r.barcode||'',location:r.location||'',pages:r.pages||'',tracks:Array.isArray(r.tracks)?r.tracks:[],dgid:r.discogs_id||'',minmin:r.min_minutes||'',weight:r.weight||'',best:r.best_players||'',coop:r.coop===true?'yes':r.coop===false?'no':'',age:r.min_age||'',created:r.created_at||''});
 async function load(){
  if(DEMO){D=(window.HS_SEED||[]).slice();render();return}
  if(!sb){try{D=JSON.parse(localStorage.getItem('hs-cache')||'[]')}catch(e){D=[]}render();return}
@@ -162,7 +166,7 @@ function tracklistHTML(it){
 }
 function detail(id){
  const it=D.find(i=>i.id===id);if(!it)return;
- const facts=[it.year,it.pages&&it.pages+' pages',it.genre,it.platform,it.players&&it.players+' players',it.minutes&&it.minutes+' min'].filter(Boolean);
+ const facts=[it.year,it.pages&&it.pages+' pages',it.genre,it.platform,it.players&&it.players+' players'+(it.best&&it.best!==it.players?' · best with '+it.best:''),it.minutes&&timeTxt(it),it.weight&&weightLabel(+it.weight)+' ('+it.weight+'/5)',it.coop==='yes'?'Co-op':it.coop==='no'&&it.cat==='games'?'Competitive':'',it.age&&'Ages '+it.age+'+'].filter(Boolean);
  const bgg=it.cat==='games'?`<p><a class="lnk" href="https://boardgamegeek.com/geeksearch.php?action=search&objecttype=boardgame&q=${encodeURIComponent(it.title)}" target="_blank" rel="noopener">Full rules and reviews on BoardGameGeek</a></p>`:'';
  sheet(`<div class="hd">${cv(it)}<div style="flex:1"><h2>${esc(it.title)}</h2><div class="meta">${esc(it.by)}</div><div class="badges" style="margin-top:8px">${facts.map(f=>`<span class="badge">${esc(f)}</span>`).join('')}</div></div><button class="x" data-a="close" aria-label="Close">&times;</button></div>
  ${it.location?`<div class="binbig">${/^\d+$/.test(String(it.location).trim())?`Clear bin <b>${esc(String(it.location).trim())}</b>`:`Kept in <b>${esc(it.location)}</b>`}</div>`:''}
@@ -323,14 +327,35 @@ async function bggFind(q){
  const pick=(exact.length?exact:good).sort((a,b)=>(a.year||9999)-(b.year||9999))[0];
  return pick?bggGame(pick.id):null;
 }
+// Short, consistent kinds of game. BGG's own sub-lists (Party, Family…) are the best signal, then its categories.
+const KINDRANK={partygames:'Party',familygames:'Family',strategygames:'Strategy',abstracts:'Abstract',thematic:'Thematic',wargames:'War',childrensgames:'Kids',cgs:'Card'};
+const KINDCAT=[[/party game/i,'Party'],[/abstract strategy/i,'Abstract'],[/children's game/i,'Kids'],[/card game/i,'Card'],[/word game/i,'Word'],[/trivia/i,'Trivia'],[/deduction|bluffing/i,'Deduction'],[/dice/i,'Dice'],[/puzzle/i,'Puzzle'],[/wargame/i,'War']];
+function gameKind(it,cats){
+ const ranks=[...it.querySelectorAll('rank[type="family"]')].filter(r=>+r.getAttribute('value')>0||r.getAttribute('value')==='Not Ranked').map(r=>KINDRANK[r.getAttribute('name')]).filter(Boolean);
+ if(ranks.length)return ranks[0];
+ for(const [re,k] of KINDCAT)if(cats.some(c=>re.test(c)))return k;
+ return cats.length?'Strategy':'';
+}
+function bestWith(it){
+ const s=it.querySelector('poll-summary[name="suggested_numplayers"] result[name="bestwith"]');
+ if(s){const m=(s.getAttribute('value')||'').match(/(\d+(?:\s*[–-]\s*\d+)?)/);if(m)return m[1].replace(/\s/g,'')}
+ let best=null,top=0;
+ for(const r of it.querySelectorAll('poll[name="suggested_numplayers"] results')){
+  const v=+(r.querySelector('result[value="Best"]')||{getAttribute:()=>0}).getAttribute('numvotes')||0;
+  if(v>top){top=v;best=r.getAttribute('numplayers')}
+ }
+ return top>=3&&best?String(best).replace('+',''):'';
+}
+const weightLabel=w=>!w?'':w<2?'Light':w<3?'Medium':'Heavy';
+
 async function bggGame(id){
  const doc=await bggXML({path:'thing',id}),it=doc.querySelector('item');if(!it)return null;
  const links=t=>[...it.querySelectorAll(`link[type="${t}"]`)].map(l=>l.getAttribute('value'));
- const mn=+xv(it,'minplayers')||0,mx=+xv(it,'maxplayers')||0,txt=decodeEnt(xv(it,'description')||'').replace(/[ \t]+\n/g,'\n');
+ const mn=+xv(it,'minplayers')||0,mx=+xv(it,'maxplayers')||0,cats=links('boardgamecategory'),mech=links('boardgamemechanic'),tmin=+xv(it,'minplaytime')||0,tmax=+xv(it,'maxplaytime')||+xv(it,'playingtime')||0,wt=Math.round((+xv(it,'statistics averageweight')||0)*10)/10,txt=decodeEnt(xv(it,'description')||'').replace(/[ \t]+\n/g,'\n');
  const para=txt.split(/\n{1,}/).map(s=>s.trim()).filter(Boolean);
  return {cat:'games',title:(it.querySelector('name[type="primary"]')||it.querySelector('name'))?.getAttribute('value')||'',by:links('boardgamepublisher')[0]||'',
-  year:+xv(it,'yearpublished')||'',players:mn&&mx?(mn===mx?String(mn):mn+'-'+mx):'',minutes:+xv(it,'playingtime')||'',
-  genre:links('boardgamecategory')[0]||'',desc:(para[0]||'').slice(0,700),cover:xv(it,'image')||xv(it,'thumbnail'),bggid:id,src:'BoardGameGeek'};
+  year:+xv(it,'yearpublished')||'',players:mn&&mx?(mn===mx?String(mn):mn+'-'+mx):'',minutes:tmax||'',minmin:tmin&&tmin<tmax?tmin:'',best:bestWith(it),weight:wt||'',coop:mech.some(m=>/cooperative/i.test(m))?'yes':'no',age:+xv(it,'minage')||'',
+  genre:gameKind(it,cats),desc:(para[0]||'').slice(0,700),cover:xv(it,'image')||xv(it,'thumbnail'),bggid:id,src:'BoardGameGeek'};
 }
 async function gameLookup(q){
  let o=null;try{o=await bggFind(q)}catch(e){o=null}
@@ -681,13 +706,53 @@ function pickRelease(rs,it){
  return named.find(r=>it.year&&+r.year===+it.year)||named.find(r=>+r.year)||named[0]||null;
 }
 
+/* ---------- one-time: refresh existing board games from BoardGameGeek ---------- */
+let GR=null;
+function gamesRefreshSheet(){
+ const list=D.filter(i=>i.cat==='games');
+ sheet(`<div class="hd"><h2 style="flex:1">Refresh games from BGG</h2><button class="x" data-a="close" aria-label="Close">&times;</button></div>
+ <p style="margin:0 0 8px">Updates your ${list.length} board games with BoardGameGeek's box art, publisher, players, best player count, play time, complexity, co-op, ages, kind and year. Bin numbers and your own cover photos stay as they are; descriptions and how-to-play are only filled in where empty.</p>
+ <p class="meta" style="margin:0 0 12px">About ${Math.max(1,Math.round(list.length*3/60))} minute${list.length*3>90?'s':''}. Keep this screen open. You can undo everything at the end.</p>
+ <div class="row"><button class="btn" data-a="exportfirst">Export backup</button><button class="btn pri" data-a="grstart" style="flex:1"${list.length?'':' disabled'}>Start refresh</button></div>
+ <div class="status" id="st" aria-live="polite"></div><div class="qlist" id="grlist"></div>`);
+}
+async function refreshGames(){
+ if(!USER||!sb){$('st').textContent='Sign in first.';return}
+ const list=D.filter(i=>i.cat==='games').sort((a,b)=>a.title.localeCompare(b.title));
+ GR={undo:[],n:0,ok:0};const out=$('grlist'),b=document.querySelector('[data-a=grstart]');if(b){b.disabled=true;b.textContent='Refreshing…'}
+ for(const it of list){
+  if(!$('grlist'))return;
+  GR.n++;$('st').textContent=`Checking ${GR.n} of ${list.length}…`;
+  const li=document.createElement('div');li.className='qi t';li.textContent=it.title+' …';out.prepend(li);
+  let g=null;try{g=await bggFind(it.title)}catch(e){g=null}
+  await sleep(1000);
+  if(!g){li.textContent='No match on BGG: '+it.title+' (left as is)';continue}
+  const own=/\/storage\/v1\/object\/public\/covers\//.test(it.cover||'');
+  const nu=Object.assign({},it);
+  for(const f of ['title','by','year','players','best','minutes','minmin','weight','coop','age','genre'])if(g[f]!==''&&g[f]!=null)nu[f]=g[f];
+  if(!own&&g.cover)nu.cover=g.cover;
+  if(!nu.desc&&g.desc)nu.desc=g.desc;
+  if(!nu.rules){try{const w=await wiki(nu.title+' board game',nu.title);if(w){const d=await wikiDetails(w.title,'games');if(d.rules)nu.rules=d.rules}}catch(e){}}
+  const {error}=await sb.from('items').update(toRow(nu)).eq('id',it.id);
+  if(error){li.textContent='Could not save '+it.title+': '+error.message;continue}
+  GR.undo.push(Object.assign({},it));GR.ok++;
+  li.className='qi';li.innerHTML=`${cv(nu)}<span><b>${esc(nu.title)}</b><small>${esc([nu.players&&nu.players+' players',nu.best&&'best '+nu.best,nu.minutes&&timeTxt(nu),weightLabel(+nu.weight),nu.coop==='yes'?'Co-op':'',nu.genre].filter(Boolean).join(' · '))}</small></span><span></span>`;
+ }
+ $('st').innerHTML=`Done. Updated ${GR.ok} of ${list.length}.${GR.ok?' <button class="btn sm" data-a="grundo">Undo all</button>':''}`;if(b)b.textContent='Finished';load();
+}
+async function refreshGamesUndo(){
+ if(!GR||!GR.undo.length)return;$('st').textContent='Putting everything back…';
+ for(const it of GR.undo)await sb.from('items').update(toRow(it)).eq('id',it.id);
+ $('st').textContent='Undone. Everything is back the way it was.';GR.undo=[];load();
+}
+
 /* ---------- export ---------- */
 async function exportCSV(){
  // Headers match the database columns exactly, so this file can be imported straight back into Supabase.
- const cols=['id','cat','title','by','year','genre','platform','players','minutes','location','pages','desc','rules','cover','barcode','tracks','dgid','created'];
- const head=['id','cat','title','creator','year','genre','platform','players','minutes','location','pages','descr','rules','cover_url','barcode','tracks','discogs_id','created_at'];
+ const cols=['id','cat','title','by','year','genre','platform','players','minutes','location','pages','desc','rules','cover','barcode','tracks','dgid','minmin','weight','best','coop','age','created'];
+ const head=['id','cat','title','creator','year','genre','platform','players','minutes','location','pages','descr','rules','cover_url','barcode','tracks','discogs_id','min_minutes','weight','best_players','coop','min_age','created_at'];
  const q=v=>{const t=String(v??'');return /[",\n\r]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t};
- const rows=[head.join(',')].concat(D.slice().sort((a,b)=>a.cat.localeCompare(b.cat)||a.title.localeCompare(b.title)).map(it=>cols.map(c=>q(it[c])).join(',')));
+ const rows=[head.join(',')].concat(D.slice().sort((a,b)=>a.cat.localeCompare(b.cat)||a.title.localeCompare(b.title)).map(it=>cols.map(c=>q(c==='coop'?(it.coop==='yes'?'true':it.coop==='no'?'false':''):it[c])).join(',')));
  saveCSV(rows,'home-shelf-backup','Home Shelf backup');
 }
 async function saveCSV(rows,base,label){
@@ -713,21 +778,25 @@ async function doSignIn(){
  const {error}=await sb.auth.signInWithPassword({email:$('si_e').value.trim(),password:$('si_p').value});
  if(error){$('st').textContent=error.message;return}close();toast('Signed in');
 }
-function ui(){$('fab').hidden=!(USER||DEMO);$('exp').hidden=!(USER||DEMO);if($('exph'))$('exph').hidden=!(USER||DEMO);$('who').hidden=DEMO;$('who').textContent=USER?'Sign out':'Owner sign in';render()}
+function ui(){$('fab').hidden=!(USER||DEMO);$('exp').hidden=!(USER||DEMO);if($('exph'))$('exph').hidden=!(USER||DEMO);if($('grtool'))$('grtool').hidden=!USER;$('who').hidden=DEMO;$('who').textContent=USER?'Sign out':'Owner sign in';render()}
 
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{
- const t=e.target.closest('#exph,[data-pk],[data-preset],[data-k],[data-id],[data-g],[data-a],[data-view],#back,#fab,#scrim,#who,#exp');if(!t)return;
+ const t=e.target.closest('#grtool,#exph,[data-pk],[data-preset],[data-k],[data-id],[data-g],[data-a],[data-view],#back,#fab,#scrim,#who,#exp');if(!t)return;
  if(t.id==='scrim'){if(e.target===t)close();return}
  if(t.id==='back'){$('q').value='';if(location.hash)location.hash='';else render();return}
  if(t.id==='fab'){addForm();return}
  if(t.id==='exp'){exportCSV();return}
  if(t.id==='exph'){exportHistory();return}
+ if(t.id==='grtool'){gamesRefreshSheet();return}
  if(t.id==='who'){if(USER)sb.auth.signOut();else signIn();return}
  if(t.dataset.preset){const pr=PRESETS.find(p=>p[0]===t.dataset.preset);PK.cats=pr[2].slice();PICKED=null;savePK();renderPick();return}
  if(t.dataset.pk){const g=t.dataset.pk,v=t.dataset.v;if(g==='cat'){PK.cats=PK.cats.includes(v)?PK.cats.filter(c=>c!==v):PK.cats.concat(v)}else PK[g]=v;PICKED=null;savePK();renderPick();return}
  const a=t.dataset.a;
  if(a==='close'){close();return}
+ if(a==='grstart'){refreshGames();return}
+ if(a==='grundo'){refreshGamesUndo();return}
+ if(a==='exportfirst'){exportCSV();return}
  if(a==='spin'){spin();return}
  if(a==='pkopen'){PKOPEN=!PKOPEN;renderPick();return}
  if(a==='open'){detail(t.dataset.id);return}

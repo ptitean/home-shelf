@@ -249,3 +249,4 @@ body.picking .search,body.picking .fab{display:none!important}
 .tracks li.hit{background:#f2b134;color:#3b2314;border-radius:8px;border-top-color:transparent;padding-inline:8px;margin-inline:-8px}
 .tracks li.hit .tp,.tracks li.hit .td{color:#3b2314}
 .tracks li.hit+li{border-top-color:transparent}
+.gamefilt.shelf{margin:0 0 4px}.gamefilt.shelf .chips{margin-bottom:8px}

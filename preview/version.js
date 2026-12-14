@@ -1,7 +1,8 @@
 // Home Shelf version history. Newest first. Every "ship it" adds a line here.
 // New feature: middle number goes up (1.10 -> 1.11). Small fix: third number (1.11 -> 1.11.1). Big redesign: 2.0.
-window.HS_VERSION = '1.16';
+window.HS_VERSION = '1.17';
 window.HS_HISTORY = [
+  ['1.17',   '2026-12-14', 'Board games: complexity (Light/Medium/Heavy), best player count, co-op or competitive, ages and play-time ranges, with Weight and Style filters; short kinds of game; one-time refresh from BGG'],
   ['1.16',   '2026-12-14', 'Board games: BoardGameGeek lookups first (box art, publisher, players, play time, category, year, description), with how-to-play from Wikipedia'],
   ['1.15.3', '2026-12-14', 'Records: look up by catalog number (like AFLP 1860); photo lookups read the catalog number first and no longer accept unrelated matches'],
   ['1.15.2', '2026-12-13', 'Fix: opening the app loads the page straight from the web, avoiding a blank white screen on iPhone'],
