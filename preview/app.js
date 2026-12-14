@@ -110,11 +110,17 @@ const FS={
  games:[['title','Game name'],['by','Publisher'],['players','Players','','2-4'],['best','Best with','','3'],['minmin','Shortest play (min)','n','30'],['minutes','Longest play (min)','n','60'],['weight','Complexity (1–5)','','2.3'],['coop','Co-op?','s'],['age','Ages','n','10'],['location','Clear bin #','','Blank if in its own box'],['genre','Kind of game','','Strategy, party, family…'],['year','Year','n'],['desc','What the game is','t'],['rules','How to play','t']],
  video:[['title','Game name'],['platform','Platform','','Switch, PS5…'],['players','Players','','1-4'],['genre','Genre','','Racing, RPG…'],['by','Studio'],['year','Year','n'],['desc','What the game is','t']]};
 const fsFor=c=>FS[['records','cds','tapes'].includes(c)?'music':c]||FS.music;
+const GAME_MAIN=['title','players','location'];
 function fieldsHTML(cat,p){
  const v=f=>esc(p[f]??''),short=fsFor(cat).filter(x=>x[2]!=='t'),long=fsFor(cat).filter(x=>x[2]==='t');
  const sel=f=>`<select id="f_${f}">${[['','—'],['yes','Co-op'],['no','Competitive']].map(([a,l])=>`<option value="${a}"${String(p[f]||'')===a?' selected':''}>${l}</option>`).join('')}</select>`;
  const inp=([f,l,t,ph])=>`<div${f==='title'?' style="grid-column:1/-1"':''}><label class="f" for="f_${f}">${l}</label>${t==='s'?sel(f):`<input id="f_${f}"${t==='n'?' inputmode="numeric"':f==='weight'?' inputmode="decimal"':''}${ph?` placeholder="${esc(ph)}"`:''} value="${v(f)}">`}</div>`;
- return `<div class="two">${short.map(inp).join('')}</div>`+long.map(([f,l])=>`<label class="f" for="f_${f}">${l}</label><textarea id="f_${f}" rows="3">${v(f)}</textarea>`).join('');
+ const ta=([f,l])=>`<label class="f" for="f_${f}">${l}</label><textarea id="f_${f}" rows="3">${v(f)}</textarea>`;
+ if(cat==='games'){
+  const main=GAME_MAIN.map(f=>short.find(x=>x[0]===f)).filter(Boolean),rest=short.filter(x=>!GAME_MAIN.includes(x[0]));
+  return `<div class="two">${main.map(inp).join('')}</div><details class="more"><summary>More details <small>filled in from BoardGameGeek</small></summary><div class="two">${rest.map(inp).join('')}</div>${long.map(ta).join('')}</details>`;
+ }
+ return `<div class="two">${short.map(inp).join('')}</div>`+long.map(ta).join('');
 }
 
 const bin=v=>/^\d+$/.test(String(v).trim())?'Bin '+String(v).trim():String(v);
