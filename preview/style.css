@@ -257,3 +257,4 @@ body.picking .search,body.picking .fab{display:none!important}
 .more[open] summary::after{content:"▴"}
 .more summary small{font-weight:400;color:var(--mute);font-size:13px}
 .more[open]{padding-bottom:12px}
+.howto p{margin:0;padding:0 14px 14px}
