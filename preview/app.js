@@ -301,6 +301,45 @@ async function dgSearch(q,cat){
  return null;
 }
 
+/* ---------- board games: BoardGameGeek first (through the private bgg helper in Supabase), Wikipedia as backup ---------- */
+async function bggXML(params){
+ const u=`${CFG.url}/functions/v1/bgg?`+new URLSearchParams(params).toString();
+ let last=null;
+ for(let i=0;i<3;i++){
+  try{const r=await fetch(u);if(r.status===202){await sleep(1500);continue}if(!r.ok)throw new Error('HTTP '+r.status);
+   return new DOMParser().parseFromString(await r.text(),'text/xml')}catch(e){last=e;await sleep(900*(i+1))}
+ }
+ throw last||new Error('bgg');
+}
+// BGG text arrives with HTML entities still inside (like &#10; for line breaks)
+const decodeEnt=v=>{const t=document.createElement('textarea');t.innerHTML=v;return t.value};
+const xv=(el,sel)=>{const n=el.querySelector(sel);return n?(n.getAttribute('value')||n.textContent||'').trim():''};
+async function bggFind(q){
+ if(DEMO||!CFG.url)return null;
+ const doc=await bggXML({path:'search',query:q});
+ const its=[...doc.querySelectorAll('item')].map(i=>({id:i.getAttribute('id'),name:xv(i,'name'),year:+xv(i,'yearpublished')||0}));
+ const exact=its.filter(i=>norm(i.name)===norm(q)),good=its.filter(i=>relevant(q,i.name));
+ // Prefer the exact name; among several, the original (oldest) edition rather than a later reprint or expansion
+ const pick=(exact.length?exact:good).sort((a,b)=>(a.year||9999)-(b.year||9999))[0];
+ return pick?bggGame(pick.id):null;
+}
+async function bggGame(id){
+ const doc=await bggXML({path:'thing',id}),it=doc.querySelector('item');if(!it)return null;
+ const links=t=>[...it.querySelectorAll(`link[type="${t}"]`)].map(l=>l.getAttribute('value'));
+ const mn=+xv(it,'minplayers')||0,mx=+xv(it,'maxplayers')||0,txt=decodeEnt(xv(it,'description')||'').replace(/[ \t]+\n/g,'\n');
+ const para=txt.split(/\n{1,}/).map(s=>s.trim()).filter(Boolean);
+ return {cat:'games',title:(it.querySelector('name[type="primary"]')||it.querySelector('name'))?.getAttribute('value')||'',by:links('boardgamepublisher')[0]||'',
+  year:+xv(it,'yearpublished')||'',players:mn&&mx?(mn===mx?String(mn):mn+'-'+mx):'',minutes:+xv(it,'playingtime')||'',
+  genre:links('boardgamecategory')[0]||'',desc:(para[0]||'').slice(0,700),cover:xv(it,'image')||xv(it,'thumbnail'),bggid:id,src:'BoardGameGeek'};
+}
+async function gameLookup(q){
+ let o=null;try{o=await bggFind(q)}catch(e){o=null}
+ if(!o)return null;
+ // BGG has no rules summary: borrow the gameplay section from Wikipedia when it has one
+ try{const w=await wiki(q+' board game',o.title);if(w){const d=await wikiDetails(w.title,'games');if(d.rules)o.rules=d.rules}}catch(e){}
+ return o;
+}
+
 /* ---------- free lookups ---------- */
 // Free services sometimes stumble on the first request (busy, rate-limited or slow to wake).
 // Retry up to 3 times with a short pause, and give up on any single try after 9 seconds.
@@ -406,6 +445,7 @@ async function resolveCode(code,cat){
  const rs=await music('barcode:'+code);
  if(rs.length){const m=mbRel(rs[0]);if(!m.cat)m.cat=isMusic(cat)?cat:'records';m.desc=await wdesc(m,'album');m.barcode=code;return m}
  try{const u=await J(`https://api.upcitemdb.com/prod/trial/lookup?upc=${code}`),it=(u.items||[])[0];
+  if(it&&cat==='games'){const g=await gameLookup(it.title.replace(/\s*[-–(].*$/,''));if(g){g.barcode=code;return g}}
   if(it){const o={cat,title:it.title,barcode:code};try{const w=await wiki(it.title+(cat==='games'?' board game':cat==='video'?' video game':''));if(w){o.desc=w.desc;o.cover=w.cover;if(cat==='games'||cat==='video'){try{Object.assign(o,await wikiDetails(w.title,cat))}catch(e){}}}}catch(e){}return o}}catch(e){}
  return null;
 }
@@ -468,6 +508,7 @@ async function textLookup(q,cat,keepTitle){
   }catch(e){o=null}
   if(!live())return;
   if(o){fill(o);await addWiki(o,cat==='books'?'book':'album');if(live())done();return}
+  if(cat==='games'){if(live())$('st').textContent='Checking BoardGameGeek…';const g=await gameLookup(q);if(!live())return;if(g){if(keepTitle||($('f_id')&&$('f_id').value))delete g.title;fill(g);$('st').textContent='Filled in from BoardGameGeek. Check it, then tap Save.';return}}
   const pf=cat==='video'&&$('f_platform')?$('f_platform').value.trim():'';
   let w=null;try{w=await wiki(q+(cat==='games'?' board game':cat==='video'?' '+(pf?pf+' ':'')+'video game':isMusic(cat)?' album':cat==='books'?' book':''))}catch(e){}
   if(!live())return;
@@ -521,6 +562,7 @@ async function coverOnline(){
   if(cat==='books'){const b=await findBook(t+(by?' '+by:''));url=b&&b.cover}
   else if(isMusic(cat)&&(url=((await dgSearch(t+(by?' '+by:''),cat))||{}).cover||'')){}
   else if(isMusic(cat)){let rs=await music('release:"'+t.replace(/"/g,'')+'"'+(by?' AND artist:"'+by.replace(/"/g,'')+'"':''));if(!rs.length)rs=await music(t+' '+by);if(rs.length)url=mbRel(rs[0]).cover}
+  else if(cat==='games'&&(url=(await bggFind(t).catch(()=>null)||{}).cover||'')){}
   else{const w=await wiki(t+(cat==='games'?' board game':' video game'));if(w){try{url=(await wikiDetails(w.title,cat)).cover||''}catch(e){}url=url||w.cover}}
  }catch(e){}
  if(url){$('f_cover').value=url;preview();st.textContent='Found one. Tap Save to keep it.'}
