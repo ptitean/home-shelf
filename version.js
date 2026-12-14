@@ -1,7 +1,9 @@
 // Home Shelf version history. Newest first. Every "ship it" adds a line here.
 // New feature: middle number goes up (1.10 -> 1.11). Small fix: third number (1.11 -> 1.11.1). Big redesign: 2.0.
-window.HS_VERSION = '1.15.1';
+window.HS_VERSION = '1.15.3';
 window.HS_HISTORY = [
+  ['1.15.3', '2026-12-14', 'Records: look up by catalog number (like AFLP 1860); photo lookups read the catalog number first and no longer accept unrelated matches'],
+  ['1.15.2', '2026-12-13', 'Fix: opening the app loads the page straight from the web, avoiding a blank white screen on iPhone'],
   ['1.15.1', '2026-12-13', 'Fix: the app no longer shows up unstyled when the connection drops or an update is mid-way'],
   ['1.15',   '2026-12-13', 'Music: tracklists from Discogs, tucked into a collapsible list by side; search finds albums by song title, shows the matching song and highlights it in the tracklist'],
   ['1.14',   '2026-12-13', 'Light and dark mode switch at the top of every page; starts by following the phone, then remembers your choice'],
