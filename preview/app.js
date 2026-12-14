@@ -178,7 +178,7 @@ function addForm(pre){
  const k=(location.hash||'').slice(1),p=pre||{cat:CATS.some(c=>c.k===k)?k:'records'};
  sheet(`<div class="hd"><h2 style="flex:1">${p.id?'Edit item':'Add to the shelf'}</h2><button class="x" data-a="close" aria-label="Close">&times;</button></div>
  ${p.id?`<div class="or"><input id="look" type="text" value="${esc(p.title||'')}" aria-label="Title to look up"><button class="btn" data-a="look">Fill blanks</button></div><p class="meta" style="margin:4px 0 0">Looks the title up again and fills only the empty fields.</p>`:`<div class="scanrow"><button class="btn pri big" data-a="scan">Scan a barcode</button><button class="btn big alt" data-a="quick">Quick scan<small>many in a row</small></button></div><div id="reader" hidden></div>
- <div class="or"><input id="look" type="text" placeholder="No barcode? Type the title" aria-label="Title to look up"><button class="btn" data-a="look">Look up</button></div>
+ <div class="or"><input id="look" type="text" placeholder="${isMusic(p.cat)?'No barcode? Title or catalog no.':'No barcode? Type the title'}" aria-label="Title to look up"><button class="btn" data-a="look">Look up</button></div>
  <label class="btn photo" for="ocr">Or snap the box title</label><input id="ocr" type="file" accept="image/*" capture="environment" hidden>`}
  <div class="status" id="st" aria-live="polite"></div>
  <div class="pv"><div id="cvp"></div><div style="flex:1"><label class="f" for="f_cat">Shelf</label><select id="f_cat">${CATS.map(c=>`<option value="${c.k}"${c.k===p.cat?' selected':''}>${c.n}</option>`).join('')}</select>
@@ -283,7 +283,16 @@ async function dgBarcode(code,cat){
  try{const rs=await dg({barcode:code});if(rs.length){const o=dgItem(rs[0],code);if(!o.cat)o.cat=isMusic(cat)?cat:'records';o.tracks=await dgTracks(o.dgid);return o}}catch(e){}
  return null;
 }
+const CATNO=/\b([A-Z]{1,6})[ -]?(\d{2,6}[A-Z]?)\b/;
+const catnoOf=v=>{const m=String(v||'').toUpperCase().match(CATNO);return m&&!/^(VOL|NO|LP|EP|CD|USA|OF)$/.test(m[1])?m[1]+' '+m[2]:''};
+async function dgCatno(c,cat){
+ if(!c)return null;
+ try{for(const v of [c,c.replace(' ','-'),c.replace(' ','')]){const rs=await dg({catno:v,format:DGFMT[cat]||''});if(rs.length){const o=dgItem(rs[0]);o.cat=isMusic(cat)?cat:(o.cat||'records');o.tracks=await dgTracks(o.dgid);return o}}}catch(e){}
+ return null;
+}
 async function dgSearch(q,cat){
+ // A catalog number typed on its own (from the spine or label) is the most exact match for older records
+ if(/^\s*[A-Z]{1,6}[ -]?\d{2,6}[A-Z]?\s*$/i.test(q)){const o=await dgCatno(catnoOf(q),cat);if(o)return o}
  try{
   let rs=await dg({q,format:DGFMT[cat]||''});if(!rs.length)rs=await dg({q});
   const hit=rs.find(r=>relevant(q,String(r.title||'').split(' - ').slice(1).join(' - ')||r.title));
@@ -353,7 +362,7 @@ const STOPW=new Set(['the','and','for','with','from','book','books','novel','alb
 const toks=v=>fold(v).toLowerCase().replace(/\([^)]*\)/g,' ').split(/[^a-z0-9]+/).filter(w=>w.length>2&&!STOPW.has(w));
 function relevant(q,title){
  if(/^list of\b/i.test(String(title||'')))return false;
- const qt=toks(q),tt=toks(title);if(!tt.length)return true;
+ const qt=toks(q),tt=toks(title);if(!tt.length){const a=fold(title).toLowerCase().replace(/[^a-z0-9]/g,''),b=fold(q).toLowerCase().replace(/[^a-z0-9]/g,'');return a.length>0&&b.includes(a)&&a.length>=b.length*0.5}
  const near=(a,b)=>a===b||(a.length>4&&b.length>4&&a.slice(0,5)===b.slice(0,5));
  return tt.filter(w=>qt.some(x=>near(x,w))).length/tt.length>=0.6;
 }
@@ -486,7 +495,15 @@ async function readBox(file){
  try{
   const T=await loadTes(),c=await prepImage(file);st.textContent='Reading the box…';
   const r=await T.recognize(c,'eng',{logger:m=>{if(m.status==='recognizing text'&&$('st'))$('st').textContent='Reading the box… '+Math.round(m.progress*100)+'%'}});
-  const t=pickTitle((r.data&&r.data.lines)||[]);
+  const lines=(r.data&&r.data.lines)||[],cat=$('f_cat').value;
+  if(isMusic(cat)&&CFG.dgkey){
+   const cn=lines.map(l=>catnoOf(l.text)).find(Boolean);
+   if(cn){st.textContent='Found catalog number '+cn+'. Looking it up…';const o=await dgCatno(cn,cat);if(o){$('look').value=cn;fill(o);await addWiki(o,'album');done();return}}
+   const cands=lines.map(l=>({t:l.text.replace(/[^A-Za-z0-9'& ]+/g,' ').replace(/\s+/g,' ').trim(),h:l.bbox.y1-l.bbox.y0,c:l.confidence})).filter(l=>l.c>55&&/[A-Za-z]{4,}/.test(l.t)).sort((a,b)=>b.h-a.h).slice(0,4);
+   for(const c of cands){const o=await dgSearch(c.t,cat);if(o){$('look').value=c.t;fill(o);await addWiki(o,'album');done();return}}
+   st.textContent="Couldn't match this cover. Fancy lettering is hard to read. Type the catalog number from the spine or label (like AFLP 1860), or the title.";return
+  }
+  const t=pickTitle(lines);
   if(!t){st.textContent="Couldn't read a title. Try closer, with the title filling the photo, or type it.";return}
   $('look').value=t;st.textContent='Read "'+t+'". Looking it up…';
   await textLookup(t,$('f_cat').value);
