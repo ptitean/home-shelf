@@ -2,7 +2,7 @@
 // New feature: middle number goes up (1.10 -> 1.11). Small fix: third number (1.11 -> 1.11.1). Big redesign: 2.0.
 window.HS_VERSION = '1.17';
 window.HS_HISTORY = [
-  ['1.17',   '2026-12-14', 'Board games: complexity (Light/Medium/Heavy), best player count, co-op or competitive, ages and play-time ranges, with Weight and Style filters; short kinds of game; the add form shows only name, players and bin, with the rest under More details; How to play opens on tap'],
+  ['1.17',   '2026-12-14', 'Board games: complexity (Light/Medium/Heavy), best player count, co-op or competitive, ages and play-time ranges, with Weight and Style filters; short kinds of game; the add form shows only name, players and bin, with the rest under More details; How to play opens on tap; weight, style, bin and kind filters tucked under More filters'],
   ['1.16',   '2026-12-14', 'Board games: BoardGameGeek lookups first (box art, publisher, players, play time, category, year, description), with how-to-play from Wikipedia'],
   ['1.15.3', '2026-12-14', 'Records: look up by catalog number (like AFLP 1860); photo lookups read the catalog number first and no longer accept unrelated matches'],
   ['1.15.2', '2026-12-13', 'Fix: opening the app loads the page straight from the web, avoiding a blank white screen on iPhone'],

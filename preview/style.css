@@ -258,3 +258,7 @@ body.picking .search,body.picking .fab{display:none!important}
 .more summary small{font-weight:400;color:var(--mute);font-size:13px}
 .more[open]{padding-bottom:12px}
 .howto p{margin:0;padding:0 14px 14px}
+.mf{margin:0 0 12px}
+.mf .cnt{display:inline-block;min-width:22px;height:22px;line-height:22px;border-radius:11px;background:#e8742a;color:#fff;text-align:center;font-size:13px;margin-left:6px}
+.mf+.custbox{margin:-12px 0 12px}
+.custbox .bar.ctrls{margin:4px 0 6px}

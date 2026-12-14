@@ -61,6 +61,13 @@ function grouped(a){
  for(const it of a){const L=letterOf(it[f]);if(L!==last){html+=`<div class="ltr" role="heading" aria-level="3"><span>${L}</span></div>`;last=L}html+=mk(it)}
  return VIEW==='list'?`<div class="list">${html}</div>`:`<div class="grid">${html}</div>`;
 }
+let FOPEN=false;
+const fchip=(g,val,label)=>`<button class="chip" data-g="${g}" data-v="${esc(val)}" aria-pressed="${F[g]===String(val)}">${esc(label)}</button>`;
+function moreFilters(list){
+ const n=['wt','co','bin','g'].filter(k=>F[k]).length;
+ return `<button class="custom mf" data-a="fopen" aria-expanded="${FOPEN}"><span>More filters${n?` <b class="cnt">${n}</b>`:''}</span><small>Weight, style, bin, kind</small><i aria-hidden="true">${FOPEN?'▴':'▾'}</i></button>`+
+ (FOPEN?`<div class="custbox"><div class="gamefilt shelf"><div class="chips"><em>Weight</em>${fchip('wt','Light','Light')+fchip('wt','Medium','Medium')+fchip('wt','Heavy','Heavy')}</div><div class="chips"><em>Style</em>${fchip('co','yes','Co-op')+fchip('co','no','Competitive')}</div></div><div class="bar ctrls">${gameSelects(list)}</div>${n?'<button class="lnk" data-a="fclear">Clear these filters</button>':''}</div>`:'');
+}
 function gameSelects(list){
  const bs=[...new Set(list.map(i=>String(i.location||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
  const kinds=[...new Set(list.flatMap(i=>tags(i.genre)))].sort((a,b)=>a.localeCompare(b));
@@ -70,7 +77,7 @@ function gameSelects(list){
 }
 function filters(k,list){
  const chip=(g,val,label)=>`<button class="chip" data-g="${g}" data-v="${esc(val)}" aria-pressed="${F[g]===String(val)}">${esc(label)}</button>`;
- if(k==='games'){return `<div class="gamefilt shelf"><div class="chips"><em>Players</em>${['2','3','4','5','6'].map(n=>chip('pl',n,n==='6'?'6+':n)).join('')}</div><div class="chips"><em>Time</em>${chip('tm','s','Under 30')+chip('tm','m','30–60')+chip('tm','l','60+ min')}</div><div class="chips"><em>Weight</em>${chip('wt','Light','Light')+chip('wt','Medium','Medium')+chip('wt','Heavy','Heavy')}</div><div class="chips"><em>Style</em>${chip('co','yes','Co-op')+chip('co','no','Competitive')}</div></div>`}
+ if(k==='games'){return `<div class="gamefilt shelf"><div class="chips"><em>Players</em>${['2','3','4','5','6'].map(n=>chip('pl',n,n==='6'?'6+':n)).join('')}</div><div class="chips"><em>Time</em>${chip('tm','s','Under 30')+chip('tm','m','30–60')+chip('tm','l','60+ min')}</div></div>`}
  const vals=[...new Set(list.flatMap(i=>tags(k==='video'?i.platform:i.genre)))].sort((a,b)=>a.localeCompare(b));
  return vals.length?`<label class="sl"><select id="fgenre" aria-label="${k==='video'?'Platform':'Genre'}"><option value="">${k==='video'?'All platforms':'All genres'}</option>${vals.map(v=>`<option value="${esc(v)}"${F.g===v?' selected':''}>${esc(v)}</option>`).join('')}</select></label>`:'';
 }
@@ -156,7 +163,7 @@ function render(){
  SORT=sortFor(k);
  const list=D.filter(i=>i.cat===k),shown=sorted(list.filter(pass));
  $('ttl').textContent=cat.n;$('sub').textContent='';
- main.innerHTML=`<div class="vrow"><span>${shown.length} of ${list.length}</span>${vt()}</div>`+(k==='games'?`<div class="bar"><div class="fl">${filters(k,list)}</div></div>`:'')+`<div class="bar ctrls">${k==='games'?gameSelects(list):filters(k,list)}${sortSel(k)}</div>`+(shown.length?grouped(shown):`<p class="empty">${list.length?'Nothing fits those filters.':USER?'Empty shelf. Tap + Add to start it.':'Nothing on this shelf yet.'}</p>`);
+ main.innerHTML=`<div class="vrow"><span>${shown.length} of ${list.length}</span>${vt()}</div>`+(k==='games'?filters(k,list)+`<div class="bar ctrls">${sortSel(k)}</div>`+moreFilters(list):`<div class="bar ctrls">${filters(k,list)}${sortSel(k)}</div>`)+(shown.length?grouped(shown):`<p class="empty">${list.length?'Nothing fits those filters.':USER?'Empty shelf. Tap + Add to start it.':'Nothing on this shelf yet.'}</p>`);
 }
 function sheet(html){$('layer').innerHTML=`<div class="scrim" id="scrim"><div class="sheet" role="dialog" aria-modal="true">${html}</div></div>`}
 function close(){stopScan();$('layer').innerHTML=''}
@@ -759,6 +766,8 @@ document.addEventListener('click',e=>{
  if(t.dataset.pk){const g=t.dataset.pk,v=t.dataset.v;if(g==='cat'){PK.cats=PK.cats.includes(v)?PK.cats.filter(c=>c!==v):PK.cats.concat(v)}else PK[g]=v;PICKED=null;savePK();renderPick();return}
  const a=t.dataset.a;
  if(a==='close'){close();return}
+ if(a==='fopen'){FOPEN=!FOPEN;render();return}
+ if(a==='fclear'){['wt','co','bin','g'].forEach(k=>delete F[k]);render();return}
  if(a==='spin'){spin();return}
  if(a==='pkopen'){PKOPEN=!PKOPEN;renderPick();return}
  if(a==='open'){detail(t.dataset.id);return}
