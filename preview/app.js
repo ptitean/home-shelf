@@ -706,46 +706,6 @@ function pickRelease(rs,it){
  return named.find(r=>it.year&&+r.year===+it.year)||named.find(r=>+r.year)||named[0]||null;
 }
 
-/* ---------- one-time: refresh existing board games from BoardGameGeek ---------- */
-let GR=null;
-function gamesRefreshSheet(){
- const list=D.filter(i=>i.cat==='games');
- sheet(`<div class="hd"><h2 style="flex:1">Refresh games from BGG</h2><button class="x" data-a="close" aria-label="Close">&times;</button></div>
- <p style="margin:0 0 8px">Updates your ${list.length} board games with BoardGameGeek's box art, publisher, players, best player count, play time, complexity, co-op, ages, kind and year. Bin numbers and your own cover photos stay as they are; descriptions and how-to-play are only filled in where empty.</p>
- <p class="meta" style="margin:0 0 12px">About ${Math.max(1,Math.round(list.length*3/60))} minute${list.length*3>90?'s':''}. Keep this screen open. You can undo everything at the end.</p>
- <div class="row"><button class="btn" data-a="exportfirst">Export backup</button><button class="btn pri" data-a="grstart" style="flex:1"${list.length?'':' disabled'}>Start refresh</button></div>
- <div class="status" id="st" aria-live="polite"></div><div class="qlist" id="grlist"></div>`);
-}
-async function refreshGames(){
- if(!USER||!sb){$('st').textContent='Sign in first.';return}
- const list=D.filter(i=>i.cat==='games').sort((a,b)=>a.title.localeCompare(b.title));
- GR={undo:[],n:0,ok:0};const out=$('grlist'),b=document.querySelector('[data-a=grstart]');if(b){b.disabled=true;b.textContent='Refreshing…'}
- for(const it of list){
-  if(!$('grlist'))return;
-  GR.n++;$('st').textContent=`Checking ${GR.n} of ${list.length}…`;
-  const li=document.createElement('div');li.className='qi t';li.textContent=it.title+' …';out.prepend(li);
-  let g=null;try{g=await bggFind(it.title)}catch(e){g=null}
-  await sleep(1000);
-  if(!g){li.textContent='No match on BGG: '+it.title+' (left as is)';continue}
-  const own=/\/storage\/v1\/object\/public\/covers\//.test(it.cover||'');
-  const nu=Object.assign({},it);
-  for(const f of ['title','by','year','players','best','minutes','minmin','weight','coop','age','genre'])if(g[f]!==''&&g[f]!=null)nu[f]=g[f];
-  if(!own&&g.cover)nu.cover=g.cover;
-  if(!nu.desc&&g.desc)nu.desc=g.desc;
-  if(!nu.rules){try{const w=await wiki(nu.title+' board game',nu.title);if(w){const d=await wikiDetails(w.title,'games');if(d.rules)nu.rules=d.rules}}catch(e){}}
-  const {error}=await sb.from('items').update(toRow(nu)).eq('id',it.id);
-  if(error){li.textContent='Could not save '+it.title+': '+error.message;continue}
-  GR.undo.push(Object.assign({},it));GR.ok++;
-  li.className='qi';li.innerHTML=`${cv(nu)}<span><b>${esc(nu.title)}</b><small>${esc([nu.players&&nu.players+' players',nu.best&&'best '+nu.best,nu.minutes&&timeTxt(nu),weightLabel(+nu.weight),nu.coop==='yes'?'Co-op':'',nu.genre].filter(Boolean).join(' · '))}</small></span><span></span>`;
- }
- $('st').innerHTML=`Done. Updated ${GR.ok} of ${list.length}.${GR.ok?' <button class="btn sm" data-a="grundo">Undo all</button>':''}`;if(b)b.textContent='Finished';load();
-}
-async function refreshGamesUndo(){
- if(!GR||!GR.undo.length)return;$('st').textContent='Putting everything back…';
- for(const it of GR.undo)await sb.from('items').update(toRow(it)).eq('id',it.id);
- $('st').textContent='Undone. Everything is back the way it was.';GR.undo=[];load();
-}
-
 /* ---------- export ---------- */
 async function exportCSV(){
  // Headers match the database columns exactly, so this file can be imported straight back into Supabase.
@@ -778,25 +738,21 @@ async function doSignIn(){
  const {error}=await sb.auth.signInWithPassword({email:$('si_e').value.trim(),password:$('si_p').value});
  if(error){$('st').textContent=error.message;return}close();toast('Signed in');
 }
-function ui(){$('fab').hidden=!(USER||DEMO);$('exp').hidden=!(USER||DEMO);if($('exph'))$('exph').hidden=!(USER||DEMO);if($('grtool'))$('grtool').hidden=!USER;$('who').hidden=DEMO;$('who').textContent=USER?'Sign out':'Owner sign in';render()}
+function ui(){$('fab').hidden=!(USER||DEMO);$('exp').hidden=!(USER||DEMO);if($('exph'))$('exph').hidden=!(USER||DEMO);$('who').hidden=DEMO;$('who').textContent=USER?'Sign out':'Owner sign in';render()}
 
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{
- const t=e.target.closest('#grtool,#exph,[data-pk],[data-preset],[data-k],[data-id],[data-g],[data-a],[data-view],#back,#fab,#scrim,#who,#exp');if(!t)return;
+ const t=e.target.closest('#exph,[data-pk],[data-preset],[data-k],[data-id],[data-g],[data-a],[data-view],#back,#fab,#scrim,#who,#exp');if(!t)return;
  if(t.id==='scrim'){if(e.target===t)close();return}
  if(t.id==='back'){$('q').value='';if(location.hash)location.hash='';else render();return}
  if(t.id==='fab'){addForm();return}
  if(t.id==='exp'){exportCSV();return}
  if(t.id==='exph'){exportHistory();return}
- if(t.id==='grtool'){gamesRefreshSheet();return}
  if(t.id==='who'){if(USER)sb.auth.signOut();else signIn();return}
  if(t.dataset.preset){const pr=PRESETS.find(p=>p[0]===t.dataset.preset);PK.cats=pr[2].slice();PICKED=null;savePK();renderPick();return}
  if(t.dataset.pk){const g=t.dataset.pk,v=t.dataset.v;if(g==='cat'){PK.cats=PK.cats.includes(v)?PK.cats.filter(c=>c!==v):PK.cats.concat(v)}else PK[g]=v;PICKED=null;savePK();renderPick();return}
  const a=t.dataset.a;
  if(a==='close'){close();return}
- if(a==='grstart'){refreshGames();return}
- if(a==='grundo'){refreshGamesUndo();return}
- if(a==='exportfirst'){exportCSV();return}
  if(a==='spin'){spin();return}
  if(a==='pkopen'){PKOPEN=!PKOPEN;renderPick();return}
  if(a==='open'){detail(t.dataset.id);return}
