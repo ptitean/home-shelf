@@ -641,7 +641,7 @@ const PICON={
  read:`<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M4 10c6-2 11-1 16 3v20c-5-4-10-5-16-3z" fill="#f6e7c8"/><path d="M36 10c-6-2-11-1-16 3v20c5-4 10-5 16-3z" fill="#e9d3a8"/><path d="M20 13v20" stroke="#24150c" stroke-width="1.5"/></svg>`};
 const PRESETS=[['listen','Something to listen to',['records','cds','tapes']],['play','Something to play',['games','video']],['read','Something to read',['books']]];
 let PK={cats:['records','cds','tapes'],pl:'',tm:'',g:''},SPIN=false,NOPE=new Set(),PICKED=null;
-try{const v=JSON.parse(localStorage.getItem('hs-pick')||'null');if(v&&Array.isArray(v.cats))PK=Object.assign(PK,v)}catch(e){}
+try{const v=JSON.parse(localStorage.getItem('hs-pick')||'null');if(v&&Array.isArray(v.cats))PK=Object.assign(PK,v);if(!['','s','m','l'].includes(PK.tm))PK.tm=''}catch(e){}
 const savePK=()=>{try{localStorage.setItem('hs-pick',JSON.stringify(PK))}catch(e){}};
 function mix(){
  const gamesOn=PK.cats.some(c=>c==='games'||c==='video'),readOn=PK.cats.some(c=>c!=='games'&&c!=='video');
@@ -649,7 +649,9 @@ function mix(){
   if(!PK.cats.includes(i.cat)||NOPE.has(i.id))return false;
   const isGame=i.cat==='games'||i.cat==='video';
   if(isGame&&gamesOn&&PK.pl){const r=range(i.players),n=+PK.pl;if(r&&(n<6?(n<r[0]||n>r[1]):r[1]<6))return false}
-  if(i.cat==='games'&&PK.tm&&+i.minutes&&+i.minutes>+PK.tm)return false;
+  // Same time buckets as the Board games shelf
+  if(i.cat==='games'&&PK.tm){const m=+i.minutes||0,lo=+i.minmin||m;if(!m)return false;
+   if(PK.tm==='s'&&!(lo<30))return false;if(PK.tm==='m'&&!(m>=30&&m<=60))return false;if(PK.tm==='l'&&!(m>60))return false}
   if(!isGame&&readOn&&PK.g&&!tags(i.genre).includes(PK.g))return false;
   return true;
  });
@@ -671,7 +673,7 @@ function renderPick(){
  <h3 class="mood">What are you in the mood for?</h3>
  <div class="presets">${PRESETS.map(([k,l,cs])=>`<button class="preset p-${k}" data-preset="${k}" aria-pressed="${cs.length===PK.cats.length&&cs.every(c=>PK.cats.includes(c))}">${PICON[k]}<span><small>Something to</small>${l.replace('Something to ','')}</span></button>`).join('')}</div>
  ${gamesOn?`<div class="gamefilt"><div class="chips"><em>Players</em>${pc('pl','','Any',!PK.pl)}${['2','3','4','5','6'].map(n=>pc('pl',n,n==='6'?'6+':n,PK.pl===n)).join('')}</div>
- <div class="chips"><em>Time</em>${[['','Any'],['30','30 min'],['60','1 hour'],['90','90 min']].map(([v,l])=>pc('tm',v,l,PK.tm===v)).join('')}</div></div>`:''}
+ <div class="chips"><em>Time</em>${[['','Any'],['s','Under 30'],['m','30–60'],['l','60+ min']].map(([v,l])=>pc('tm',v,l,PK.tm===v)).join('')}</div></div>`:''}
  ${other.length&&genres.length?`<div class="chips genrefilt"><em>Genre</em><label class="sl"><select id="pkg" aria-label="Genre"><option value="">Any genre</option>${genres.map(g=>`<option value="${esc(g)}"${PK.g===g?' selected':''}>${esc(g)}</option>`).join('')}</select></label></div>`:''}
  <button class="custom" data-a="pkopen" aria-expanded="${PKOPEN}"><span>Customize the mix</span><small>${esc(mixSummary())}</small><i aria-hidden="true">${PKOPEN?'▴':'▾'}</i></button>
  ${PKOPEN?`<div class="custbox">
