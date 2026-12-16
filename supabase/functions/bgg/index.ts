@@ -17,7 +17,8 @@ Deno.serve(async (req) => {
     qs.set("query", q);
     qs.set("type", u.searchParams.get("type") === "videogame" ? "videogame" : "boardgame");
   } else if (path === "thing") {
-    const id = (u.searchParams.get("id") || "").replace(/[^0-9]/g, "");
+    // One id, or up to 20 ids separated by commas
+    const id = (u.searchParams.get("id") || "").replace(/[^0-9,]/g, "").split(",").filter(Boolean).slice(0, 20).join(",");
     if (!id) return new Response("missing id", { status: 400, headers: CORS });
     qs.set("id", id);
     qs.set("stats", "1");
