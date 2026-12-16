@@ -310,9 +310,9 @@ async function dgBarcode(code,cat){
 }
 const CATNO=/\b([A-Z]{1,6})[ -]?(\d{2,6}[A-Z]?)\b/;
 const catnoOf=v=>{const m=String(v||'').toUpperCase().match(CATNO);return m&&!/^(VOL|NO|LP|EP|CD|USA|OF)$/.test(m[1])?m[1]+' '+m[2]:''};
-async function dgCatno(c,cat){
+async function dgCatno(c,cat,raw){
  if(!c)return null;
- try{for(const v of [c,c.replace(' ','-'),c.replace(' ','')]){const rs=await dg({catno:v,format:DGFMT[cat]||''});if(rs.length){const o=dgItem(rs[0]);o.cat=isMusic(cat)?cat:(o.cat||'records');o.tracks=await dgTracks(o.dgid);return o}}}catch(e){}
+ try{for(const v of [...new Set([...(raw?cnWhole(raw):[]),c,c.replace(' ','-'),c.replace(' ','')].filter(Boolean))]){const rs=await dg({catno:v,format:DGFMT[cat]||''});if(rs.length){const o=dgItem(rs[0]);o.cat=isMusic(cat)?cat:(o.cat||'records');o.tracks=await dgTracks(o.dgid);return o}}}catch(e){}
  return null;
 }
 // Every different album that uses this catalog number (pressings of the same album count once)
@@ -325,11 +325,11 @@ async function dgCatnoAll(n,cat){
 }
 function dgChoices(list,cat){
  DGCH=list.map(r=>({r,cat}));
- $('st').innerHTML=`<div class="dupbox dgch"><b>${list.length} records use this number</b><span>Tap the one you have.</span>${list.map((r,i)=>{const o=dgItem(r);return `<button class="dgopt" data-a="dgpick" data-i="${i}">${o.cover?`<img src="${esc(r.thumb||o.cover)}" alt="">`:'<span class="dgimg"></span>'}<span><b>${esc(o.title)}</b><br>${esc(o.by)}${o.year?' · '+o.year:''}${r.label&&r.label[0]?' · '+esc(r.label[0]):''}${r.country?' · '+esc(r.country):''}</span></button>`}).join('')}</div>`;
+ $('st').innerHTML=`<div class="dupbox dgch"><b>${list.length} records use this number</b><span>Tap the one you have.</span>${list.map((r,i)=>{const o=dgItem(r);return `<button class="dgopt" data-a="dgpick" data-i="${i}">${o.cover?`<img src="${esc(r.thumb||o.cover)}" alt="">`:'<span class="dgimg"></span>'}<span><b>${esc(o.title)}</b><br>${esc(o.by)}${o.year?' · '+o.year:''}${r.label&&r.label[0]?' · '+esc(r.label[0]):''}${r.country?' · '+esc(r.country):''}</span></button>`}).join('')}<button class="btn" data-a="dgnone">None of these</button></div>`;
 }
 async function dgSearch(q,cat){
  // A catalog number typed on its own (from the spine or label) is the most exact match for older records
- if(/^\s*[A-Z]{1,6}[ -]?\d{2,6}[A-Z]?\s*$/i.test(q)){const o=await dgCatno(catnoOf(q),cat);if(o)return o}
+ if(/^\s*[A-Z]{1,6}[ -]?\d{2,6}[A-Z]?(-\d{1,6})?\s*$/i.test(q)){const o=await dgCatno(catnoOf(q),cat,q.trim().toUpperCase().replace(/\s+/g,' '));if(o)return o}
  try{
   let rs=await dg({q,format:DGFMT[cat]||''});if(!rs.length)rs=await dg({q});
   const sq=fold(q).toLowerCase().replace(/[^a-z0-9]/g,'');
@@ -567,9 +567,14 @@ async function qSaveItem(o,li,force,again){
  li.className='qi';li.innerHTML=`${cv(o)}<span><b>${esc(o.title)}</b><small>${esc(C(o.cat).n)}${o.by?' · '+esc(o.by):''}</small></span><button class="btn sm" data-a="qundo" data-id="${esc(data.id)}">Undo</button>`;
  load();
 }
+// The whole number as typed, plus spacing variants: "Sd33-219" -> SD33-219, SD 33-219, SD-33-219
+function cnWhole(line){
+ const raw=String(line).trim().toUpperCase().replace(/\s+/g,' '),m=raw.match(/^([A-Z]{1,6})[ -]?(\d[\d-]*[A-Z]?)$/);
+ return m?[raw,m[1]+' '+m[2],m[1]+'-'+m[2],m[1]+m[2]]:[raw];
+}
 async function cnFind(line,cat){
  const c=catnoOf(line),d=String(line).replace(/\D/g,'');
- const tries=c?[c,c.replace(' ','-'),c.replace(' ','')]:(/^\s*\d{3,6}\s*$/.test(line)?[d]:[]);
+ const tries=[...new Set([...cnWhole(line),...(c?[c,c.replace(' ','-'),c.replace(' ','')]:[]),...(/^\s*\d{3,6}\s*$/.test(line)?[d]:[])])];
  for(const v of tries){const l=await dgCatnoAll(v,cat);if(l.length)return l}
  return [];
 }
@@ -591,7 +596,7 @@ async function qcn(){
   if(list.length===1){CNQ[n].r=list[0];await cnOne(n);continue}
   CNQ[n].list=list;li.className='qi n';li.innerHTML=`<span><b>${esc(line)}</b><small>${list.length} records use this number</small></span><button class="btn sm" data-a="cnshow" data-i="${n}">Pick one</button>`;
  }
- const waiting=CNQ.filter(q=>q.list&&!q.r).length;
+ const waiting=CNQ.filter(q=>q.list&&!q.r&&!q.skip).length;
  $('st').textContent=waiting?`Done. ${waiting} waiting for you to pick.`:'Done.';
 }
 
@@ -859,10 +864,12 @@ document.addEventListener('click',e=>{
  if(a==='save'){save();return}
  if(a==='saveforce'){save(true);return}
  if(a==='qcn'){qcn();return}
- if(a==='cnshow'){const q=CNQ[+t.dataset.i];if(!q)return;q.li.className='qi pick';q.li.innerHTML=`<span><b>${esc(q.line)}</b><small>Tap the one you have.</small></span>`+q.list.map((r,j)=>{const o=dgItem(r);return `<button class="dgopt" data-a="cnpick" data-i="${t.dataset.i}" data-j="${j}">${o.cover?`<img src="${esc(r.thumb||o.cover)}" alt="">`:'<span class="dgimg"></span>'}<span><b>${esc(o.title)}</b><br>${esc(o.by)}${o.year?' · '+o.year:''}${r.label&&r.label[0]?' · '+esc(r.label[0]):''}${r.country?' · '+esc(r.country):''}</span></button>`}).join('');return}
- if(a==='cnpick'){const n=+t.dataset.i,q=CNQ[n];if(!q)return;q.r=q.list[+t.dataset.j];cnOne(n).then(()=>{const w=CNQ.filter(x=>x.list&&!x.r).length;if($('st'))$('st').textContent=w?w+' still waiting for you to pick.':'All set.'});return}
+ if(a==='dgnone'){const st=$('st');st.textContent='Type the album and artist in the box above and tap Look up, or fill it in below.';$('look').value='';$('look').focus();return}
+ if(a==='cnshow'){const q=CNQ[+t.dataset.i];if(!q)return;q.li.className='qi pick';q.li.innerHTML=`<span><b>${esc(q.line)}</b><small>Tap the one you have.</small></span>`+q.list.map((r,j)=>{const o=dgItem(r);return `<button class="dgopt" data-a="cnpick" data-i="${t.dataset.i}" data-j="${j}">${o.cover?`<img src="${esc(r.thumb||o.cover)}" alt="">`:'<span class="dgimg"></span>'}<span><b>${esc(o.title)}</b><br>${esc(o.by)}${o.year?' · '+o.year:''}${r.label&&r.label[0]?' · '+esc(r.label[0]):''}${r.country?' · '+esc(r.country):''}</span></button>`}).join('')+`<button class="btn" data-a="cnskip" data-i="${t.dataset.i}">None of these</button>`;return}
+ if(a==='cnskip'){const n=+t.dataset.i,q=CNQ[n];if(!q)return;q.skip=1;q.li.className='qi n';q.li.innerHTML=`<span><b>${esc(q.line)}</b><small>None matched. Add it by hand when you're done.</small></span><button class="btn sm" data-a="cnhand" data-i="${n}">Add by hand</button>`;const w=CNQ.filter(x=>x.list&&!x.r&&!x.skip).length;$('st').textContent=w?w+' still waiting for you to pick.':'All set.';return}
+ if(a==='cnpick'){const n=+t.dataset.i,q=CNQ[n];if(!q)return;q.r=q.list[+t.dataset.j];cnOne(n).then(()=>{const w=CNQ.filter(x=>x.list&&!x.r&&!x.skip).length;if($('st'))$('st').textContent=w?w+' still waiting for you to pick.':'All set.'});return}
  if(a==='cnforce'){const n=+t.dataset.i,q=CNQ[n];if(q&&q.o)cnOne(n,q.o,true);return}
- if(a==='cnhand'){const q=CNQ[+t.dataset.i];if(!q)return;close();addForm({cat:q.cat});$('look').value=q.line;$('st').textContent='No match for '+q.line+'. Try the title instead, or fill it in.';return}
+ if(a==='cnhand'){const q=CNQ[+t.dataset.i];if(!q)return;close();addForm({cat:q.cat});$('look').value='';$('look').focus();$('st').textContent=(q.list?'None matched ':'No match for ')+q.line+'. Type the album and artist above and tap Look up, or fill it in.';return}
  if(a==='dgpick'){const c=DGCH[+t.dataset.i];if(!c)return;const st=$('st');st.textContent='Getting the tracklist…';(async()=>{const o=dgItem(c.r);o.cat=c.cat;o.tracks=await dgTracks(o.dgid);fill(o);await addWiki(o,'album');done()})();return}
  if(a==='dosignin'){doSignIn();return}
  if(a==='edit'){const it=D.find(i=>i.id===t.dataset.id);if(it)addForm(Object.assign({},it));return}
