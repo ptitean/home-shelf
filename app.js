@@ -58,7 +58,7 @@ const letterOf=v=>{const c=nameKey(v).charAt(0).toUpperCase();return /[A-Z]/.tes
 function grouped(a){
  if(VIEW!=='list'||(SORT!=='title'&&SORT!=='by'))return items(a);
  const f=SORT==='by'?'by':'title',mk=VIEW==='list'?row:card;let last=null,html='';
- for(const it of a){const L=letterOf(it[f]);if(L!==last){html+=`<div class="ltr" role="heading" aria-level="3"><span>${L}</span></div>`;last=L}html+=mk(it)}
+ for(const it of a){const L=letterOf(it[f]);if(L!==last){html+=`<div class="ltr" id="ltr-${L==='#'?'num':L}" role="heading" aria-level="3"><button class="ltrb" data-a="ltrjump" aria-label="${L}. Jump to another letter">${L}</button></div>`;last=L}html+=mk(it)}
  return VIEW==='list'?`<div class="list">${html}</div>`:`<div class="grid">${html}</div>`;
 }
 let FOPEN=false;
@@ -864,6 +864,9 @@ document.addEventListener('click',e=>{
  if(a==='save'){save();return}
  if(a==='saveforce'){save(true);return}
  if(a==='qcn'){qcn();return}
+ if(a==='ltrjump'){const have=new Set([...document.querySelectorAll('.ltr .ltrb')].map(b=>b.textContent));
+  sheet(`<div class="hd"><h2 style="flex:1">Jump to</h2><button class="x" data-a="close" aria-label="Close">&times;</button></div><div class="ltrgrid">${['#',...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(L=>`<button class="ltrg" data-a="ltrgo" data-l="${L}"${have.has(L)?'':' disabled'}>${L}</button>`).join('')}</div>`);return}
+ if(a==='ltrgo'){const L=t.dataset.l;close();const d=$('ltr-'+(L==='#'?'num':L));if(d)d.scrollIntoView({behavior:'smooth',block:'start'});return}
  if(a==='dgnone'){const st=$('st');st.textContent='Type the album and artist in the box above and tap Look up, or fill it in below.';$('look').value='';$('look').focus();return}
  if(a==='cnshow'){const q=CNQ[+t.dataset.i];if(!q)return;q.li.className='qi pick';q.li.innerHTML=`<span><b>${esc(q.line)}</b><small>Tap the one you have.</small></span>`+q.list.map((r,j)=>{const o=dgItem(r);return `<button class="dgopt" data-a="cnpick" data-i="${t.dataset.i}" data-j="${j}">${o.cover?`<img src="${esc(r.thumb||o.cover)}" alt="">`:'<span class="dgimg"></span>'}<span><b>${esc(o.title)}</b><br>${esc(o.by)}${o.year?' · '+o.year:''}${r.label&&r.label[0]?' · '+esc(r.label[0]):''}${r.country?' · '+esc(r.country):''}</span></button>`}).join('')+`<button class="btn" data-a="cnskip" data-i="${t.dataset.i}">None of these</button>`;return}
  if(a==='cnskip'){const n=+t.dataset.i,q=CNQ[n];if(!q)return;q.skip=1;q.li.className='qi n';q.li.innerHTML=`<span><b>${esc(q.line)}</b><small>None matched. Add it by hand when you're done.</small></span><button class="btn sm" data-a="cnhand" data-i="${n}">Add by hand</button>`;const w=CNQ.filter(x=>x.list&&!x.r&&!x.skip).length;$('st').textContent=w?w+' still waiting for you to pick.':'All set.';return}
