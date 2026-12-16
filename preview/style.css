@@ -173,7 +173,7 @@ body.picking .search,body.picking .fab{display:none!important}
 .ltr{grid-column:1/-1;display:flex;align-items:center;gap:10px;margin:8px 0 2px}
 .list .ltr{margin:14px 0 4px}
 .ltr::after{content:"";flex:1;height:3px;border-radius:2px;background:linear-gradient(90deg,#e8742a,#f2b134 40%,transparent)}
-.ltr span{min-width:34px;height:34px;padding:0 8px;display:inline-flex;align-items:center;justify-content:center;border-radius:10px;background:#e8742a;color:#fff;border:2px solid #3b2314;box-shadow:2px 2px 0 #3b2314;font:900 20px/1 Fraunces,Georgia,serif;font-variation-settings:"SOFT" 100}
+.ltr span,.ltr .ltrb{min-width:34px;height:34px;padding:0 8px;display:inline-flex;align-items:center;justify-content:center;border-radius:10px;background:#e8742a;color:#fff;border:2px solid #3b2314;box-shadow:2px 2px 0 #3b2314;font:900 20px/1 Fraunces,Georgia,serif;font-variation-settings:"SOFT" 100}
 .list .ltr+.li{border-top:0}
 .ver{margin:6px 0 0;font-size:13px;color:var(--mute)}
 .vrow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px}
@@ -310,3 +310,10 @@ body[data-shelf] .top h1{text-shadow:none!important}
 
 /* Save stays in view at the bottom of the add/edit sheet */
 .savebar{position:sticky;bottom:calc(-24px - env(safe-area-inset-bottom,0px));z-index:3;background:var(--bg);margin:14px -18px calc(-24px - env(safe-area-inset-bottom,0px));padding:10px 18px calc(12px + env(safe-area-inset-bottom,0px));border-top:2px solid var(--line);box-shadow:0 -6px 12px rgba(59,35,20,.12)}
+
+/* Letter headings in list view open a jump-to-letter picker */
+.ltr{scroll-margin-top:12px}
+.ltr .ltrb{cursor:pointer;padding:0 8px}
+.ltrgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;padding-bottom:6px}
+.ltrg{aspect-ratio:1;border-radius:12px;background:#e8742a;color:#fff;border:2px solid #3b2314;box-shadow:2px 2px 0 #3b2314;font:900 22px/1 Fraunces,Georgia,serif;font-variation-settings:"SOFT" 100;cursor:pointer}
+.ltrg:disabled{background:transparent;color:var(--mute);border-color:var(--line);box-shadow:none;cursor:default;opacity:.6}

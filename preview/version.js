@@ -1,7 +1,8 @@
 // Home Shelf version history. Newest first. Every "ship it" adds a line here.
 // New feature: middle number goes up (1.10 -> 1.11). Small fix: third number (1.11 -> 1.11.1). Big redesign: 2.0.
-window.HS_VERSION = '1.17.7';
+window.HS_VERSION = '1.17.8';
 window.HS_HISTORY = [
+  ['1.17.8', '2026-12-16', 'List view: tap a letter heading to jump to another letter'],
   ['1.17.7', '2026-12-16', 'Catalog numbers with dashes (SD 33-219) are read whole; pick lists have a None of these option'],
   ['1.17.6', '2026-12-16', 'Save to shelf stays pinned at the bottom of the add and edit form'],
   ['1.17.5', '2026-12-16', 'Quick scan: the camera turns off while typing catalog numbers'],
