@@ -534,6 +534,8 @@ function quick(){
  <div class="qlist" id="qlist"></div>
  <div class="row"><button class="btn pri" data-a="close" style="flex:1">Done</button></div>`);
  if(!USER&&!DEMO){$('st').textContent='Sign in first to save.';return}
+ // Typing catalog numbers turns the camera off; closing that section turns it back on
+ $('qcnrow').addEventListener('toggle',e=>{if(e.target.open){stopScan();$('st').textContent=''}else{$('st').textContent='Point the camera at a barcode.';startScan(onQuick,true)}});
  $('st').textContent='Point the camera at a barcode.';startScan(onQuick,true);
 }
 async function onQuick(raw){
