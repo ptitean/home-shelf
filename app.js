@@ -354,15 +354,25 @@ async function bggXML(params){
 // BGG text arrives with HTML entities still inside (like &#10; for line breaks)
 const decodeEnt=v=>{const t=document.createElement('textarea');t.innerHTML=v;return t.value};
 const xv=(el,sel)=>{const n=el.querySelector(sel);return n?(n.getAttribute('value')||n.textContent||'').trim():''};
-async function bggFind(q){
- if(DEMO||!CFG.url)return null;
+// Several games can share a name (Parks): get each one's details, most-played first
+async function bggThings(ids){
+ // Ask for all at once; if the helper only takes one id, fetch the first few one by one
+ try{const doc=await bggXML({path:'thing',id:ids.join(',')}),its=[...doc.querySelectorAll('item')];
+  if(its.length===ids.length)return its.map(it=>bggParse(it,it.getAttribute('id')))}catch(e){}
+ const out=[];for(const id of ids.slice(0,5)){try{const g=await bggGame(id);if(g)out.push(g)}catch(e){}}
+ return out;
+}
+async function bggCands(q){
+ if(DEMO||!CFG.url)return [];
  const doc=await bggXML({path:'search',query:q});
  const its=[...doc.querySelectorAll('item')].map(i=>({id:i.getAttribute('id'),name:xv(i,'name'),year:+xv(i,'yearpublished')||0}));
  const exact=its.filter(i=>norm(i.name)===norm(q)),good=its.filter(i=>relevant(q,i.name));
- // Prefer the exact name; among several, the original (oldest) edition rather than a later reprint or expansion
- const pick=(exact.length?exact:good).sort((a,b)=>(a.year||9999)-(b.year||9999))[0];
- return pick?bggGame(pick.id):null;
+ const ids=[...new Set((exact.length?exact:good).map(i=>i.id))].slice(0,8);
+ if(!ids.length)return [];
+ if(ids.length===1){const g=await bggGame(ids[0]);return g?[g]:[]}
+ return (await bggThings(ids)).sort((a,b)=>b.fans-a.fans);
 }
+async function bggFind(q){const c=await bggCands(q);return c[0]||null}
 // Short, consistent kinds of game. BGG's own sub-lists (Party, Family…) are the best signal, then its categories.
 const KINDRANK={partygames:'Party',familygames:'Family',strategygames:'Strategy',abstracts:'Abstract',thematic:'Thematic',wargames:'War',childrensgames:'Kids',cgs:'Card'};
 const KINDCAT=[[/party game/i,'Party'],[/abstract strategy/i,'Abstract'],[/children's game/i,'Kids'],[/card game/i,'Card'],[/word game/i,'Word'],[/trivia/i,'Trivia'],[/deduction|bluffing/i,'Deduction'],[/dice/i,'Dice'],[/puzzle/i,'Puzzle'],[/wargame/i,'War']];
@@ -386,15 +396,26 @@ const weightLabel=w=>!w?'':w<2?'Light':w<3?'Medium':'Heavy';
 
 async function bggGame(id){
  const doc=await bggXML({path:'thing',id}),it=doc.querySelector('item');if(!it)return null;
+ return bggParse(it,id);
+}
+function bggParse(it,id){
  const links=t=>[...it.querySelectorAll(`link[type="${t}"]`)].map(l=>l.getAttribute('value'));
  const mn=+xv(it,'minplayers')||0,mx=+xv(it,'maxplayers')||0,cats=links('boardgamecategory'),mech=links('boardgamemechanic'),tmin=+xv(it,'minplaytime')||0,tmax=+xv(it,'maxplaytime')||+xv(it,'playingtime')||0,wt=Math.round((+xv(it,'statistics averageweight')||0)*10)/10,txt=decodeEnt(xv(it,'description')||'').replace(/[ \t]+\n/g,'\n');
  const para=txt.split(/\n{1,}/).map(s=>s.trim()).filter(Boolean);
  return {cat:'games',title:(it.querySelector('name[type="primary"]')||it.querySelector('name'))?.getAttribute('value')||'',by:links('boardgamepublisher')[0]||'',
   year:+xv(it,'yearpublished')||'',players:mn&&mx?(mn===mx?String(mn):mn+'-'+mx):'',minutes:tmax||'',minmin:tmin&&tmin<tmax?tmin:'',best:bestWith(it),weight:wt||'',coop:mech.some(m=>/cooperative/i.test(m))?'yes':'no',age:+xv(it,'minage')||'',
-  genre:gameKind(it,cats),desc:(para[0]||'').slice(0,700),cover:xv(it,'image')||xv(it,'thumbnail'),bggid:id,src:'BoardGameGeek'};
+  genre:gameKind(it,cats),desc:(para[0]||'').slice(0,700),cover:xv(it,'image')||xv(it,'thumbnail'),thumb:xv(it,'thumbnail'),fans:+xv(it,'statistics usersrated')||0,bggid:id,src:'BoardGameGeek'};
 }
-async function gameLookup(q){
- let o=null;try{o=await bggFind(q)}catch(e){o=null}
+async function gameRules(o,q){try{const w=await wiki((q||o.title)+' board game',o.title);if(w){const d=await wikiDetails(w.title,'games');if(d.rules)o.rules=d.rules}}catch(e){}return o}
+let BGCH=[];
+function bggChoices(list,keep){
+ BGCH=list;BGCH.keep=keep;
+ $('st').innerHTML=`<div class="dupbox dgch"><b>${list.length} games go by this name</b><span>Tap the one you have. Most played first.</span>${list.map((g,i)=>`<button class="dgopt" data-a="bgpick" data-i="${i}">${g.thumb||g.cover?`<img src="${esc(g.thumb||g.cover)}" alt="">`:'<span class="dgimg"></span>'}<span><b>${esc(g.title)}</b><br>${g.year?g.year+' · ':''}${esc(g.by||'')}${g.players?' · '+esc(g.players)+' players':''}</span></button>`).join('')}<button class="btn" data-a="dgnone">None of these</button></div>`;
+}
+async function gameLookup(q,choose){
+ let o=null;
+ if(choose){let c=[];try{c=await bggCands(q)}catch(e){}if(c.length>1)return {choices:c};o=c[0]||null}
+ else{try{o=await bggFind(q)}catch(e){o=null}}
  if(!o)return null;
  // BGG has no rules summary: borrow the gameplay section from Wikipedia when it has one
  try{const w=await wiki(q+' board game',o.title);if(w){const d=await wikiDetails(w.title,'games');if(d.rules)o.rules=d.rules}}catch(e){}
@@ -625,7 +646,7 @@ async function textLookup(q,cat,keepTitle){
   }catch(e){o=null}
   if(!live())return;
   if(o){fill(o);await addWiki(o,cat==='books'?'book':'album');if(live())done();return}
-  if(cat==='games'){if(live())$('st').textContent='Checking BoardGameGeek…';const g=await gameLookup(q);if(!live())return;if(g){if(keepTitle||($('f_id')&&$('f_id').value))delete g.title;fill(g);$('st').textContent='Filled in from BoardGameGeek. Check it, then tap Save.';return}}
+  if(cat==='games'){if(live())$('st').textContent='Checking BoardGameGeek…';const editing=keepTitle||($('f_id')&&$('f_id').value),g=await gameLookup(q,!editing);if(!live())return;if(g&&g.choices){bggChoices(g.choices);return}if(g){if(keepTitle||($('f_id')&&$('f_id').value))delete g.title;fill(g);$('st').textContent='Filled in from BoardGameGeek. Check it, then tap Save.';return}}
   const pf=cat==='video'&&$('f_platform')?$('f_platform').value.trim():'';
   let w=null;try{w=await wiki(q+(cat==='games'?' board game':cat==='video'?' '+(pf?pf+' ':'')+'video game':isMusic(cat)?' album':cat==='books'?' book':''))}catch(e){}
   if(!live())return;
@@ -864,6 +885,7 @@ document.addEventListener('click',e=>{
  if(a==='save'){save();return}
  if(a==='saveforce'){save(true);return}
  if(a==='qcn'){qcn();return}
+ if(a==='bgpick'){const g=Object.assign({},BGCH[+t.dataset.i]);if(!g.title)return;delete g.thumb;delete g.fans;fill(g);$('st').textContent='Filled in from BoardGameGeek. Check it, then tap Save.';gameRules(g).then(o=>{if(o.rules&&$('f_title')&&$('f_title').value===g.title)fill({rules:o.rules})});return}
  if(a==='ltrjump'){const have=new Set([...document.querySelectorAll('.ltr .ltrb')].map(b=>b.textContent));
   sheet(`<div class="hd"><h2 style="flex:1">Jump to</h2><button class="x" data-a="close" aria-label="Close">&times;</button></div><div class="ltrgrid">${['#',...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(L=>`<button class="ltrg" data-a="ltrgo" data-l="${L}"${have.has(L)?'':' disabled'}>${L}</button>`).join('')}</div>`);return}
  if(a==='ltrgo'){const L=t.dataset.l;close();const d=$('ltr-'+(L==='#'?'num':L));if(d)d.scrollIntoView({behavior:'smooth',block:'start'});return}
