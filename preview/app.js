@@ -315,11 +315,21 @@ async function dgCatno(c,cat){
  try{for(const v of [c,c.replace(' ','-'),c.replace(' ','')]){const rs=await dg({catno:v,format:DGFMT[cat]||''});if(rs.length){const o=dgItem(rs[0]);o.cat=isMusic(cat)?cat:(o.cat||'records');o.tracks=await dgTracks(o.dgid);return o}}}catch(e){}
  return null;
 }
+// Every different album that uses this catalog number (pressings of the same album count once)
+let DGCH=[];
+async function dgCatnoAll(n,cat){
+ let rs=[];try{rs=await dg({catno:n,format:DGFMT[cat]||'',per_page:'50'})}catch(e){}
+ const seen=new Set(),out=[];
+ for(const r of rs){const k=r.master_id||String(r.title||'').toLowerCase();if(seen.has(k))continue;seen.add(k);out.push(r)}
+ return out.slice(0,8);
+}
+function dgChoices(list,cat){
+ DGCH=list.map(r=>({r,cat}));
+ $('st').innerHTML=`<div class="dupbox dgch"><b>${list.length} records use this number</b><span>Tap the one you have.</span>${list.map((r,i)=>{const o=dgItem(r);return `<button class="dgopt" data-a="dgpick" data-i="${i}">${o.cover?`<img src="${esc(r.thumb||o.cover)}" alt="">`:'<span class="dgimg"></span>'}<span><b>${esc(o.title)}</b><br>${esc(o.by)}${o.year?' · '+o.year:''}${r.label&&r.label[0]?' · '+esc(r.label[0]):''}${r.country?' · '+esc(r.country):''}</span></button>`}).join('')}</div>`;
+}
 async function dgSearch(q,cat){
  // A catalog number typed on its own (from the spine or label) is the most exact match for older records
  if(/^\s*[A-Z]{1,6}[ -]?\d{2,6}[A-Z]?\s*$/i.test(q)){const o=await dgCatno(catnoOf(q),cat);if(o)return o}
- // Just the number part (e.g. 35730 for FC 35730)
- if(/^\s*\d{3,6}\s*$/.test(q)){const o=await dgCatno(q.trim(),cat);if(o)return o}
  try{
   let rs=await dg({q,format:DGFMT[cat]||''});if(!rs.length)rs=await dg({q});
   const sq=fold(q).toLowerCase().replace(/[^a-z0-9]/g,'');
@@ -549,7 +559,14 @@ async function textLookup(q,cat,keepTitle){
  try{
   let o=null;
   try{
-   if(cat==='books')o=await findBook(q);
+   if(isMusic(cat)&&/^\s*\d{3,6}\s*$/.test(q)){
+    // Just the number part (e.g. 35730 for FC 35730): show choices when several records share it
+    const list=await dgCatnoAll(q.trim(),cat);if(!live())return;
+    if(list.length>1){clearTimeout(slow);if(btn){btn.disabled=false;btn.textContent='Look up'}dgChoices(list,cat);return}
+    if(list.length===1){o=dgItem(list[0]);o.cat=cat;o.tracks=await dgTracks(o.dgid)}
+   }
+   if(o){}
+   else if(cat==='books')o=await findBook(q);
    else if(isMusic(cat)&&(o=await dgSearch(q,cat))){}
    else if(isMusic(cat)){
     const clean=q.replace(/"/g,'');let rs=await music('release:"'+clean+'"');if(!rs.length)rs=await music(clean);
@@ -797,6 +814,7 @@ document.addEventListener('click',e=>{
  if(a==='look'){const v=$('look').value.trim();if(v)textLookup(v,$('f_cat').value);return}
  if(a==='save'){save();return}
  if(a==='saveforce'){save(true);return}
+ if(a==='dgpick'){const c=DGCH[+t.dataset.i];if(!c)return;const st=$('st');st.textContent='Getting the tracklist…';(async()=>{const o=dgItem(c.r);o.cat=c.cat;o.tracks=await dgTracks(o.dgid);fill(o);await addWiki(o,'album');done()})();return}
  if(a==='dosignin'){doSignIn();return}
  if(a==='edit'){const it=D.find(i=>i.id===t.dataset.id);if(it)addForm(Object.assign({},it));return}
  if(a==='del'){if(t.dataset.sure)del(t.dataset.id);else{t.dataset.sure=1;t.textContent='Tap again to remove'}return}
