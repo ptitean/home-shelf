@@ -307,3 +307,6 @@ body[data-shelf] .top h1{text-shadow:none!important}
 .qi.pick{display:flex;flex-direction:column;align-items:stretch;gap:6px}
 .qi.pick .dgopt{width:100%}
 .qi .dgopt b{display:inline}
+
+/* Save stays in view at the bottom of the add/edit sheet */
+.savebar{position:sticky;bottom:calc(-24px - env(safe-area-inset-bottom,0px));z-index:3;background:var(--bg);margin:14px -18px calc(-24px - env(safe-area-inset-bottom,0px));padding:10px 18px calc(12px + env(safe-area-inset-bottom,0px));border-top:2px solid var(--line);box-shadow:0 -6px 12px rgba(59,35,20,.12)}

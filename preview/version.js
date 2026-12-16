@@ -1,7 +1,8 @@
 // Home Shelf version history. Newest first. Every "ship it" adds a line here.
 // New feature: middle number goes up (1.10 -> 1.11). Small fix: third number (1.11 -> 1.11.1). Big redesign: 2.0.
-window.HS_VERSION = '1.17.5';
+window.HS_VERSION = '1.17.6';
 window.HS_HISTORY = [
+  ['1.17.6', '2026-12-16', 'Save to shelf stays pinned at the bottom of the add and edit form'],
   ['1.17.5', '2026-12-16', 'Quick scan: the camera turns off while typing catalog numbers'],
   ['1.17.4', '2026-12-16', 'Quick scan: type a stack of catalog numbers for music; matches save, shared numbers wait for a pick'],
   ['1.17.3', '2026-12-16', 'Music lookup: when several records share a catalog number, pick yours from a short list'],
