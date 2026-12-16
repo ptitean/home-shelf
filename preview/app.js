@@ -318,9 +318,14 @@ async function dgCatno(c,cat){
 async function dgSearch(q,cat){
  // A catalog number typed on its own (from the spine or label) is the most exact match for older records
  if(/^\s*[A-Z]{1,6}[ -]?\d{2,6}[A-Z]?\s*$/i.test(q)){const o=await dgCatno(catnoOf(q),cat);if(o)return o}
+ // Just the number part (e.g. 35730 for FC 35730)
+ if(/^\s*\d{3,6}\s*$/.test(q)){const o=await dgCatno(q.trim(),cat);if(o)return o}
  try{
   let rs=await dg({q,format:DGFMT[cat]||''});if(!rs.length)rs=await dg({q});
-  const hit=rs.find(r=>relevant(q,String(r.title||'').split(' - ').slice(1).join(' - ')||r.title));
+  const sq=fold(q).toLowerCase().replace(/[^a-z0-9]/g,'');
+  // Short album names ("I Am") are checked together with the artist, and the album name must also be in what was typed
+  const hit=rs.find(r=>{const full=String(r.title||''),alb=full.split(' - ').slice(1).join(' - ')||full;if(relevant(q,alb))return true;
+   const a=fold(alb).toLowerCase().replace(/[^a-z0-9]/g,'');return a.length>0&&sq.includes(a)&&relevant(q,full)});
   if(hit){const o=dgItem(hit);o.cat=cat;o.tracks=await dgTracks(o.dgid);return o}
  }catch(e){}
  return null;
