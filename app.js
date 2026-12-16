@@ -210,7 +210,7 @@ function addForm(pre){
  <input id="f_cover" type="hidden" value="${esc(p.cover||'')}"><div class="cvbtns"><span class="cvl">Cover</span><button class="btn sm" data-a="cvweb">Online</button><label class="btn sm" for="cvfile">Photo</label><input id="cvfile" type="file" accept="image/*" hidden><button class="btn sm" data-a="cvclear">Retro art</button></div></div></div>
  <input id="f_id" type="hidden" value="${esc(p.id||'')}"><input id="f_tracks" type="hidden" value="${esc(Array.isArray(p.tracks)&&p.tracks.length?JSON.stringify(p.tracks):'')}"><input id="f_dgid" type="hidden" value="${esc(p.dgid||'')}"><input id="f_barcode" type="hidden" value="${esc(p.barcode||'')}">
  <div id="flds">${fieldsHTML(p.cat,p)}</div>
- <div class="row"><button class="btn pri" data-a="save" style="flex:1">Save to shelf</button></div>`);
+ <div class="row savebar"><button class="btn pri" data-a="save" style="flex:1">Save to shelf</button></div>`);
  preview();
 }
 function curVals(){const o={};for(const f of FIELDS){const el=$('f_'+f);if(el&&el.value.trim())o[f]=el.value.trim()}return o}
@@ -315,12 +315,27 @@ async function dgCatno(c,cat){
  try{for(const v of [c,c.replace(' ','-'),c.replace(' ','')]){const rs=await dg({catno:v,format:DGFMT[cat]||''});if(rs.length){const o=dgItem(rs[0]);o.cat=isMusic(cat)?cat:(o.cat||'records');o.tracks=await dgTracks(o.dgid);return o}}}catch(e){}
  return null;
 }
+// Every different album that uses this catalog number (pressings of the same album count once)
+let DGCH=[];
+async function dgCatnoAll(n,cat){
+ let rs=[];try{rs=await dg({catno:n,format:DGFMT[cat]||'',per_page:'50'})}catch(e){}
+ const seen=new Set(),out=[];
+ for(const r of rs){const k=r.master_id||String(r.title||'').toLowerCase();if(seen.has(k))continue;seen.add(k);out.push(r)}
+ return out.slice(0,8);
+}
+function dgChoices(list,cat){
+ DGCH=list.map(r=>({r,cat}));
+ $('st').innerHTML=`<div class="dupbox dgch"><b>${list.length} records use this number</b><span>Tap the one you have.</span>${list.map((r,i)=>{const o=dgItem(r);return `<button class="dgopt" data-a="dgpick" data-i="${i}">${o.cover?`<img src="${esc(r.thumb||o.cover)}" alt="">`:'<span class="dgimg"></span>'}<span><b>${esc(o.title)}</b><br>${esc(o.by)}${o.year?' · '+o.year:''}${r.label&&r.label[0]?' · '+esc(r.label[0]):''}${r.country?' · '+esc(r.country):''}</span></button>`}).join('')}</div>`;
+}
 async function dgSearch(q,cat){
  // A catalog number typed on its own (from the spine or label) is the most exact match for older records
  if(/^\s*[A-Z]{1,6}[ -]?\d{2,6}[A-Z]?\s*$/i.test(q)){const o=await dgCatno(catnoOf(q),cat);if(o)return o}
  try{
   let rs=await dg({q,format:DGFMT[cat]||''});if(!rs.length)rs=await dg({q});
-  const hit=rs.find(r=>relevant(q,String(r.title||'').split(' - ').slice(1).join(' - ')||r.title));
+  const sq=fold(q).toLowerCase().replace(/[^a-z0-9]/g,'');
+  // Short album names ("I Am") are checked together with the artist, and the album name must also be in what was typed
+  const hit=rs.find(r=>{const full=String(r.title||''),alb=full.split(' - ').slice(1).join(' - ')||full;if(relevant(q,alb))return true;
+   const a=fold(alb).toLowerCase().replace(/[^a-z0-9]/g,'');return a.length>0&&sq.includes(a)&&relevant(q,full)});
   if(hit){const o=dgItem(hit);o.cat=cat;o.tracks=await dgTracks(o.dgid);return o}
  }catch(e){}
  return null;
@@ -505,16 +520,22 @@ async function lookupCode(raw){
 /* ---------- quick scan ---------- */
 let QSEEN=new Set();
 function quick(){
- stopScan();QSEEN=new Set();
+ stopScan();QSEEN=new Set();CNQ=[];
  const k=(location.hash||'').slice(1),cat=CATS.some(c=>c.k===k)?k:'games';
  sheet(`<div class="hd"><h2 style="flex:1">Quick scan</h2><button class="x" data-a="close" aria-label="Close">&times;</button></div>
  <p class="meta" style="margin:0">Scan one barcode after another. Each is saved as soon as it's found. Books and music sort themselves; everything else goes on this shelf:</p>
  <select id="q_cat" aria-label="Shelf for games and other items" style="margin-top:8px">${CATS.map(c=>`<option value="${c.k}"${c.k===cat?' selected':''}>${c.n}</option>`).join('')}</select>
  <div id="qbinrow"${cat==='games'?'':' hidden'}><label class="f" for="q_bin">Clear bin # for these games (optional)</label><input id="q_bin" inputmode="numeric" placeholder="Blank if in their own boxes"></div>
+ <details class="more" id="qcnrow"${isMusic(cat)?'':' hidden'}><summary>No barcodes? Type catalog numbers</summary>
+ <textarea id="q_cn" rows="4" placeholder="One per line, like FC 35730 or 35730" aria-label="Catalog numbers, one per line"></textarea>
+ <p class="meta" style="margin:4px 0 0">Include the letters when you can. Numbers that match more than one record wait for you to pick.</p>
+ <div class="row"><button class="btn" data-a="qcn" style="flex:1">Add these</button></div></details>
  <div id="reader" hidden></div><div class="status" id="st" aria-live="polite"></div>
  <div class="qlist" id="qlist"></div>
  <div class="row"><button class="btn pri" data-a="close" style="flex:1">Done</button></div>`);
  if(!USER&&!DEMO){$('st').textContent='Sign in first to save.';return}
+ // Typing catalog numbers turns the camera off; closing that section turns it back on
+ $('qcnrow').addEventListener('toggle',e=>{if(e.target.open){stopScan();$('st').textContent=''}else{$('st').textContent='Point the camera at a barcode.';startScan(onQuick,true)}});
  $('st').textContent='Point the camera at a barcode.';startScan(onQuick,true);
 }
 async function onQuick(raw){
@@ -536,6 +557,44 @@ async function qAdd(code,li,force){
  li.className='qi';li.innerHTML=`${cv(o)}<span><b>${esc(o.title)}</b><small>${esc(C(o.cat).n)}${o.location?' · '+esc(bin(o.location)):''}${o.by?' · '+esc(o.by):''}</small></span><button class="btn sm" data-a="qundo" data-id="${esc(data.id)}">Undo</button>`;
  load();
 }
+// Typed catalog numbers in Quick scan: one match is saved, several wait for a pick
+let CNQ=[];
+async function qSaveItem(o,li,force,again){
+ if(!force){const d=findDup(o);if(d){li.className='qi n';li.innerHTML=`<span><b>Already on the shelf</b><small>${esc(d.title)}</small></span><button class="btn sm" data-a="${again.a}" data-i="${again.i}">Add another</button>`;return}}
+ if(DEMO){li.className='qi';li.innerHTML=`${cv(o)}<span><b>${esc(o.title)}</b><small>Preview only, not saved</small></span><span></span>`;return}
+ const {data,error}=await sb.from('items').insert(toRow(o)).select().single();
+ if(error){li.className='qi t';li.textContent='Could not save '+o.title+': '+error.message;return}
+ li.className='qi';li.innerHTML=`${cv(o)}<span><b>${esc(o.title)}</b><small>${esc(C(o.cat).n)}${o.by?' · '+esc(o.by):''}</small></span><button class="btn sm" data-a="qundo" data-id="${esc(data.id)}">Undo</button>`;
+ load();
+}
+async function cnFind(line,cat){
+ const c=catnoOf(line),d=String(line).replace(/\D/g,'');
+ const tries=c?[c,c.replace(' ','-'),c.replace(' ','')]:(/^\s*\d{3,6}\s*$/.test(line)?[d]:[]);
+ for(const v of tries){const l=await dgCatnoAll(v,cat);if(l.length)return l}
+ return [];
+}
+async function cnOne(n,o,force){
+ const q=CNQ[n];if(!q)return;const li=q.li;
+ if(!o){li.className='qi t';li.textContent='Adding '+q.line+'…';o=dgItem(q.r);o.cat=q.cat;o.tracks=await dgTracks(o.dgid)}
+ q.o=o;await qSaveItem(o,li,force,{a:'cnforce',i:n});
+}
+async function qcn(){
+ const box=$('q_cn'),cat=$('q_cat').value,lines=box.value.split(/[\n,;]+/).map(l=>l.trim()).filter(Boolean);
+ if(!lines.length){box.focus();return}
+ if(!USER&&!DEMO){$('st').textContent='Sign in first to save.';return}
+ box.value='';$('st').textContent='Looking up '+lines.length+(lines.length>1?' numbers…':' number…');
+ for(const line of lines){
+  const n=CNQ.length,li=document.createElement('div');li.className='qi t';li.textContent='Looking up '+line+'…';$('qlist').prepend(li);
+  CNQ.push({line,cat,li});
+  let list=[];try{list=await cnFind(line,cat)}catch(e){}
+  if(!list.length){li.className='qi n';li.innerHTML=`<span>No match for ${esc(line)}</span><button class="btn sm" data-a="cnhand" data-i="${n}">Add by hand</button>`;continue}
+  if(list.length===1){CNQ[n].r=list[0];await cnOne(n);continue}
+  CNQ[n].list=list;li.className='qi n';li.innerHTML=`<span><b>${esc(line)}</b><small>${list.length} records use this number</small></span><button class="btn sm" data-a="cnshow" data-i="${n}">Pick one</button>`;
+ }
+ const waiting=CNQ.filter(q=>q.list&&!q.r).length;
+ $('st').textContent=waiting?`Done. ${waiting} waiting for you to pick.`:'Done.';
+}
+
 let LK=0;
 async function textLookup(q,cat,keepTitle){
  q=cleanQ(q);const my=++LK,st=$('st'),btn=document.querySelector('[data-a=look]'),live=()=>my===LK&&$('st');
@@ -544,7 +603,14 @@ async function textLookup(q,cat,keepTitle){
  try{
   let o=null;
   try{
-   if(cat==='books')o=await findBook(q);
+   if(isMusic(cat)&&/^\s*\d{3,6}\s*$/.test(q)){
+    // Just the number part (e.g. 35730 for FC 35730): show choices when several records share it
+    const list=await dgCatnoAll(q.trim(),cat);if(!live())return;
+    if(list.length>1){clearTimeout(slow);if(btn){btn.disabled=false;btn.textContent='Look up'}dgChoices(list,cat);return}
+    if(list.length===1){o=dgItem(list[0]);o.cat=cat;o.tracks=await dgTracks(o.dgid)}
+   }
+   if(o){}
+   else if(cat==='books')o=await findBook(q);
    else if(isMusic(cat)&&(o=await dgSearch(q,cat))){}
    else if(isMusic(cat)){
     const clean=q.replace(/"/g,'');let rs=await music('release:"'+clean+'"');if(!rs.length)rs=await music(clean);
@@ -792,6 +858,12 @@ document.addEventListener('click',e=>{
  if(a==='look'){const v=$('look').value.trim();if(v)textLookup(v,$('f_cat').value);return}
  if(a==='save'){save();return}
  if(a==='saveforce'){save(true);return}
+ if(a==='qcn'){qcn();return}
+ if(a==='cnshow'){const q=CNQ[+t.dataset.i];if(!q)return;q.li.className='qi pick';q.li.innerHTML=`<span><b>${esc(q.line)}</b><small>Tap the one you have.</small></span>`+q.list.map((r,j)=>{const o=dgItem(r);return `<button class="dgopt" data-a="cnpick" data-i="${t.dataset.i}" data-j="${j}">${o.cover?`<img src="${esc(r.thumb||o.cover)}" alt="">`:'<span class="dgimg"></span>'}<span><b>${esc(o.title)}</b><br>${esc(o.by)}${o.year?' · '+o.year:''}${r.label&&r.label[0]?' · '+esc(r.label[0]):''}${r.country?' · '+esc(r.country):''}</span></button>`}).join('');return}
+ if(a==='cnpick'){const n=+t.dataset.i,q=CNQ[n];if(!q)return;q.r=q.list[+t.dataset.j];cnOne(n).then(()=>{const w=CNQ.filter(x=>x.list&&!x.r).length;if($('st'))$('st').textContent=w?w+' still waiting for you to pick.':'All set.'});return}
+ if(a==='cnforce'){const n=+t.dataset.i,q=CNQ[n];if(q&&q.o)cnOne(n,q.o,true);return}
+ if(a==='cnhand'){const q=CNQ[+t.dataset.i];if(!q)return;close();addForm({cat:q.cat});$('look').value=q.line;$('st').textContent='No match for '+q.line+'. Try the title instead, or fill it in.';return}
+ if(a==='dgpick'){const c=DGCH[+t.dataset.i];if(!c)return;const st=$('st');st.textContent='Getting the tracklist…';(async()=>{const o=dgItem(c.r);o.cat=c.cat;o.tracks=await dgTracks(o.dgid);fill(o);await addWiki(o,'album');done()})();return}
  if(a==='dosignin'){doSignIn();return}
  if(a==='edit'){const it=D.find(i=>i.id===t.dataset.id);if(it)addForm(Object.assign({},it));return}
  if(a==='del'){if(t.dataset.sure)del(t.dataset.id);else{t.dataset.sure=1;t.textContent='Tap again to remove'}return}
@@ -800,7 +872,7 @@ document.addEventListener('click',e=>{
  if(t.dataset.g){F[t.dataset.g]=F[t.dataset.g]===t.dataset.v?undefined:t.dataset.v;render();return}
  if(t.classList.contains('it')||t.classList.contains('li'))detail(t.dataset.id);
 });
-document.addEventListener('change',e=>{if(e.target.id==='pkg'){PK.g=e.target.value;PICKED=null;savePK();renderPick();return}if(e.target.id==='cvfile'&&e.target.files[0]){coverPhoto(e.target.files[0]);e.target.value='';return}if(e.target.id==='fgenre'){F.g=e.target.value||undefined;render();return}if(e.target.id==='fbin'){F.bin=e.target.value||undefined;render();return}if(e.target.id==='fsort'){SORT=e.target.value;try{localStorage.setItem('hs-sort-'+(location.hash||'').slice(1),SORT)}catch(x){}render();return}if(e.target.id==='ocr'&&e.target.files[0]){readBox(e.target.files[0]);e.target.value=''}if(e.target.id==='f_cat')swapCat(e.target.value);if(e.target.id==='q_cat'&&$('qbinrow'))$('qbinrow').hidden=e.target.value!=='games'});
+document.addEventListener('change',e=>{if(e.target.id==='pkg'){PK.g=e.target.value;PICKED=null;savePK();renderPick();return}if(e.target.id==='cvfile'&&e.target.files[0]){coverPhoto(e.target.files[0]);e.target.value='';return}if(e.target.id==='fgenre'){F.g=e.target.value||undefined;render();return}if(e.target.id==='fbin'){F.bin=e.target.value||undefined;render();return}if(e.target.id==='fsort'){SORT=e.target.value;try{localStorage.setItem('hs-sort-'+(location.hash||'').slice(1),SORT)}catch(x){}render();return}if(e.target.id==='ocr'&&e.target.files[0]){readBox(e.target.files[0]);e.target.value=''}if(e.target.id==='f_cat')swapCat(e.target.value);if(e.target.id==='q_cat'&&$('qbinrow')){$('qbinrow').hidden=e.target.value!=='games';if($('qcnrow'))$('qcnrow').hidden=!isMusic(e.target.value)}});
 document.addEventListener('input',e=>{if(e.target.id==='f_cover'||e.target.id==='f_title')preview()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close();if(e.key==='Enter'&&e.target.id==='look'){const v=e.target.value.trim();if(v)textLookup(v,$('f_cat').value)}if(e.key==='Enter'&&e.target.id==='si_p')doSignIn()});
 $('q').addEventListener('input',render);

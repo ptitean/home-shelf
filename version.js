@@ -1,7 +1,12 @@
 // Home Shelf version history. Newest first. Every "ship it" adds a line here.
 // New feature: middle number goes up (1.10 -> 1.11). Small fix: third number (1.11 -> 1.11.1). Big redesign: 2.0.
-window.HS_VERSION = '1.17.1';
+window.HS_VERSION = '1.17.6';
 window.HS_HISTORY = [
+  ['1.17.6', '2026-12-16', 'Save to shelf stays pinned at the bottom of the add and edit form'],
+  ['1.17.5', '2026-12-16', 'Quick scan: the camera turns off while typing catalog numbers'],
+  ['1.17.4', '2026-12-16', 'Quick scan: type a stack of catalog numbers for music; matches save, shared numbers wait for a pick'],
+  ['1.17.3', '2026-12-16', 'Music lookup: when several records share a catalog number, pick yours from a short list'],
+  ['1.17.2', '2026-12-16', 'Music lookup: catalog number digits alone (35730) work, and short album names like I Am are found with the artist'],
   ['1.17.1', '2026-12-14', 'Can\'t decide?: game time buttons match the Board games shelf (Under 30, 30-60, 60+)'],
   ['1.17',   '2026-12-14', 'Board games: complexity (Light/Medium/Heavy), best player count, co-op or competitive, ages and play-time ranges, with Weight and Style filters; short kinds of game; the add form shows only name, players and bin, with the rest under More details; How to play opens on tap; weight, style, bin and kind filters tucked under More filters; item count shows in the search box; inside a shelf the heading is a compact band in the shelf colour and icon and the Tiles/List switch at the end of the sort row'],
   ['1.16',   '2026-12-14', 'Board games: BoardGameGeek lookups first (box art, publisher, players, play time, category, year, description), with how-to-play from Wikipedia'],
