@@ -1024,7 +1024,7 @@ document.addEventListener('click',e=>{
  if(a==='dgpick'){const c=DGCH[+t.dataset.i];if(!c)return;const st=$('st');st.textContent='Getting the tracklist…';(async()=>{const o=dgItem(c.r);o.cat=c.cat;o.tracks=await dgTracks(o.dgid);fill(o);await addWiki(o,'album');done()})();return}
  if(a==='dosignin'){doSignIn();return}
  if(a==='edit'){const it=D.find(i=>i.id===t.dataset.id);if(it)addForm(Object.assign({},it));return}
- if(a==='del'){if(t.dataset.sure)del(t.dataset.id);else{t.dataset.sure=1;t.textContent='Tap again to remove'}return}
+ if(a==='del'){if(t.dataset.sure)del(t.dataset.id);else{t.dataset.sure=1;t.classList.add('sure');t.textContent='Tap again to remove'}return}
  if(t.dataset.view){VIEW=t.dataset.view;try{localStorage.setItem('hs-view',VIEW)}catch(e){}render();return}
  if(t.dataset.k){location.hash=t.dataset.k;return}
  if(t.dataset.g){F[t.dataset.g]=F[t.dataset.g]===t.dataset.v?undefined:t.dataset.v;render();return}

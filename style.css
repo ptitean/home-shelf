@@ -320,3 +320,4 @@ body[data-shelf] .top h1{text-shadow:none!important}
 .scanrow[hidden]{display:none}
 
 [hidden]{display:none!important}
+.btn.sure,.btn.sure:hover{background:#b8261b;color:#fff;border-color:#b8261b}
