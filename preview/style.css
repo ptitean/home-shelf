@@ -321,3 +321,5 @@ body[data-shelf] .top h1{text-shadow:none!important}
 
 [hidden]{display:none!important}
 .btn.sure,.btn.sure:hover{background:#b8261b;color:#fff;border-color:#b8261b}
+
+.aitip{margin:6px 0 4px;padding:8px 10px;border-radius:10px;background:var(--card);border:2px dashed var(--line);font-size:13px;line-height:1.35}

@@ -217,7 +217,7 @@ function detail(id){
 function addForm(pre){
  const k=(location.hash||'').slice(1),p=pre||{cat:CATS.some(c=>c.k===k)?k:'records'};
  sheet(`<div class="hd"><h2 style="flex:1">${p.id?'Edit item':'Add to the shelf'}</h2><button class="x" data-a="close" aria-label="Close">&times;</button></div>
- ${p.id?`<div class="or"><input id="look" type="text" value="${esc(p.title||'')}" aria-label="Title to look up"><button class="btn" data-a="look">Fill blanks</button></div><p class="meta" style="margin:4px 0 0">Looks the title up again and fills only the empty fields.</p>`:`<button class="btn big alt" id="gquickrow" data-a="gquick" style="width:100%;margin-bottom:10px"${(p.cat||'')==='games'?'':' hidden'}>Add a list of games</button><div class="scanrow" id="scanrow"${(p.cat||'')==='games'?' hidden':''}><button class="btn pri big" data-a="scan">Scan a barcode</button><button class="btn big alt" data-a="quick">Quick scan<small>many in a row</small></button></div><div id="reader" hidden></div>
+ ${p.id?`<div class="or"><input id="look" type="text" value="${esc(p.title||'')}" aria-label="Title to look up"><button class="btn" data-a="look">Fill blanks</button></div><p class="meta" style="margin:4px 0 0">Looks the title up again and fills only the empty fields.</p>`:`<button class="btn big alt" id="gquickrow" data-a="gquick" style="width:100%;margin-bottom:10px"${(p.cat||'')==='games'?'':' hidden'}>Add a list of games</button><div class="scanrow" id="scanrow"${(p.cat||'')==='games'?' hidden':''}><button class="btn pri big" data-a="scan">Scan a barcode</button><button class="btn big alt" data-a="quick">Quick add<small>many in a row</small></button></div><div id="reader" hidden></div>
  <div class="or"><input id="look" type="text" placeholder="${isMusic(p.cat)?'No barcode? Title or catalog no.':p.cat==='games'?'Type the game name':'No barcode? Type the title'}" aria-label="Title to look up"><button class="btn" data-a="look">Look up</button></div>
  <label class="btn photo" id="ocrlbl" for="ocr">${snapLabel(p.cat)}</label><input id="ocr" type="file" accept="image/*" capture="environment" hidden>`}
  <div class="status" id="st" aria-live="polite"></div>
@@ -611,14 +611,15 @@ async function lookupCode(raw){
 let QSEEN=new Set();
 function quick(){
  stopScan();QSEEN=new Set();CNQ=[];
- // Board game barcodes are rarely in the free databases, so Quick scan skips them
+ // Board game barcodes are rarely in the free databases, so Quick add skips them
  const k=(location.hash||'').slice(1),cat=CATS.some(c=>c.k===k)&&k!=='games'?k:'records';
- sheet(`<div class="hd"><h2 style="flex:1">Quick scan</h2><button class="x" data-a="close" aria-label="Close">&times;</button></div>
- <p class="meta" style="margin:0">Scan one barcode after another. Each is saved as soon as it's found. Books and music sort themselves; everything else goes on this shelf:</p>
+ sheet(`<div class="hd"><h2 style="flex:1">Quick add</h2><button class="x" data-a="close" aria-label="Close">&times;</button></div>
+ <p class="meta" style="margin:0">Scan barcodes one after another, or type a list. Each is saved as soon as it's found. Books and music sort themselves; everything else goes on this shelf:</p>
  <select id="q_cat" aria-label="Shelf for games and other items" style="margin-top:8px">${CATS.filter(c=>c.k!=='games').map(c=>`<option value="${c.k}"${c.k===cat?' selected':''}>${c.n}</option>`).join('')}</select>
  <div id="qbinrow"${cat==='games'?'':' hidden'}><label class="f" for="q_bin">Clear bin # for these games (optional)</label><input id="q_bin" inputmode="numeric" placeholder="Blank if in their own boxes"></div>
  <div id="qbkrow"${cat==='books'?'':' hidden'}><p class="meta" style="margin:0 0 4px">Where these books go (optional). Every book you scan gets this spot.</p><div class="two"><div><label class="f" for="q_bkc">Bookcase</label><input id="q_bkc" list="qbkcl" placeholder="Left, Right…"><datalist id="qbkcl">${bookcases().map(c=>`<option value="${esc(c)}">`).join('')}</datalist></div><div><label class="f" for="q_bks">Shelf (1 = top)</label><select id="q_bks">${['',1,2,3,4,5,6,7,8].map(n=>`<option value="${n}">${n||'—'}</option>`).join('')}</select></div></div>
  <details class="more" id="qbtrow"><summary>No barcodes? Type titles</summary>
+ <p class="aitip">Tip: snap a photo of a shelf and ask Claude or another AI app to list each title and author, one per line. Paste that list here.</p>
  <textarea id="q_bt" rows="5" placeholder="One per line. Add the author if you know it, like Beloved Toni Morrison" aria-label="Book titles, one per line"></textarea>
  <p class="meta" style="margin:4px 0 0">Each book is looked up and saved to the bookcase and shelf above.</p>
  <div class="row"><button class="btn" data-a="qbt" style="flex:1">Add these</button></div></details></div>
@@ -654,7 +655,7 @@ async function qAdd(code,li,force){
  li.className='qi';li.innerHTML=`${cv(o)}<span><b>${esc(o.title)}</b><small>${esc(C(o.cat).n)}${o.location?' · '+esc(bin(o.location)):''}${o.by?' · '+esc(o.by):''}</small></span><button class="btn sm" data-a="qundo" data-id="${esc(data.id)}">Undo</button>`;
  load();
 }
-// Typed book titles in Quick scan: each is looked up and saved to the chosen bookcase and shelf
+// Typed book titles in Quick add: each is looked up and saved to the chosen bookcase and shelf
 let BTQ=[];
 async function qbt(){
  const box=$('q_bt'),lines=box.value.split(/\n+/).map(l=>l.trim()).filter(Boolean),where=spotTxt($('q_bkc').value,+$('q_bks').value);
@@ -671,7 +672,7 @@ async function qbt(){
  }
  $('st').textContent='Done.';
 }
-// Typed catalog numbers in Quick scan: one match is saved, several wait for a pick
+// Typed catalog numbers in Quick add: one match is saved, several wait for a pick
 let CNQ=[];
 async function qSaveItem(o,li,force,again){
  if(!force){const d=findDup(o);if(d){li.className='qi n';li.innerHTML=`<span><b>Already on the shelf</b><small>${esc(d.title)}</small></span><button class="btn sm" data-a="${again.a}" data-i="${again.i}">Add another</button>`;return}}
@@ -691,6 +692,7 @@ function gquick(){
  stopScan();CNQ=[];
  sheet(`<div class="hd"><h2 style="flex:1">Add a list of games</h2><button class="x" data-a="close" aria-label="Close">&times;</button></div>
  <p class="meta" style="margin:0 0 8px">One game per line. Each is looked up on BoardGameGeek. Games that share a name wait for you to pick.</p>
+ <p class="aitip">Tip: snap a photo of a shelf and ask Claude or another AI app to list each game name, one per line. Paste that list here.</p>
  <textarea id="q_cn" rows="5" placeholder="Parks&#10;Codenames&#10;Ticket to Ride" aria-label="Game names, one per line"></textarea>
  <label class="f" for="q_bin">Clear bin # for these games (optional)</label><input id="q_bin" inputmode="numeric" placeholder="Blank if in their own boxes">
  <div class="row"><button class="btn pri" data-a="gqgo" style="flex:1">Add these</button></div>
