@@ -202,8 +202,8 @@ function detail(id){
 function addForm(pre){
  const k=(location.hash||'').slice(1),p=pre||{cat:CATS.some(c=>c.k===k)?k:'records'};
  sheet(`<div class="hd"><h2 style="flex:1">${p.id?'Edit item':'Add to the shelf'}</h2><button class="x" data-a="close" aria-label="Close">&times;</button></div>
- ${p.id?`<div class="or"><input id="look" type="text" value="${esc(p.title||'')}" aria-label="Title to look up"><button class="btn" data-a="look">Fill blanks</button></div><p class="meta" style="margin:4px 0 0">Looks the title up again and fills only the empty fields.</p>`:`<div class="scanrow"><button class="btn pri big" data-a="scan">Scan a barcode</button><button class="btn big alt" data-a="quick">Quick scan<small>many in a row</small></button></div><div id="reader" hidden></div>
- <div class="or"><input id="look" type="text" placeholder="${isMusic(p.cat)?'No barcode? Title or catalog no.':'No barcode? Type the title'}" aria-label="Title to look up"><button class="btn" data-a="look">Look up</button></div>
+ ${p.id?`<div class="or"><input id="look" type="text" value="${esc(p.title||'')}" aria-label="Title to look up"><button class="btn" data-a="look">Fill blanks</button></div><p class="meta" style="margin:4px 0 0">Looks the title up again and fills only the empty fields.</p>`:`<button class="btn big alt" id="gquickrow" data-a="gquick" style="width:100%;margin-bottom:10px"${(p.cat||'')==='games'?'':' hidden'}>Add a list of games</button><div class="scanrow" id="scanrow"${(p.cat||'')==='games'?' hidden':''}><button class="btn pri big" data-a="scan">Scan a barcode</button><button class="btn big alt" data-a="quick">Quick scan<small>many in a row</small></button></div><div id="reader" hidden></div>
+ <div class="or"><input id="look" type="text" placeholder="${isMusic(p.cat)?'No barcode? Title or catalog no.':p.cat==='games'?'Type the game name':'No barcode? Type the title'}" aria-label="Title to look up"><button class="btn" data-a="look">Look up</button></div>
  <label class="btn photo" for="ocr">Or snap the box title</label><input id="ocr" type="file" accept="image/*" capture="environment" hidden>`}
  <div class="status" id="st" aria-live="polite"></div>
  <div class="pv"><div id="cvp"></div><div style="flex:1"><label class="f" for="f_cat">Shelf</label><select id="f_cat">${CATS.map(c=>`<option value="${c.k}"${c.k===p.cat?' selected':''}>${c.n}</option>`).join('')}</select>
@@ -214,7 +214,7 @@ function addForm(pre){
  preview();
 }
 function curVals(){const o={};for(const f of FIELDS){const el=$('f_'+f);if(el&&el.value.trim())o[f]=el.value.trim()}return o}
-function swapCat(c){const o=curVals();o.cat=c;$('f_cat').value=c;$('flds').innerHTML=fieldsHTML(c,o);preview()}
+function swapCat(c){const o=curVals();o.cat=c;if($('gquickrow'))$('gquickrow').hidden=c!=='games';if($('scanrow')){$('scanrow').hidden=c==='games';if(c==='games')stopScan()}$('f_cat').value=c;$('flds').innerHTML=fieldsHTML(c,o);preview()}
 function fill(o){const editing=$('f_id')&&$('f_id').value;if(!editing&&o.cat&&o.cat!==$('f_cat').value)swapCat(o.cat);for(const f of FIELDS){const el=$('f_'+f);if(el&&f!=='cat'&&o[f]!=null&&o[f]!==''&&o[f]!==0&&!(editing&&el.value.trim())&&!(Array.isArray(o[f])&&!o[f].length))el.value=Array.isArray(o[f])?JSON.stringify(o[f]):String(o[f])}preview()}
 function preview(){const o=curVals();o.title=o.title||'New';o.by=o.by||'';$('cvp').innerHTML=cv(o)}
 
@@ -244,8 +244,8 @@ async function startScan(onCode,keepOpen){
  if(!window.Html5Qrcode){st.textContent='The scanner did not load. Type the title instead.';return false}
  r.hidden=false;
  const FM=window.Html5QrcodeSupportedFormats;
- QR=new Html5Qrcode('reader',{verbose:false,formatsToSupport:[FM.EAN_13,FM.EAN_8,FM.UPC_A,FM.UPC_E]});
- try{await QR.start({facingMode:'environment'},{fps:10,qrbox:{width:260,height:130}},code=>{if(!keepOpen)stopScan();onCode(code)},()=>{});return true}
+ QR=new Html5Qrcode('reader',{verbose:false,formatsToSupport:[FM.EAN_13,FM.EAN_8,FM.UPC_A,FM.UPC_E],experimentalFeatures:{useBarCodeDetectorIfSupported:true}});
+ try{await QR.start({facingMode:'environment'},{fps:15,qrbox:(w,h)=>({width:Math.max(200,Math.floor(w*.85)),height:Math.max(100,Math.floor(Math.min(h*.5,w*.45)))})},code=>{if(!keepOpen)stopScan();onCode(code)},()=>{});return true}
  catch(e){QR=null;r.hidden=true;st.textContent='Camera is blocked. Allow camera access in your browser, or type the title.';return false}
 }
 async function scan(){if(QR){await stopScan();return}$('st').textContent='Point the camera at the barcode.';startScan(lookupCode,false)}
@@ -521,20 +521,36 @@ async function addWiki(o,kind){
 const done=()=>{$('st').textContent='Filled in. Check it, then tap Save.'};
 
 async function wdesc(o,kind){try{const w=await wiki(`${o.title} ${o.by||''} ${kind}`,o.title);return (w&&w.desc)||''}catch(e){return ''}}
-async function resolveCode(code,cat){
+// Store listings pad game names with the maker and extras: "Spin Master Games We're Still Good Party Game for Adults"
+function upcName(t,brand){
+ let n=String(t||'');if(brand){const b=n.replace(new RegExp('^'+brand.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\s*','i'),'');if(b.replace(/^\s*[(,:].*$/,'').trim())n=b}
+ n=n.replace(/\s+[-–|]\s+.*$|\s*[(,:].*$/,'').replace(/\b(spin master|hasbro gaming|hasbro|mattel|asmodee|ravensburger|board game|card game|party game|family game|strategy game|games?|gaming|for (adults|kids|families|teens)|ages? \d+.*|\d+\s*(-|to)\s*\d+ players?|\d+ players?)\b/gi,' ').replace(/\d+\+/g,' ').replace(/\s+/g,' ').trim();
+ return n||String(t||'').trim();
+}
+async function upcGame(code,cat,choose){
+ const u=await J(`https://api.upcitemdb.com/prod/trial/lookup?upc=${code}`),it=(u.items||[])[0];if(!it)return null;
+ const name=upcName(it.title,it.brand);
+ if(cat==='games'){const g=await gameLookup(name,choose)||(name!==it.title?await gameLookup(it.title.replace(/\s*[-–(].*$/,''),choose):null);if(g){if(!g.choices)g.barcode=code;return g}}
+ const o={cat,title:cat==='games'?name:it.title,barcode:code};
+ try{const w=await wiki(o.title+(cat==='games'?' board game':cat==='video'?' video game':''));if(w){o.desc=w.desc;o.cover=w.cover;if(cat==='games'||cat==='video'){try{Object.assign(o,await wikiDetails(w.title,cat))}catch(e){}}}}catch(e){}
+ return o;
+}
+async function resolveCode(code,cat,choose){
  if(/^97[89]\d{10}$/.test(code)){const b=await bookByIsbn(code);if(b)return b}
+ // Games and video games: try the product database first, then music in case a record was scanned on this shelf
+ if(cat==='games'||cat==='video'){try{const g=await upcGame(code,cat,choose);if(g)return g}catch(e){}}
  {const d=await dgBarcode(code,cat);if(d){d.desc=await wdesc(d,'album');return d}}
  const rs=await music('barcode:'+code);
  if(rs.length){const m=mbRel(rs[0]);if(!m.cat)m.cat=isMusic(cat)?cat:'records';m.desc=await wdesc(m,'album');m.barcode=code;return m}
- try{const u=await J(`https://api.upcitemdb.com/prod/trial/lookup?upc=${code}`),it=(u.items||[])[0];
-  if(it&&cat==='games'){const g=await gameLookup(it.title.replace(/\s*[-–(].*$/,''));if(g){g.barcode=code;return g}}
-  if(it){const o={cat,title:it.title,barcode:code};try{const w=await wiki(it.title+(cat==='games'?' board game':cat==='video'?' video game':''));if(w){o.desc=w.desc;o.cover=w.cover;if(cat==='games'||cat==='video'){try{Object.assign(o,await wikiDetails(w.title,cat))}catch(e){}}}}catch(e){}return o}}catch(e){}
+ if(cat!=='games'&&cat!=='video'){try{const g=await upcGame(code,cat,choose);if(g)return g}catch(e){}}
  return null;
 }
 async function lookupCode(raw){
  const code=String(raw).replace(/[^\dX]/gi,''),st=$('st');if(!st)return;
  st.textContent='Looking up '+code+'…';$('f_barcode').value=code;
- try{const o=await resolveCode(code,$('f_cat').value);if(o){fill(o);done()}else st.textContent='No match for that barcode. Type the title above instead.'}
+ const cat=$('f_cat').value;
+ try{const o=await resolveCode(code,cat,!($('f_id')&&$('f_id').value));if(o&&o.choices){bggChoices(o.choices);return}if(o){fill(o);done()}
+  else{st.textContent=cat==='games'||cat==='video'?'This barcode isn\'t in the free databases. Type the name above and tap Look up, or snap the box title. The barcode is still saved with it.':'No match for that barcode. Type the title above instead.';if($('look'))$('look').focus()}}
  catch(e){st.textContent='Lookup failed. Check your connection, or type the title.'}
 }
 
@@ -542,10 +558,11 @@ async function lookupCode(raw){
 let QSEEN=new Set();
 function quick(){
  stopScan();QSEEN=new Set();CNQ=[];
- const k=(location.hash||'').slice(1),cat=CATS.some(c=>c.k===k)?k:'games';
+ // Board game barcodes are rarely in the free databases, so Quick scan skips them
+ const k=(location.hash||'').slice(1),cat=CATS.some(c=>c.k===k)&&k!=='games'?k:'records';
  sheet(`<div class="hd"><h2 style="flex:1">Quick scan</h2><button class="x" data-a="close" aria-label="Close">&times;</button></div>
  <p class="meta" style="margin:0">Scan one barcode after another. Each is saved as soon as it's found. Books and music sort themselves; everything else goes on this shelf:</p>
- <select id="q_cat" aria-label="Shelf for games and other items" style="margin-top:8px">${CATS.map(c=>`<option value="${c.k}"${c.k===cat?' selected':''}>${c.n}</option>`).join('')}</select>
+ <select id="q_cat" aria-label="Shelf for games and other items" style="margin-top:8px">${CATS.filter(c=>c.k!=='games').map(c=>`<option value="${c.k}"${c.k===cat?' selected':''}>${c.n}</option>`).join('')}</select>
  <div id="qbinrow"${cat==='games'?'':' hidden'}><label class="f" for="q_bin">Clear bin # for these games (optional)</label><input id="q_bin" inputmode="numeric" placeholder="Blank if in their own boxes"></div>
  <details class="more" id="qcnrow"${isMusic(cat)?'':' hidden'}><summary>No barcodes? Type catalog numbers</summary>
  <textarea id="q_cn" rows="4" placeholder="One per line, like FC 35730 or 35730" aria-label="Catalog numbers, one per line"></textarea>
@@ -592,6 +609,38 @@ async function qSaveItem(o,li,force,again){
 function cnWhole(line){
  const raw=String(line).trim().toUpperCase().replace(/\s+/g,' '),m=raw.match(/^([A-Z]{1,6})[ -]?(\d[\d-]*[A-Z]?)$/);
  return m?[raw,m[1]+' '+m[2],m[1]+'-'+m[2],m[1]+m[2]]:[raw];
+}
+// Quick add for board games: type names, one per line
+function gquick(){
+ stopScan();CNQ=[];
+ sheet(`<div class="hd"><h2 style="flex:1">Add a list of games</h2><button class="x" data-a="close" aria-label="Close">&times;</button></div>
+ <p class="meta" style="margin:0 0 8px">One game per line. Each is looked up on BoardGameGeek. Games that share a name wait for you to pick.</p>
+ <textarea id="q_cn" rows="5" placeholder="Parks&#10;Codenames&#10;Ticket to Ride" aria-label="Game names, one per line"></textarea>
+ <label class="f" for="q_bin">Clear bin # for these games (optional)</label><input id="q_bin" inputmode="numeric" placeholder="Blank if in their own boxes">
+ <div class="row"><button class="btn pri" data-a="gqgo" style="flex:1">Add these</button></div>
+ <div class="status" id="st" aria-live="polite"></div><div class="qlist" id="qlist"></div>
+ <div class="row"><button class="btn" data-a="close" style="flex:1">Done</button></div>`);
+}
+async function gqOne(n,g,force){
+ const q=CNQ[n];if(!q)return;const li=q.li;
+ if(!g){li.className='qi t';li.textContent='Adding '+q.line+'…';g=Object.assign({},q.r);delete g.thumb;delete g.fans;try{await gameRules(g)}catch(e){}if(q.bin)g.location=q.bin}
+ q.o=g;await qSaveItem(g,li,force,{a:'gqforce',i:n});
+}
+async function gqgo(){
+ const box=$('q_cn'),lines=box.value.split(/\n+/).map(l=>l.trim()).filter(Boolean),bin=$('q_bin').value.trim();
+ if(!lines.length){box.focus();return}
+ if(!USER&&!DEMO){$('st').textContent='Sign in first to save.';return}
+ box.value='';$('st').textContent='Looking up '+lines.length+(lines.length>1?' games…':' game…');
+ for(const line of lines){
+  const n=CNQ.length,li=document.createElement('div');li.className='qi t';li.textContent='Looking up '+line+'…';$('qlist').prepend(li);
+  CNQ.push({line,cat:'games',li,bin,game:1});
+  let list=[];try{list=await bggCands(line)}catch(e){}
+  if(!list.length){li.className='qi n';li.innerHTML=`<span>No match for ${esc(line)}</span><button class="btn sm" data-a="cnhand" data-i="${n}">Add by hand</button>`;continue}
+  if(list.length===1){CNQ[n].r=list[0];await gqOne(n);continue}
+  CNQ[n].list=list;li.className='qi n';li.innerHTML=`<span><b>${esc(line)}</b><small>${list.length} games go by this name</small></span><button class="btn sm" data-a="cnshow" data-i="${n}">Pick one</button>`;
+ }
+ const waiting=CNQ.filter(q=>q.list&&!q.r&&!q.skip).length;
+ $('st').textContent=waiting?`Done. ${waiting} waiting for you to pick.`:'Done.';
 }
 async function cnFind(line,cat){
  const c=catnoOf(line),d=String(line).replace(/\D/g,'');
@@ -885,14 +934,17 @@ document.addEventListener('click',e=>{
  if(a==='save'){save();return}
  if(a==='saveforce'){save(true);return}
  if(a==='qcn'){qcn();return}
+ if(a==='gquick'){gquick();return}
+ if(a==='gqgo'){gqgo();return}
+ if(a==='gqforce'){const n=+t.dataset.i,q=CNQ[n];if(q&&q.o)gqOne(n,q.o,true);return}
  if(a==='bgpick'){const g=Object.assign({},BGCH[+t.dataset.i]);if(!g.title)return;delete g.thumb;delete g.fans;fill(g);$('st').textContent='Filled in from BoardGameGeek. Check it, then tap Save.';gameRules(g).then(o=>{if(o.rules&&$('f_title')&&$('f_title').value===g.title)fill({rules:o.rules})});return}
  if(a==='ltrjump'){const have=new Set([...document.querySelectorAll('.ltr .ltrb')].map(b=>b.textContent));
   sheet(`<div class="hd"><h2 style="flex:1">Jump to</h2><button class="x" data-a="close" aria-label="Close">&times;</button></div><div class="ltrgrid">${['#',...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(L=>`<button class="ltrg" data-a="ltrgo" data-l="${L}"${have.has(L)?'':' disabled'}>${L}</button>`).join('')}</div>`);return}
  if(a==='ltrgo'){const L=t.dataset.l;close();const d=$('ltr-'+(L==='#'?'num':L));if(d)d.scrollIntoView({behavior:'smooth',block:'start'});return}
  if(a==='dgnone'){const st=$('st');st.textContent='Type the album and artist in the box above and tap Look up, or fill it in below.';$('look').value='';$('look').focus();return}
- if(a==='cnshow'){const q=CNQ[+t.dataset.i];if(!q)return;q.li.className='qi pick';q.li.innerHTML=`<span><b>${esc(q.line)}</b><small>Tap the one you have.</small></span>`+q.list.map((r,j)=>{const o=dgItem(r);return `<button class="dgopt" data-a="cnpick" data-i="${t.dataset.i}" data-j="${j}">${o.cover?`<img src="${esc(r.thumb||o.cover)}" alt="">`:'<span class="dgimg"></span>'}<span><b>${esc(o.title)}</b><br>${esc(o.by)}${o.year?' · '+o.year:''}${r.label&&r.label[0]?' · '+esc(r.label[0]):''}${r.country?' · '+esc(r.country):''}</span></button>`}).join('')+`<button class="btn" data-a="cnskip" data-i="${t.dataset.i}">None of these</button>`;return}
+ if(a==='cnshow'){const q=CNQ[+t.dataset.i];if(!q)return;q.li.className='qi pick';q.li.innerHTML=`<span><b>${esc(q.line)}</b><small>Tap the one you have.</small></span>`+q.list.map((r,j)=>{const o=q.game?{title:r.title,by:r.by,year:r.year,cover:r.thumb||r.cover}:dgItem(r);if(q.game)r={thumb:o.cover,label:r.players?[r.players+' players']:null};return `<button class="dgopt" data-a="cnpick" data-i="${t.dataset.i}" data-j="${j}">${o.cover?`<img src="${esc(r.thumb||o.cover)}" alt="">`:'<span class="dgimg"></span>'}<span><b>${esc(o.title)}</b><br>${esc(o.by)}${o.year?' · '+o.year:''}${r.label&&r.label[0]?' · '+esc(r.label[0]):''}${r.country?' · '+esc(r.country):''}</span></button>`}).join('')+`<button class="btn" data-a="cnskip" data-i="${t.dataset.i}">None of these</button>`;return}
  if(a==='cnskip'){const n=+t.dataset.i,q=CNQ[n];if(!q)return;q.skip=1;q.li.className='qi n';q.li.innerHTML=`<span><b>${esc(q.line)}</b><small>None matched. Add it by hand when you're done.</small></span><button class="btn sm" data-a="cnhand" data-i="${n}">Add by hand</button>`;const w=CNQ.filter(x=>x.list&&!x.r&&!x.skip).length;$('st').textContent=w?w+' still waiting for you to pick.':'All set.';return}
- if(a==='cnpick'){const n=+t.dataset.i,q=CNQ[n];if(!q)return;q.r=q.list[+t.dataset.j];cnOne(n).then(()=>{const w=CNQ.filter(x=>x.list&&!x.r&&!x.skip).length;if($('st'))$('st').textContent=w?w+' still waiting for you to pick.':'All set.'});return}
+ if(a==='cnpick'){const n=+t.dataset.i,q=CNQ[n];if(!q)return;q.r=q.list[+t.dataset.j];(q.game?gqOne(n):cnOne(n)).then(()=>{const w=CNQ.filter(x=>x.list&&!x.r&&!x.skip).length;if($('st'))$('st').textContent=w?w+' still waiting for you to pick.':'All set.'});return}
  if(a==='cnforce'){const n=+t.dataset.i,q=CNQ[n];if(q&&q.o)cnOne(n,q.o,true);return}
  if(a==='cnhand'){const q=CNQ[+t.dataset.i];if(!q)return;close();addForm({cat:q.cat});$('look').value='';$('look').focus();$('st').textContent=(q.list?'None matched ':'No match for ')+q.line+'. Type the album and artist above and tap Look up, or fill it in.';return}
  if(a==='dgpick'){const c=DGCH[+t.dataset.i];if(!c)return;const st=$('st');st.textContent='Getting the tracklist…';(async()=>{const o=dgItem(c.r);o.cat=c.cat;o.tracks=await dgTracks(o.dgid);fill(o);await addWiki(o,'album');done()})();return}
