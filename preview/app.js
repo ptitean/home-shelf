@@ -594,7 +594,11 @@ function quick(){
  <p class="meta" style="margin:0">Scan one barcode after another. Each is saved as soon as it's found. Books and music sort themselves; everything else goes on this shelf:</p>
  <select id="q_cat" aria-label="Shelf for games and other items" style="margin-top:8px">${CATS.filter(c=>c.k!=='games').map(c=>`<option value="${c.k}"${c.k===cat?' selected':''}>${c.n}</option>`).join('')}</select>
  <div id="qbinrow"${cat==='games'?'':' hidden'}><label class="f" for="q_bin">Clear bin # for these games (optional)</label><input id="q_bin" inputmode="numeric" placeholder="Blank if in their own boxes"></div>
- <div id="qbkrow"${cat==='books'?'':' hidden'}><p class="meta" style="margin:0 0 4px">Where these books go (optional). Every book you scan gets this spot.</p><div class="two"><div><label class="f" for="q_bkc">Bookcase</label><input id="q_bkc" list="qbkcl" placeholder="Left, Right…"><datalist id="qbkcl">${bookcases().map(c=>`<option value="${esc(c)}">`).join('')}</datalist></div><div><label class="f" for="q_bks">Shelf (1 = top)</label><select id="q_bks">${['',1,2,3,4,5,6,7,8].map(n=>`<option value="${n}">${n||'—'}</option>`).join('')}</select></div></div></div>
+ <div id="qbkrow"${cat==='books'?'':' hidden'}><p class="meta" style="margin:0 0 4px">Where these books go (optional). Every book you scan gets this spot.</p><div class="two"><div><label class="f" for="q_bkc">Bookcase</label><input id="q_bkc" list="qbkcl" placeholder="Left, Right…"><datalist id="qbkcl">${bookcases().map(c=>`<option value="${esc(c)}">`).join('')}</datalist></div><div><label class="f" for="q_bks">Shelf (1 = top)</label><select id="q_bks">${['',1,2,3,4,5,6,7,8].map(n=>`<option value="${n}">${n||'—'}</option>`).join('')}</select></div></div>
+ <details class="more" id="qbtrow"><summary>No barcodes? Type titles</summary>
+ <textarea id="q_bt" rows="5" placeholder="One per line. Add the author if you know it, like Beloved Toni Morrison" aria-label="Book titles, one per line"></textarea>
+ <p class="meta" style="margin:4px 0 0">Each book is looked up and saved to the bookcase and shelf above.</p>
+ <div class="row"><button class="btn" data-a="qbt" style="flex:1">Add these</button></div></details></div>
  <details class="more" id="qcnrow"${isMusic(cat)?'':' hidden'}><summary>No barcodes? Type catalog numbers</summary>
  <textarea id="q_cn" rows="4" placeholder="One per line, like FC 35730 or 35730" aria-label="Catalog numbers, one per line"></textarea>
  <p class="meta" style="margin:4px 0 0">Include the letters when you can. Numbers that match more than one record wait for you to pick.</p>
@@ -604,7 +608,7 @@ function quick(){
  <div class="row"><button class="btn pri" data-a="close" style="flex:1">Done</button></div>`);
  if(!USER&&!DEMO){$('st').textContent='Sign in first to save.';return}
  // Typing catalog numbers turns the camera off; closing that section turns it back on
- $('qcnrow').addEventListener('toggle',e=>{if(e.target.open){stopScan();$('st').textContent=''}else{$('st').textContent='Point the camera at a barcode.';startScan(onQuick,true)}});
+['qcnrow','qbtrow'].forEach(id=>$(id).addEventListener('toggle',e=>{if(e.target.open){stopScan();$('st').textContent=''}else{$('st').textContent='Point the camera at a barcode.';startScan(onQuick,true)}}));
  $('st').textContent='Point the camera at a barcode.';startScan(onQuick,true);
 }
 async function onQuick(raw){
@@ -626,6 +630,23 @@ async function qAdd(code,li,force){
  if(error){li.textContent='Could not save '+o.title+': '+error.message;return}
  li.className='qi';li.innerHTML=`${cv(o)}<span><b>${esc(o.title)}</b><small>${esc(C(o.cat).n)}${o.location?' · '+esc(bin(o.location)):''}${o.by?' · '+esc(o.by):''}</small></span><button class="btn sm" data-a="qundo" data-id="${esc(data.id)}">Undo</button>`;
  load();
+}
+// Typed book titles in Quick scan: each is looked up and saved to the chosen bookcase and shelf
+let BTQ=[];
+async function qbt(){
+ const box=$('q_bt'),lines=box.value.split(/\n+/).map(l=>l.trim()).filter(Boolean),where=spotTxt($('q_bkc').value,+$('q_bks').value);
+ if(!lines.length){box.focus();return}
+ if(!USER&&!DEMO){$('st').textContent='Sign in first to save.';return}
+ box.value='';$('st').textContent='Looking up '+lines.length+(lines.length>1?' books…':' book…');
+ for(const line of lines){
+  const n=BTQ.length,li=document.createElement('div');li.className='qi t';li.textContent='Looking up '+line+'…';$('qlist').prepend(li);
+  BTQ.push({line,where,li});
+  let o=null;try{o=await findBook(line)}catch(e){}
+  if(!o||!o.title){li.className='qi n';li.innerHTML=`<span>No match for ${esc(line)}</span><button class="btn sm" data-a="bthand" data-i="${n}">Add by hand</button>`;continue}
+  o.cat='books';if(where)o.location=where;if(!o.desc){try{o.desc=await wdesc(o,'book')}catch(e){}}
+  BTQ[n].o=o;await qSaveItem(o,li,false,{a:'btforce',i:n});
+ }
+ $('st').textContent='Done.';
 }
 // Typed catalog numbers in Quick scan: one match is saved, several wait for a pick
 let CNQ=[];
@@ -966,6 +987,9 @@ document.addEventListener('click',e=>{
  if(a==='save'){save();return}
  if(a==='saveforce'){save(true);return}
  if(a==='qcn'){qcn();return}
+ if(a==='qbt'){qbt();return}
+ if(a==='btforce'){const q=BTQ[+t.dataset.i];if(q&&q.o)qSaveItem(q.o,q.li,true,{a:'btforce',i:+t.dataset.i});return}
+ if(a==='bthand'){const q=BTQ[+t.dataset.i];close();addForm({cat:'books',title:q.line,location:q.where});$('look').value=q.line;$('st').textContent='No match for '+q.line+'. Fix the title and tap Look up, or fill it in.';return}
  if(a==='gquick'){gquick();return}
  if(a==='gqgo'){gqgo();return}
  if(a==='gqforce'){const n=+t.dataset.i,q=CNQ[n];if(q&&q.o)gqOne(n,q.o,true);return}
