@@ -318,3 +318,5 @@ body[data-shelf] .top h1{text-shadow:none!important}
 .ltrg{aspect-ratio:1;border-radius:12px;background:#e8742a;color:#fff;border:2px solid #3b2314;box-shadow:2px 2px 0 #3b2314;font:900 22px/1 Fraunces,Georgia,serif;font-variation-settings:"SOFT" 100;cursor:pointer}
 .ltrg:disabled{background:transparent;color:var(--mute);border-color:var(--line);box-shadow:none;cursor:default;opacity:.6}
 .scanrow[hidden]{display:none}
+
+[hidden]{display:none!important}
