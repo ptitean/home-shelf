@@ -612,17 +612,25 @@ let QSEEN=new Set();
 // Words for the Type a list box on each shelf
 function qlText(cat){
  const ai=w=>`Tip: snap a photo of a shelf and ask Claude or another AI app to list ${w}, one per line. Paste that list here.`;
- if(cat==='books')return {sum:'No barcodes? Type a list',tip:ai('each title and author'),ph:'One per line. Add the author if you know it, like Beloved Toni Morrison',help:'Each book is saved to the bookcase and shelf above. Books that share a title wait for you to pick.'};
- if(isMusic(cat))return {sum:'No barcodes? Type a list',tip:ai('each album and artist'),ph:'One per line: an album and artist (ABBA Gold) or a catalog number (FC 35730)',help:'Catalog numbers work best with their letters. Ones that match more than one record wait for you to pick.'};
- if(cat==='games')return {sum:'Type a list',tip:ai('each game name'),ph:'Parks\nCodenames\nTicket to Ride',help:'Each game is looked up on BoardGameGeek. Games that share a name wait for you to pick.'};
- return {sum:'No barcodes? Type a list',tip:ai('each game name and system'),ph:'One per line, like Mario Kart 8 Switch',help:'Each game is looked up on Wikipedia.'};
+ if(cat==='books')return {tip:ai('each title and author'),ph:'One per line. Add the author if you know it, like Beloved Toni Morrison',help:'Each book is saved to the bookcase and shelf above. Books that share a title wait for you to pick.'};
+ if(isMusic(cat))return {tip:ai('each album and artist'),ph:'One per line: an album and artist (ABBA Gold) or a catalog number (FC 35730)',help:'Catalog numbers work best with their letters. Ones that match more than one record wait for you to pick.'};
+ if(cat==='games')return {tip:ai('each game name'),ph:'Parks\nCodenames\nTicket to Ride',help:'Each game is looked up on BoardGameGeek. Games that share a name wait for you to pick.'};
+ return {tip:ai('each game name and system'),ph:'One per line, like Mario Kart 8 Switch',help:'Each game is looked up on Wikipedia.'};
+}
+// Scan or type: each shelf remembers which tab you used last. Board games are list only.
+function qmode(m,save){
+ const cat=$('q_cat').value;if(cat==='games')m='list';
+ if(save)try{localStorage.setItem('hs-qmode-'+cat,m)}catch(e){}
+ document.querySelectorAll('#qtabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));
+ $('qlrow').hidden=m!=='list';
+ if(m==='list'){stopScan();if($('st'))$('st').textContent=''}
+ else if(!QR){$('st').textContent='Point the camera at a barcode.';startScan(onQuick,true)}
 }
 function qcatSet(cat){
- const t=qlText(cat);$('qlsum').textContent=t.sum;$('qltip').textContent=t.tip;$('q_list').placeholder=t.ph;$('qlhelp').textContent=t.help;
- $('qbinrow').hidden=cat!=='games';$('qbkrow').hidden=cat!=='books';
- // Board game barcodes are rarely in the free databases, so there is no camera for them
- if(cat==='games'){stopScan();$('qlrow').open=true;$('st').textContent=''}
- else if(!$('qlrow').open&&!QR){$('st').textContent='Point the camera at a barcode.';startScan(onQuick,true)}
+ const t=qlText(cat);$('qltip').textContent=t.tip;$('q_list').placeholder=t.ph;$('qlhelp').textContent=t.help;
+ $('qbinrow').hidden=cat!=='games';$('qbkrow').hidden=cat!=='books';$('qtabs').hidden=cat==='games';
+ let m='scan';try{m=localStorage.getItem('hs-qmode-'+cat)||'scan'}catch(e){}
+ qmode(m);
 }
 function quick(){
  stopScan();QSEEN=new Set();CNQ=[];
@@ -632,18 +640,17 @@ function quick(){
  <select id="q_cat" aria-label="Shelf" style="margin-top:8px">${CATS.map(c=>`<option value="${c.k}"${c.k===cat?' selected':''}>${c.n}</option>`).join('')}</select>
  <div id="qbinrow"${cat==='games'?'':' hidden'}><label class="f" for="q_bin">Clear bin # for these games (optional)</label><input id="q_bin" inputmode="numeric" placeholder="Blank if in their own boxes"></div>
  <div id="qbkrow"${cat==='books'?'':' hidden'}><p class="meta" style="margin:0 0 4px">Where these books go (optional). Every book you scan gets this spot.</p><div class="two"><div><label class="f" for="q_bkc">Bookcase</label><input id="q_bkc" list="qbkcl" placeholder="Left, Right…"><datalist id="qbkcl">${bookcases().map(c=>`<option value="${esc(c)}">`).join('')}</datalist></div><div><label class="f" for="q_bks">Shelf (1 = top)</label><select id="q_bks">${['',1,2,3,4,5,6,7,8].map(n=>`<option value="${n}">${n||'—'}</option>`).join('')}</select></div></div></div>
- <details class="more" id="qlrow"${cat==='games'?' open':''}><summary id="qlsum">${t.sum}</summary>
+ <div class="qtabs" id="qtabs" role="group" aria-label="How to add"${cat==='games'?' hidden':''}><button data-a="qmode" data-m="scan">Scan barcodes</button><button data-a="qmode" data-m="list">Type a list</button></div>
+ <div id="qlrow" hidden>
  <p class="aitip" id="qltip">${t.tip}</p>
  <textarea id="q_list" rows="5" placeholder="${esc(t.ph)}" aria-label="List, one per line"></textarea>
  <p class="meta" id="qlhelp" style="margin:4px 0 0">${t.help}</p>
- <div class="row"><button class="btn pri" data-a="qlgo" style="flex:1">Add these</button></div></details>
+ <div class="row"><button class="btn pri" data-a="qlgo" style="flex:1">Add these</button></div></div>
  <div id="reader" hidden></div><div class="status" id="st" aria-live="polite"></div>
  <div class="qlist" id="qlist"></div>
  <div class="row"><button class="btn" data-a="close" style="flex:1">Done</button></div>`);
  if(!USER&&!DEMO){$('st').textContent='Sign in first to save.';return}
- // Typing a list turns the camera off; closing that section turns it back on
- $('qlrow').addEventListener('toggle',e=>{if(e.target.open){stopScan();$('st').textContent=''}else if($('q_cat').value!=='games'){$('st').textContent='Point the camera at a barcode.';startScan(onQuick,true)}});
- if(cat!=='games'){$('st').textContent='Point the camera at a barcode.';startScan(onQuick,true)}
+ qcatSet(cat);
 }
 async function onQuick(raw){
  const code=String(raw).replace(/[^\dX]/gi,'');if(!code||QSEEN.has(code))return;QSEEN.add(code);
@@ -1047,6 +1054,7 @@ document.addEventListener('click',e=>{
  if(a==='ltrgo'){const L=t.dataset.l;close();const d=$('ltr-'+(L==='#'?'num':L));if(d)d.scrollIntoView({behavior:'smooth',block:'start'});return}
  if(a==='dgnone'){const st=$('st');st.textContent='Try adding more to the search (like the author or artist) and tap Look up, or fill it in below.';$('look').focus();return}
  if(a==='qlgo'){qlgo();return}
+ if(a==='qmode'){qmode(t.dataset.m,true);return}
  if(a==='qlshow'){const n=+t.dataset.i,q=CNQ[n];if(!q)return;q.li.className='qi pick';q.li.innerHTML=`<span><b>${esc(q.line)}</b><small>Tap the one you have.</small></span>`+q.list.map((r,j)=>qlOpt(q,r,j,n)).join('')+`<button class="btn" data-a="cnskip" data-i="${n}">None of these</button>`;return}
  if(a==='qlpick'){const n=+t.dataset.i,q=CNQ[n];if(!q)return;q.r=q.list[+t.dataset.j];qlSave(n).then(()=>{const w=qlWaiting();if($('st'))$('st').textContent=w?w+' still waiting for you to pick.':'All set.'});return}
  if(a==='qlforce'){const n=+t.dataset.i,q=CNQ[n];if(q&&q.o)qlSave(n,q.o,true);return}
