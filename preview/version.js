@@ -1,7 +1,8 @@
 // Home Shelf version history. Newest first. Every "ship it" adds a line here.
 // New feature: middle number goes up (1.10 -> 1.11). Small fix: third number (1.11 -> 1.11.1). Big redesign: 2.0.
-window.HS_VERSION = '1.18.1';
+window.HS_VERSION = '1.18.2';
 window.HS_HISTORY = [
+  ['1.18.2', '2026-12-17', 'Books: page count fills in from a backup source when the first one leaves it out; photo button says Or snap the cover for books and music'],
   ['1.18.1', '2026-12-17', 'Books: genre fills in more often from barcode scans, a bit faster; Add a list of games only shows for board games'],
   ['1.18', '2026-12-16', 'Board games: add a list of games at once; games that share a name wait for you to pick'],
   ['1.17.11', '2026-12-16', 'Board games: barcode scanning removed (most game barcodes are not in the free databases); type the name or snap the box title'],

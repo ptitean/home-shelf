@@ -204,7 +204,7 @@ function addForm(pre){
  sheet(`<div class="hd"><h2 style="flex:1">${p.id?'Edit item':'Add to the shelf'}</h2><button class="x" data-a="close" aria-label="Close">&times;</button></div>
  ${p.id?`<div class="or"><input id="look" type="text" value="${esc(p.title||'')}" aria-label="Title to look up"><button class="btn" data-a="look">Fill blanks</button></div><p class="meta" style="margin:4px 0 0">Looks the title up again and fills only the empty fields.</p>`:`<button class="btn big alt" id="gquickrow" data-a="gquick" style="width:100%;margin-bottom:10px"${(p.cat||'')==='games'?'':' hidden'}>Add a list of games</button><div class="scanrow" id="scanrow"${(p.cat||'')==='games'?' hidden':''}><button class="btn pri big" data-a="scan">Scan a barcode</button><button class="btn big alt" data-a="quick">Quick scan<small>many in a row</small></button></div><div id="reader" hidden></div>
  <div class="or"><input id="look" type="text" placeholder="${isMusic(p.cat)?'No barcode? Title or catalog no.':p.cat==='games'?'Type the game name':'No barcode? Type the title'}" aria-label="Title to look up"><button class="btn" data-a="look">Look up</button></div>
- <label class="btn photo" for="ocr">Or snap the box title</label><input id="ocr" type="file" accept="image/*" capture="environment" hidden>`}
+ <label class="btn photo" id="ocrlbl" for="ocr">${snapLabel(p.cat)}</label><input id="ocr" type="file" accept="image/*" capture="environment" hidden>`}
  <div class="status" id="st" aria-live="polite"></div>
  <div class="pv"><div id="cvp"></div><div style="flex:1"><label class="f" for="f_cat">Shelf</label><select id="f_cat">${CATS.map(c=>`<option value="${c.k}"${c.k===p.cat?' selected':''}>${c.n}</option>`).join('')}</select>
  <input id="f_cover" type="hidden" value="${esc(p.cover||'')}"><div class="cvbtns"><span class="cvl">Cover</span><button class="btn sm" data-a="cvweb">Online</button><label class="btn sm" for="cvfile">Photo</label><input id="cvfile" type="file" accept="image/*" hidden><button class="btn sm" data-a="cvclear">Retro art</button></div></div></div>
@@ -214,7 +214,8 @@ function addForm(pre){
  preview();
 }
 function curVals(){const o={};for(const f of FIELDS){const el=$('f_'+f);if(el&&el.value.trim())o[f]=el.value.trim()}return o}
-function swapCat(c){const o=curVals();o.cat=c;if($('gquickrow'))$('gquickrow').hidden=c!=='games';if($('scanrow')){$('scanrow').hidden=c==='games';if(c==='games')stopScan()}$('f_cat').value=c;$('flds').innerHTML=fieldsHTML(c,o);preview()}
+const snapLabel=c=>c==='books'?'Or snap the cover':isMusic(c)?'Or snap the cover or label':'Or snap the box title';
+function swapCat(c){const o=curVals();o.cat=c;if($('ocrlbl'))$('ocrlbl').textContent=snapLabel(c);if($('gquickrow'))$('gquickrow').hidden=c!=='games';if($('scanrow')){$('scanrow').hidden=c==='games';if(c==='games')stopScan()}$('f_cat').value=c;$('flds').innerHTML=fieldsHTML(c,o);preview()}
 function fill(o){const editing=$('f_id')&&$('f_id').value;if(!editing&&o.cat&&o.cat!==$('f_cat').value)swapCat(o.cat);for(const f of FIELDS){const el=$('f_'+f);if(el&&f!=='cat'&&o[f]!=null&&o[f]!==''&&o[f]!==0&&!(editing&&el.value.trim())&&!(Array.isArray(o[f])&&!o[f].length))el.value=Array.isArray(o[f])?JSON.stringify(o[f]):String(o[f])}preview()}
 function preview(){const o=curVals();o.title=o.title||'New';o.by=o.by||'';$('cvp').innerHTML=cv(o)}
 
@@ -266,19 +267,25 @@ function gbItem(v,code){
   desc:two(plain(vi.description)),cover:img?img.replace(/^http:/,'https:').replace(/&edge=curl/,''):'',barcode:code||''};
 }
 const gb=async q=>((await J(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(q)}&maxResults=8&printType=books${CFG.gbkey?'&key='+encodeURIComponent(CFG.gbkey):''}`,CFG.gbkey?3:1)).items)||[];
-async function olSubjects(title,by){try{const d=await J(`https://openlibrary.org/search.json?q=${encodeURIComponent(title+' '+(by||''))}&limit=1&fields=subject`);return ((d.docs||[])[0]||{}).subject||[]}catch(e){return []}}
+async function olDoc(title,by){try{const d=await J(`https://openlibrary.org/search.json?q=${encodeURIComponent(title+' '+(by||''))}&limit=1&fields=subject,number_of_pages_median`);return (d.docs||[])[0]||{}}catch(e){return {}}}
 async function finishBook(o){
- if(!o.genre||o.genre==='Fiction'||o.genre==='Nonfiction'){const g=pickGenre(await olSubjects(o.title,o.by));if(g&&g!=='Fiction'&&g!=='Nonfiction'||!o.genre)o.genre=g||o.genre}
+ const needG=!o.genre||o.genre==='Fiction'||o.genre==='Nonfiction';
+ if(needG||!o.pages){const d=await olDoc(o.title,o.by);
+  if(needG){const g=pickGenre(d.subject||[]);if(g&&g!=='Fiction'&&g!=='Nonfiction'||!o.genre)o.genre=g||o.genre}
+  if(!o.pages&&d.number_of_pages_median)o.pages=d.number_of_pages_median}
  return o;
 }
 // Genre from the full Google record (search results often leave it out) or Open Library's subjects for this ISBN
-async function gbFull(id){try{const v=await J(`https://www.googleapis.com/books/v1/volumes/${id}${CFG.gbkey?'?key='+encodeURIComponent(CFG.gbkey):''}`,1);return (v.volumeInfo||{}).categories||[]}catch(e){return []}}
-async function olIsbn(isbn){try{const d=await J(`https://openlibrary.org/search.json?isbn=${isbn}&limit=1&fields=subject`,1);return ((d.docs||[])[0]||{}).subject||[]}catch(e){return []}}
+async function gbFull(id){try{const v=await J(`https://www.googleapis.com/books/v1/volumes/${id}${CFG.gbkey?'?key='+encodeURIComponent(CFG.gbkey):''}`,1);return v.volumeInfo||{}}catch(e){return {}}}
+async function olIsbn(isbn){try{const d=await J(`https://openlibrary.org/search.json?isbn=${isbn}&limit=1&fields=subject,number_of_pages_median`,1);return (d.docs||[])[0]||{}}catch(e){return {}}}
 async function bookByIsbn(isbn){
  const ol=olIsbn(isbn); // start early, runs alongside Google
  try{const it=(await gb('isbn:'+isbn))[0];if(it){const o=gbItem(it,isbn);
   if(o.title){
-   if(!o.genre||o.genre==='Fiction'||o.genre==='Nonfiction'){const [full,subj]=await Promise.all([gbFull(it.id),ol]);const g=pickGenre(full)||pickGenre(subj);if(g&&(!o.genre||(g!=='Fiction'&&g!=='Nonfiction')))o.genre=g}
+   const needG=!o.genre||o.genre==='Fiction'||o.genre==='Nonfiction';
+   if(needG||!o.pages){const [full,od]=await Promise.all([gbFull(it.id),ol]);
+    if(needG){const g=pickGenre(full.categories)||pickGenre(od.subject);if(g&&(!o.genre||(g!=='Fiction'&&g!=='Nonfiction')))o.genre=g}
+    if(!o.pages)o.pages=full.pageCount||full.printedPageCount||od.number_of_pages_median||''}
    if(!o.genre)await finishBook(o);
    if(!o.desc)o.desc=await wdesc(o,'book');return o}}}catch(e){}
  const b=await book(isbn);if(b){b.by=String(b.by||'').split(',')[0].trim();b.desc=await wdesc(b,'book');b.barcode=isbn}
@@ -727,10 +734,10 @@ function pickTitle(lines){
  return top.filter(l=>l.h>=big*0.45).slice(0,2).sort((a,b)=>a.y-b.y).map(l=>l.t).join(' ').replace(/\b(\w)(\w*)/g,(m,a,b)=>a.toUpperCase()+b.toLowerCase()).slice(0,80);
 }
 async function readBox(file){
- const st=$('st');st.textContent='Loading the reader (first time takes a few seconds)…';
+ const st=$('st'),cat0=$('f_cat').value;st.textContent='Loading the reader (first time takes a few seconds)…';
  try{
-  const T=await loadTes(),c=await prepImage(file);st.textContent='Reading the box…';
-  const r=await T.recognize(c,'eng',{logger:m=>{if(m.status==='recognizing text'&&$('st'))$('st').textContent='Reading the box… '+Math.round(m.progress*100)+'%'}});
+  const T=await loadTes(),c=await prepImage(file);st.textContent=cat0==='books'?'Reading the cover…':'Reading the box…';
+  const r=await T.recognize(c,'eng',{logger:m=>{if(m.status==='recognizing text'&&$('st'))$('st').textContent=(cat0==='books'?'Reading the cover… ':'Reading the box… ')+Math.round(m.progress*100)+'%'}});
   const lines=(r.data&&r.data.lines)||[],cat=$('f_cat').value;
   if(isMusic(cat)&&CFG.dgkey){
    const cn=lines.map(l=>catnoOf(l.text)).find(Boolean);
