@@ -79,7 +79,11 @@ function filters(k,list){
  const chip=(g,val,label)=>`<button class="chip" data-g="${g}" data-v="${esc(val)}" aria-pressed="${F[g]===String(val)}">${esc(label)}</button>`;
  if(k==='games'){return `<div class="gamefilt shelf"><div class="chips"><em>Players</em>${['2','3','4','5','6'].map(n=>chip('pl',n,n==='6'?'6+':n)).join('')}</div><div class="chips"><em>Time</em>${chip('tm','s','Under 30')+chip('tm','m','30–60')+chip('tm','l','60+ min')}</div></div>`}
  const vals=[...new Set(list.flatMap(i=>tags(k==='video'?i.platform:i.genre)))].sort((a,b)=>a.localeCompare(b));
- return vals.length?`<label class="sl"><select id="fgenre" aria-label="${k==='video'?'Platform':'Genre'}"><option value="">${k==='video'?'All platforms':'All genres'}</option>${vals.map(v=>`<option value="${esc(v)}"${F.g===v?' selected':''}>${esc(v)}</option>`).join('')}</select></label>`:'';
+ let where='';
+ if(k==='books'){const sp=[...new Set(list.map(i=>String(i.location||'').trim()).filter(Boolean))].sort((a,b)=>{const x=spot(a),y=spot(b);return x.c.localeCompare(y.c,undefined,{numeric:true})||x.n-y.n});
+  const cs=[...new Set(sp.map(v=>spot(v).c).filter(Boolean))],o=(v,l)=>`<option value="${esc(v)}"${(F.bin||'')===v?' selected':''}>${esc(l)}</option>`;
+  if(sp.length)where=`<label class="sl"><select id="fbin" aria-label="Where it sits">${o('','Anywhere')}${o('__none','Not placed yet')}${cs.map(c=>o('case:'+c,c+' · all shelves')+sp.filter(v=>spot(v).c===c&&spot(v).n).map(v=>o(v,'  '+v)).join('')).join('')}${sp.filter(v=>!spot(v).c).map(v=>o(v,v)).join('')}</select></label>`}
+ return where+(vals.length?`<label class="sl"><select id="fgenre" aria-label="${k==='video'?'Platform':'Genre'}"><option value="">${k==='video'?'All platforms':'All genres'}</option>${vals.map(v=>`<option value="${esc(v)}"${F.g===v?' selected':''}>${esc(v)}</option>`).join('')}</select></label>`:'');
 }
 // "Pop, disco" and "pop / Disco" both become the genres "Pop" and "Disco"
 const tc=v=>v.toLowerCase().replace(/(^|[\s\-&(])([a-z])/g,(m,a,b)=>a+b.toUpperCase()).replace(/\b(And|Of|The|N)\b/g,w=>w.toLowerCase()).replace(/^./,c=>c.toUpperCase());
@@ -91,17 +95,19 @@ function sortFor(k){try{return localStorage.getItem('hs-sort-'+k)||sortDefault(k
 const sortKey=v=>nameKey(v);
 function sortSel(k){
  const by=C(k).by;
- return `<label class="sl"><select id="fsort" aria-label="Sort">${[['title','Title'],['by',by],['year','Year'],['recent','Newest added']].map(([v,l])=>`<option value="${v}"${SORT===v?' selected':''}>Sort: ${l}</option>`).join('')}</select></label>`;
+ return `<label class="sl"><select id="fsort" aria-label="Sort">${[['title','Title'],['by',by],['year','Year'],...(k==='books'?[['where','Where it sits']]:[]),['recent','Newest added']].map(([v,l])=>`<option value="${v}"${SORT===v?' selected':''}>Sort: ${l}</option>`).join('')}</select></label>`;
 }
 function sorted(a){
  const t=(x,y)=>sortKey(x.title).localeCompare(sortKey(y.title));
  return a.slice().sort(SORT==='by'?(x,y)=>sortKey(x.by).localeCompare(sortKey(y.by))||(+x.year||0)-(+y.year||0)||t(x,y)
   :SORT==='year'?(x,y)=>(+x.year||9999)-(+y.year||9999)||t(x,y)
+  :SORT==='where'?(x,y)=>{const a=spot(x.location),b=spot(y.location);return (!a.c&&!a.n)-(!b.c&&!b.n)||a.c.localeCompare(b.c,undefined,{numeric:true})||(a.n||99)-(b.n||99)||t(x,y)}
   :SORT==='recent'?(x,y)=>String(y.created||'').localeCompare(String(x.created||''))
   :t);
 }
 function pass(it){
- if(F.bin&&(F.bin==='__none'?!!String(it.location||'').trim():String(it.location)!==F.bin))return false;
+ if(F.bin&&F.bin.startsWith('case:')){if(spot(it.location).c!==F.bin.slice(5))return false}
+ else if(F.bin&&(F.bin==='__none'?!!String(it.location||'').trim():String(it.location)!==F.bin))return false;
  if(F.g&&!tags(it.cat==='video'?it.platform:it.genre).includes(F.g))return false;
  if(F.pl){const r=range(it.players),n=+F.pl;if(!r||(n<6?(n<r[0]||n>r[1]):r[1]<6))return false}
  if(F.wt&&weightLabel(+it.weight)!==F.wt)return false;
@@ -127,10 +133,19 @@ function fieldsHTML(cat,p){
   const main=GAME_MAIN.map(f=>short.find(x=>x[0]===f)).filter(Boolean),rest=short.filter(x=>!GAME_MAIN.includes(x[0]));
   return `<div class="two">${main.map(inp).join('')}</div><details class="more"><summary>More details <small>filled in from BoardGameGeek</small></summary><div class="two">${rest.map(inp).join('')}</div>${long.map(ta).join('')}</details>`;
  }
- return `<div class="two">${short.map(inp).join('')}</div>`+long.map(ta).join('');
+ return `<div class="two">${short.map(inp).join('')}${cat==='books'?whereHTML(p):''}</div>`+long.map(ta).join('');
 }
 
 const bin=v=>/^\d+$/.test(String(v).trim())?'Bin '+String(v).trim():String(v);
+// Books: where it sits, saved as "Bookcase · Shelf 2" (shelves counted from the top)
+const spot=v=>{const m=String(v||'').trim().match(/^(.*?)\s*(?:·\s*)?Shelf\s*(\d+)$/i);return m?{c:m[1].trim(),n:+m[2]}:{c:String(v||'').trim(),n:0}};
+const spotTxt=(c,n)=>[c.trim(),n?'Shelf '+n:''].filter(Boolean).join(' · ');
+const bookcases=()=>[...new Set(D.filter(i=>i.cat==='books').map(i=>spot(i.location).c).filter(Boolean))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
+function whereHTML(p){const s=spot(p.location);
+ return `<div><label class="f" for="f_bkc">Bookcase</label><input id="f_bkc" list="bkcl" placeholder="Left, Right…" value="${esc(s.c)}"><datalist id="bkcl">${bookcases().map(c=>`<option value="${esc(c)}">`).join('')}</datalist></div>
+ <div><label class="f" for="f_bks">Shelf (1 = top)</label><select id="f_bks">${['',1,2,3,4,5,6,7,8].map(n=>`<option value="${n}"${s.n===n||(!n&&!s.n)?' selected':''}>${n||'—'}</option>`).join('')}</select></div>
+ <input type="hidden" id="f_location" value="${esc(p.location||'')}">`}
+const syncSpot=()=>{if($('f_location')&&$('f_bkc'))$('f_location').value=spotTxt($('f_bkc').value,+$('f_bks').value)};
 const cv=it=>`<span class="cv">${cover(it)}${it.cover&&/^https:\/\//.test(it.cover)?`<img src="${esc(it.cover)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:''}</span>`;
 const CFG=window.HS_CONFIG||{},DEMO=!CFG.url||!CFG.key||/YOUR_/.test(CFG.url+CFG.key);
 let D=[],F={},sb=null,USER=null,QR=null;
@@ -971,7 +986,8 @@ document.addEventListener('click',e=>{
  if(t.dataset.g){F[t.dataset.g]=F[t.dataset.g]===t.dataset.v?undefined:t.dataset.v;render();return}
  if(t.classList.contains('it')||t.classList.contains('li'))detail(t.dataset.id);
 });
-document.addEventListener('change',e=>{if(e.target.id==='pkg'){PK.g=e.target.value;PICKED=null;savePK();renderPick();return}if(e.target.id==='cvfile'&&e.target.files[0]){coverPhoto(e.target.files[0]);e.target.value='';return}if(e.target.id==='fgenre'){F.g=e.target.value||undefined;render();return}if(e.target.id==='fbin'){F.bin=e.target.value||undefined;render();return}if(e.target.id==='fsort'){SORT=e.target.value;try{localStorage.setItem('hs-sort-'+(location.hash||'').slice(1),SORT)}catch(x){}render();return}if(e.target.id==='ocr'&&e.target.files[0]){readBox(e.target.files[0]);e.target.value=''}if(e.target.id==='f_cat')swapCat(e.target.value);if(e.target.id==='q_cat'&&$('qbinrow')){$('qbinrow').hidden=e.target.value!=='games';if($('qcnrow'))$('qcnrow').hidden=!isMusic(e.target.value)}});
+document.addEventListener('input',e=>{if(e.target.id==='f_bkc')syncSpot()});
+document.addEventListener('change',e=>{if(e.target.id==='f_bkc'||e.target.id==='f_bks')syncSpot();if(e.target.id==='pkg'){PK.g=e.target.value;PICKED=null;savePK();renderPick();return}if(e.target.id==='cvfile'&&e.target.files[0]){coverPhoto(e.target.files[0]);e.target.value='';return}if(e.target.id==='fgenre'){F.g=e.target.value||undefined;render();return}if(e.target.id==='fbin'){F.bin=e.target.value||undefined;render();return}if(e.target.id==='fsort'){SORT=e.target.value;try{localStorage.setItem('hs-sort-'+(location.hash||'').slice(1),SORT)}catch(x){}render();return}if(e.target.id==='ocr'&&e.target.files[0]){readBox(e.target.files[0]);e.target.value=''}if(e.target.id==='f_cat')swapCat(e.target.value);if(e.target.id==='q_cat'&&$('qbinrow')){$('qbinrow').hidden=e.target.value!=='games';if($('qcnrow'))$('qcnrow').hidden=!isMusic(e.target.value)}});
 document.addEventListener('input',e=>{if(e.target.id==='f_cover'||e.target.id==='f_title')preview()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close();if(e.key==='Enter'&&e.target.id==='look'){const v=e.target.value.trim();if(v)textLookup(v,$('f_cat').value)}if(e.key==='Enter'&&e.target.id==='si_p')doSignIn()});
 $('q').addEventListener('input',render);
