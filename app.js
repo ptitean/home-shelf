@@ -253,7 +253,7 @@ async function stopScan(){const q=QR;QR=null;if(q){try{await q.stop();q.clear()}
 
 /* ---------- books: Google Books first, Open Library as backup ---------- */
 // Short, everyday genre names instead of library labels. Specific genres win over plain "Fiction".
-const GENRES=[[/science fiction|sci-?fi/,'Sci-fi'],[/fantasy/,'Fantasy'],[/mystery|detective/,'Mystery'],[/thriller|suspense/,'Thriller'],[/horror/,'Horror'],[/romance/,'Romance'],
+const GENRES=[[/science fiction|sci-?fi/,'Sci-fi'],[/fantasy/,'Fantasy'],[/mystery|detective/,'Mystery'],[/thriller|suspense/,'Thriller'],[/horror/,'Horror'],[/romanc|romantic/,'Romance'],
  [/historical fiction/,'Historical fiction'],[/graphic novel|comic/,'Graphic novel'],[/crochet|knit|needlework|sewing|handicraft|crafts?\b/,'Crafts'],[/cook|recipe|baking/,'Cooking'],
  [/memoir|autobiograph/,'Memoir'],[/biograph/,'Biography'],[/poetry|poems/,'Poetry'],[/self-help|self help|personal development/,'Self-help'],[/humou?r/,'Humor'],[/travel/,'Travel'],
  [/young adult/,'Young adult'],[/juvenile|children/,"Children's"],[/\bhistory\b/,'History'],[/philosoph/,'Philosophy'],[/religio|spiritual|christian/,'Religion'],[/business|econom/,'Business'],
@@ -271,8 +271,16 @@ async function finishBook(o){
  if(!o.genre||o.genre==='Fiction'||o.genre==='Nonfiction'){const g=pickGenre(await olSubjects(o.title,o.by));if(g&&g!=='Fiction'&&g!=='Nonfiction'||!o.genre)o.genre=g||o.genre}
  return o;
 }
+// Genre from the full Google record (search results often leave it out) or Open Library's subjects for this ISBN
+async function gbFull(id){try{const v=await J(`https://www.googleapis.com/books/v1/volumes/${id}${CFG.gbkey?'?key='+encodeURIComponent(CFG.gbkey):''}`,1);return (v.volumeInfo||{}).categories||[]}catch(e){return []}}
+async function olIsbn(isbn){try{const d=await J(`https://openlibrary.org/search.json?isbn=${isbn}&limit=1&fields=subject`,1);return ((d.docs||[])[0]||{}).subject||[]}catch(e){return []}}
 async function bookByIsbn(isbn){
- try{const it=(await gb('isbn:'+isbn))[0];if(it){const o=await finishBook(gbItem(it,isbn));if(o.title){if(!o.desc)o.desc=await wdesc(o,'book');return o}}}catch(e){}
+ const ol=olIsbn(isbn); // start early, runs alongside Google
+ try{const it=(await gb('isbn:'+isbn))[0];if(it){const o=gbItem(it,isbn);
+  if(o.title){
+   if(!o.genre||o.genre==='Fiction'||o.genre==='Nonfiction'){const [full,subj]=await Promise.all([gbFull(it.id),ol]);const g=pickGenre(full)||pickGenre(subj);if(g&&(!o.genre||(g!=='Fiction'&&g!=='Nonfiction')))o.genre=g}
+   if(!o.genre)await finishBook(o);
+   if(!o.desc)o.desc=await wdesc(o,'book');return o}}}catch(e){}
  const b=await book(isbn);if(b){b.by=String(b.by||'').split(',')[0].trim();b.desc=await wdesc(b,'book');b.barcode=isbn}
  return b;
 }
