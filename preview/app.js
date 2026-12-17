@@ -309,7 +309,7 @@ async function bookByIsbn(isbn){
 async function findBook(q){
  const w=q.split(/\s+/).filter(Boolean);
  try{for(let n=w.length,tries=0;n>=Math.min(2,w.length)&&tries<3;n--,tries++){
-  const its=await gb(w.slice(0,n).join(' ')),hit=its.find(x=>relevant(q,(x.volumeInfo||{}).title));
+  const its=await gb(w.slice(0,n).join(' ')),hit=bestBook(q,its,x=>(x.volumeInfo||{}).title,x=>((x.volumeInfo||{}).authors||[]).join(' '));
   if(hit)return await finishBook(gbItem(hit));
  }}catch(e){}
  const b=await bookSearch(q);
@@ -517,6 +517,16 @@ function relevant(q,title){
  const near=(a,b)=>a===b||(a.length>4&&b.length>4&&a.slice(0,5)===b.slice(0,5));
  return tt.filter(w=>qt.some(x=>near(x,w))).length/tt.length>=0.6;
 }
+// Books: the found title must match the search, and the search must be mostly explained by that
+// title and author. Stops a single word ("Land") winning for "In the Land of Blue Burqas".
+function bookFit(q,title,by){
+ const qt=toks(q),tt=toks(title),bt=toks(by);if(!qt.length)return relevant(q,title)?1:0;
+ const near=(a,b)=>a===b||(a.length>4&&b.length>4&&a.slice(0,5)===b.slice(0,5));
+ if(!relevant(q,title))return 0;
+ const cov=qt.filter(x=>tt.concat(bt).some(w=>near(x,w))).length/qt.length;
+ return cov>=0.5?cov+tt.filter(w=>qt.some(x=>near(x,w))).length/Math.max(tt.length,1):0;
+}
+const bestBook=(q,list,ti,au)=>{let best=null,bs=0;for(const x of list){const sc=bookFit(q,ti(x),au(x));if(sc>bs){bs=sc;best=x}}return best};
 // Drop filler people naturally type first: "book …", "album called …", "game: …"
 const cleanQ=q=>String(q).trim().replace(/^(the\s+)?(book|novel|album|record|cd|tape|cassette|board game|video game|game)\s*(title|called|named)?\s*[:\-]?\s+/i,'').trim()||String(q).trim();
 async function wiki(q,ref){
@@ -537,7 +547,7 @@ async function bookSearch(q){
  // Try the whole search, then drop words off the end (handles a misspelled author tacked on)
  for(let n=w.length,tries=0;n>=Math.min(2,w.length)&&tries<4&&!b;n--,tries++){
   const qq=w.slice(0,n).join(' '),d=await J(`https://openlibrary.org/search.json?q=${encodeURIComponent(qq)}&limit=5&fields=title,author_name,first_publish_year,subject,cover_i,number_of_pages_median`);
-  b=(d.docs||[]).find(x=>relevant(q,x.title))||null;
+  b=bestBook(q,d.docs||[],x=>x.title,x=>(x.author_name||[]).join(' '));
  }
  if(!b)return null;
  return {cat:'books',title:b.title,by:(b.author_name||[])[0]||'',year:b.first_publish_year||'',pages:b.number_of_pages_median||'',genre:pickGenre(b.subject||[]),cover:b.cover_i?`https://covers.openlibrary.org/b/id/${b.cover_i}-M.jpg`:''};
@@ -765,6 +775,14 @@ async function prepImage(file){
  const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
  const g=c.getContext('2d');g.filter='grayscale(1) contrast(1.4)';g.drawImage(img,0,0,c.width,c.height);return c;
 }
+// Book covers: the biggest lines (title and author), with stray letters from fancy fonts dropped
+const SHORTW=new Set(['a','i','an','as','at','be','by','do','go','he','if','in','is','it','me','my','no','of','oh','on','or','so','to','up','us','we']);
+function pickBookText(lines){
+ const ok=lines.map(l=>({t:l.text.replace(/[^A-Za-z0-9'&:\- ]+/g,' ').split(/\s+/).filter(w=>w.length>2||SHORTW.has(w.toLowerCase())||/^\d+$/.test(w)).join(' '),h:l.bbox.y1-l.bbox.y0,y:l.bbox.y0,c:l.confidence})).filter(l=>l.c>45&&/[A-Za-z]{3,}/.test(l.t)&&!/pseudonym|bestsell|author of|novel$/i.test(l.t));
+ if(!ok.length)return '';
+ const top=ok.slice().sort((a,b)=>b.h-a.h),big=top[0].h;
+ return top.filter(l=>l.h>=big*0.4).slice(0,4).sort((a,b)=>a.y-b.y).map(l=>l.t).join(' ').replace(/\b(\w)(\w*)/g,(m,a,b)=>a.toUpperCase()+b.toLowerCase()).slice(0,100);
+}
 function pickTitle(lines){
  const ok=lines.map(l=>({t:l.text.replace(/[^A-Za-z0-9'&:!?\- ]+/g,' ').replace(/\s+/g,' ').trim(),h:l.bbox.y1-l.bbox.y0,y:l.bbox.y0,c:l.confidence})).filter(l=>l.c>45&&/[A-Za-z]{3,}/.test(l.t));
  if(!ok.length)return '';
@@ -784,7 +802,7 @@ async function readBox(file){
    for(const c of cands){const o=await dgSearch(c.t,cat);if(o){$('look').value=c.t;fill(o);await addWiki(o,'album');done();return}}
    st.textContent="Couldn't match this cover. Fancy lettering is hard to read. Type the catalog number from the spine or label (like AFLP 1860), or the title.";return
   }
-  const t=pickTitle(lines);
+  const t=cat==='books'?pickBookText(lines):pickTitle(lines);
   if(!t){st.textContent="Couldn't read a title. Try closer, with the title filling the photo, or type it.";return}
   $('look').value=t;st.textContent='Read "'+t+'". Looking it up…';
   await textLookup(t,$('f_cat').value);
