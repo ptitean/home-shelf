@@ -321,3 +321,11 @@ body[data-shelf] .top h1{text-shadow:none!important}
 
 [hidden]{display:none!important}
 .btn.sure,.btn.sure:hover{background:#b8261b;color:#fff;border-color:#b8261b}
+
+.aitip{margin:6px 0 4px;padding:8px 10px;border-radius:10px;background:var(--card);border:2px dashed var(--line);font-size:13px;line-height:1.35}
+.scanrow:has(#scanbtn[hidden]){grid-template-columns:1fr}
+
+/* Quick add: Scan barcodes | Type a list */
+.qtabs{display:grid;grid-template-columns:1fr 1fr;border:2px solid #3b2314;border-radius:999px;overflow:hidden;margin:12px 0 10px}
+.qtabs button{font:inherit;font-weight:800;font-size:15px;padding:11px 8px;border:0;background:transparent;color:inherit;cursor:pointer}
+.qtabs button[aria-pressed="true"]{background:#e8742a;color:#fff}
