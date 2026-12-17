@@ -244,8 +244,8 @@ async function startScan(onCode,keepOpen){
  if(!window.Html5Qrcode){st.textContent='The scanner did not load. Type the title instead.';return false}
  r.hidden=false;
  const FM=window.Html5QrcodeSupportedFormats;
- QR=new Html5Qrcode('reader',{verbose:false,formatsToSupport:[FM.EAN_13,FM.EAN_8,FM.UPC_A,FM.UPC_E]});
- try{await QR.start({facingMode:'environment'},{fps:10,qrbox:{width:260,height:130}},code=>{if(!keepOpen)stopScan();onCode(code)},()=>{});return true}
+ QR=new Html5Qrcode('reader',{verbose:false,formatsToSupport:[FM.EAN_13,FM.EAN_8,FM.UPC_A,FM.UPC_E],experimentalFeatures:{useBarCodeDetectorIfSupported:true}});
+ try{await QR.start({facingMode:'environment'},{fps:15,qrbox:(w,h)=>({width:Math.max(200,Math.floor(w*.85)),height:Math.max(100,Math.floor(Math.min(h*.5,w*.45)))})},code=>{if(!keepOpen)stopScan();onCode(code)},()=>{});return true}
  catch(e){QR=null;r.hidden=true;st.textContent='Camera is blocked. Allow camera access in your browser, or type the title.';return false}
 }
 async function scan(){if(QR){await stopScan();return}$('st').textContent='Point the camera at the barcode.';startScan(lookupCode,false)}
@@ -521,20 +521,36 @@ async function addWiki(o,kind){
 const done=()=>{$('st').textContent='Filled in. Check it, then tap Save.'};
 
 async function wdesc(o,kind){try{const w=await wiki(`${o.title} ${o.by||''} ${kind}`,o.title);return (w&&w.desc)||''}catch(e){return ''}}
-async function resolveCode(code,cat){
+// Store listings pad game names with the maker and extras: "Spin Master Games We're Still Good Party Game for Adults"
+function upcName(t,brand){
+ let n=String(t||'');if(brand){const b=n.replace(new RegExp('^'+brand.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\s*','i'),'');if(b.replace(/^\s*[(,:].*$/,'').trim())n=b}
+ n=n.replace(/\s+[-–|]\s+.*$|\s*[(,:].*$/,'').replace(/\b(spin master|hasbro gaming|hasbro|mattel|asmodee|ravensburger|board game|card game|party game|family game|strategy game|games?|gaming|for (adults|kids|families|teens)|ages? \d+.*|\d+\s*(-|to)\s*\d+ players?|\d+ players?)\b/gi,' ').replace(/\d+\+/g,' ').replace(/\s+/g,' ').trim();
+ return n||String(t||'').trim();
+}
+async function upcGame(code,cat,choose){
+ const u=await J(`https://api.upcitemdb.com/prod/trial/lookup?upc=${code}`),it=(u.items||[])[0];if(!it)return null;
+ const name=upcName(it.title,it.brand);
+ if(cat==='games'){const g=await gameLookup(name,choose)||(name!==it.title?await gameLookup(it.title.replace(/\s*[-–(].*$/,''),choose):null);if(g){if(!g.choices)g.barcode=code;return g}}
+ const o={cat,title:cat==='games'?name:it.title,barcode:code};
+ try{const w=await wiki(o.title+(cat==='games'?' board game':cat==='video'?' video game':''));if(w){o.desc=w.desc;o.cover=w.cover;if(cat==='games'||cat==='video'){try{Object.assign(o,await wikiDetails(w.title,cat))}catch(e){}}}}catch(e){}
+ return o;
+}
+async function resolveCode(code,cat,choose){
  if(/^97[89]\d{10}$/.test(code)){const b=await bookByIsbn(code);if(b)return b}
+ // Games and video games: try the product database first, then music in case a record was scanned on this shelf
+ if(cat==='games'||cat==='video'){try{const g=await upcGame(code,cat,choose);if(g)return g}catch(e){}}
  {const d=await dgBarcode(code,cat);if(d){d.desc=await wdesc(d,'album');return d}}
  const rs=await music('barcode:'+code);
  if(rs.length){const m=mbRel(rs[0]);if(!m.cat)m.cat=isMusic(cat)?cat:'records';m.desc=await wdesc(m,'album');m.barcode=code;return m}
- try{const u=await J(`https://api.upcitemdb.com/prod/trial/lookup?upc=${code}`),it=(u.items||[])[0];
-  if(it&&cat==='games'){const g=await gameLookup(it.title.replace(/\s*[-–(].*$/,''));if(g){g.barcode=code;return g}}
-  if(it){const o={cat,title:it.title,barcode:code};try{const w=await wiki(it.title+(cat==='games'?' board game':cat==='video'?' video game':''));if(w){o.desc=w.desc;o.cover=w.cover;if(cat==='games'||cat==='video'){try{Object.assign(o,await wikiDetails(w.title,cat))}catch(e){}}}}catch(e){}return o}}catch(e){}
+ if(cat!=='games'&&cat!=='video'){try{const g=await upcGame(code,cat,choose);if(g)return g}catch(e){}}
  return null;
 }
 async function lookupCode(raw){
  const code=String(raw).replace(/[^\dX]/gi,''),st=$('st');if(!st)return;
  st.textContent='Looking up '+code+'…';$('f_barcode').value=code;
- try{const o=await resolveCode(code,$('f_cat').value);if(o){fill(o);done()}else st.textContent='No match for that barcode. Type the title above instead.'}
+ const cat=$('f_cat').value;
+ try{const o=await resolveCode(code,cat,!($('f_id')&&$('f_id').value));if(o&&o.choices){bggChoices(o.choices);return}if(o){fill(o);done()}
+  else{st.textContent=cat==='games'||cat==='video'?'This barcode isn\'t in the free databases. Type the name above and tap Look up, or snap the box title. The barcode is still saved with it.':'No match for that barcode. Type the title above instead.';if($('look'))$('look').focus()}}
  catch(e){st.textContent='Lookup failed. Check your connection, or type the title.'}
 }
 
