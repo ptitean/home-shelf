@@ -1028,7 +1028,7 @@ document.addEventListener('click',e=>{
  if(a==='btforce'){const q=BTQ[+t.dataset.i];if(q&&q.o)qSaveItem(q.o,q.li,true,{a:'btforce',i:+t.dataset.i});return}
  if(a==='bthand'){const q=BTQ[+t.dataset.i];close();addForm({cat:'books',title:q.line,location:q.where});$('look').value=q.line;$('st').textContent='No match for '+q.line+'. Fix the title and tap Look up, or fill it in.';return}
  if(a==='bkpick'){const x=BKCH[+t.dataset.i];if(!x)return;const o=gbItem(x);fill(o);$('st').textContent='Filled in. Check it, then tap Save.';
-  (async()=>{if(!o.genre||o.genre==='Fiction'||o.genre==='Nonfiction'){const g=pickGenre(await gbFull(x.id));if(g&&$('f_genre')&&(!$('f_genre').value||/^(non)?fiction$/i.test($('f_genre').value)))$('f_genre').value=g}
+  (async()=>{if(!o.genre||o.genre==='Fiction'||o.genre==='Nonfiction'){const g=pickGenre((await gbFull(x.id)).categories);if(g&&$('f_genre')&&(!$('f_genre').value||/^(non)?fiction$/i.test($('f_genre').value)))$('f_genre').value=g}
    if(!o.genre&&$('f_genre')&&!$('f_genre').value){await finishBook(o);if(o.genre)$('f_genre').value=o.genre}})();return}
  if(a==='gquick'){gquick();return}
  if(a==='gqgo'){gqgo();return}
