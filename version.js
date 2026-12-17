@@ -1,7 +1,8 @@
 // Home Shelf version history. Newest first. Every "ship it" adds a line here.
 // New feature: middle number goes up (1.10 -> 1.11). Small fix: third number (1.11 -> 1.11.1). Big redesign: 2.0.
-window.HS_VERSION = '1.19.4';
+window.HS_VERSION = '1.19.5';
 window.HS_HISTORY = [
+  ['1.19.5', '2026-12-17', 'Books: searching by title shows a pick list when several books match'],
   ['1.19.4', '2026-12-17', 'Tap again to remove turns red'],
   ['1.19.3', '2026-12-17', 'Books: cover photos read the title and author together and skip stray letters; book lookups no longer accept a one-word match like Land for a longer title'],
   ['1.19.2', '2026-12-17', 'Books: Quick scan takes a typed list of titles for books without barcodes, saved to the same bookcase and shelf'],

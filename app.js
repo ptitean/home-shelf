@@ -306,6 +306,19 @@ async function bookByIsbn(isbn){
  const b=await book(isbn);if(b){b.by=String(b.by||'').split(',')[0].trim();b.desc=await wdesc(b,'book');b.barcode=isbn}
  return b;
 }
+// Different books that match the typed title, one per title and author
+let BKCH=[];
+async function bookCands(q){
+ let its=[];try{its=await gb(q)}catch(e){}
+ const seen=new Set(),out=[];
+ for(const x of its){const v=x.volumeInfo||{};if(!v.title||!relevant(q,v.title))continue;
+  const k=norm(v.title.split(':')[0])+'|'+norm((v.authors||[''])[0]);if(seen.has(k))continue;seen.add(k);out.push(x)}
+ return out.slice(0,6);
+}
+function bookChoices(list){
+ BKCH=list;
+ $('st').innerHTML=`<div class="dupbox dgch"><b>${list.length} books match</b><span>Tap the one you have.</span>${list.map((x,i)=>{const o=gbItem(x);return `<button class="dgopt" data-a="bkpick" data-i="${i}">${o.cover?`<img src="${esc(o.cover)}" alt="">`:'<span class="dgimg"></span>'}<span><b>${esc(o.title)}</b><br>${esc(o.by||'Unknown author')}${o.year?' · '+o.year:''}${o.pages?' · '+o.pages+' pages':''}</span></button>`}).join('')}<button class="btn" data-a="dgnone">None of these</button></div>`;
+}
 async function findBook(q){
  const w=q.split(/\s+/).filter(Boolean);
  try{for(let n=w.length,tries=0;n>=Math.min(2,w.length)&&tries<3;n--,tries++){
@@ -748,7 +761,13 @@ async function textLookup(q,cat,keepTitle){
     if(list.length===1){o=dgItem(list[0]);o.cat=cat;o.tracks=await dgTracks(o.dgid)}
    }
    if(o){}
-   else if(cat==='books')o=await findBook(q);
+   else if(cat==='books'){
+    // Several books with this title (If the Shoe Fits): let them pick
+    if(!(keepTitle||($('f_id')&&$('f_id').value))){const list=await bookCands(q);if(!live())return;
+     if(list.length>1){clearTimeout(slow);if(btn){btn.disabled=false;btn.textContent='Look up'}bookChoices(list);return}
+     if(list.length===1)o=await finishBook(gbItem(list[0]))}
+    if(!o)o=await findBook(q);
+   }
    else if(isMusic(cat)&&(o=await dgSearch(q,cat))){}
    else if(isMusic(cat)){
     const clean=q.replace(/"/g,'');let rs=await music('release:"'+clean+'"');if(!rs.length)rs=await music(clean);
@@ -1008,6 +1027,9 @@ document.addEventListener('click',e=>{
  if(a==='qbt'){qbt();return}
  if(a==='btforce'){const q=BTQ[+t.dataset.i];if(q&&q.o)qSaveItem(q.o,q.li,true,{a:'btforce',i:+t.dataset.i});return}
  if(a==='bthand'){const q=BTQ[+t.dataset.i];close();addForm({cat:'books',title:q.line,location:q.where});$('look').value=q.line;$('st').textContent='No match for '+q.line+'. Fix the title and tap Look up, or fill it in.';return}
+ if(a==='bkpick'){const x=BKCH[+t.dataset.i];if(!x)return;const o=gbItem(x);fill(o);$('st').textContent='Filled in. Check it, then tap Save.';
+  (async()=>{if(!o.genre||o.genre==='Fiction'||o.genre==='Nonfiction'){const g=pickGenre((await gbFull(x.id)).categories);if(g&&$('f_genre')&&(!$('f_genre').value||/^(non)?fiction$/i.test($('f_genre').value)))$('f_genre').value=g}
+   if(!o.genre&&$('f_genre')&&!$('f_genre').value){await finishBook(o);if(o.genre)$('f_genre').value=o.genre}})();return}
  if(a==='gquick'){gquick();return}
  if(a==='gqgo'){gqgo();return}
  if(a==='gqforce'){const n=+t.dataset.i,q=CNQ[n];if(q&&q.o)gqOne(n,q.o,true);return}
@@ -1015,7 +1037,7 @@ document.addEventListener('click',e=>{
  if(a==='ltrjump'){const have=new Set([...document.querySelectorAll('.ltr .ltrb')].map(b=>b.textContent));
   sheet(`<div class="hd"><h2 style="flex:1">Jump to</h2><button class="x" data-a="close" aria-label="Close">&times;</button></div><div class="ltrgrid">${['#',...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].map(L=>`<button class="ltrg" data-a="ltrgo" data-l="${L}"${have.has(L)?'':' disabled'}>${L}</button>`).join('')}</div>`);return}
  if(a==='ltrgo'){const L=t.dataset.l;close();const d=$('ltr-'+(L==='#'?'num':L));if(d)d.scrollIntoView({behavior:'smooth',block:'start'});return}
- if(a==='dgnone'){const st=$('st');st.textContent='Type the album and artist in the box above and tap Look up, or fill it in below.';$('look').value='';$('look').focus();return}
+ if(a==='dgnone'){const st=$('st');st.textContent='Try adding more to the search (like the author or artist) and tap Look up, or fill it in below.';$('look').focus();return}
  if(a==='cnshow'){const q=CNQ[+t.dataset.i];if(!q)return;q.li.className='qi pick';q.li.innerHTML=`<span><b>${esc(q.line)}</b><small>Tap the one you have.</small></span>`+q.list.map((r,j)=>{const o=q.game?{title:r.title,by:r.by,year:r.year,cover:r.thumb||r.cover}:dgItem(r);if(q.game)r={thumb:o.cover,label:r.players?[r.players+' players']:null};return `<button class="dgopt" data-a="cnpick" data-i="${t.dataset.i}" data-j="${j}">${o.cover?`<img src="${esc(r.thumb||o.cover)}" alt="">`:'<span class="dgimg"></span>'}<span><b>${esc(o.title)}</b><br>${esc(o.by)}${o.year?' · '+o.year:''}${r.label&&r.label[0]?' · '+esc(r.label[0]):''}${r.country?' · '+esc(r.country):''}</span></button>`}).join('')+`<button class="btn" data-a="cnskip" data-i="${t.dataset.i}">None of these</button>`;return}
  if(a==='cnskip'){const n=+t.dataset.i,q=CNQ[n];if(!q)return;q.skip=1;q.li.className='qi n';q.li.innerHTML=`<span><b>${esc(q.line)}</b><small>None matched. Add it by hand when you're done.</small></span><button class="btn sm" data-a="cnhand" data-i="${n}">Add by hand</button>`;const w=CNQ.filter(x=>x.list&&!x.r&&!x.skip).length;$('st').textContent=w?w+' still waiting for you to pick.':'All set.';return}
  if(a==='cnpick'){const n=+t.dataset.i,q=CNQ[n];if(!q)return;q.r=q.list[+t.dataset.j];(q.game?gqOne(n):cnOne(n)).then(()=>{const w=CNQ.filter(x=>x.list&&!x.r&&!x.skip).length;if($('st'))$('st').textContent=w?w+' still waiting for you to pick.':'All set.'});return}
