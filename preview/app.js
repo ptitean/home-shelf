@@ -594,6 +594,7 @@ function quick(){
  <p class="meta" style="margin:0">Scan one barcode after another. Each is saved as soon as it's found. Books and music sort themselves; everything else goes on this shelf:</p>
  <select id="q_cat" aria-label="Shelf for games and other items" style="margin-top:8px">${CATS.filter(c=>c.k!=='games').map(c=>`<option value="${c.k}"${c.k===cat?' selected':''}>${c.n}</option>`).join('')}</select>
  <div id="qbinrow"${cat==='games'?'':' hidden'}><label class="f" for="q_bin">Clear bin # for these games (optional)</label><input id="q_bin" inputmode="numeric" placeholder="Blank if in their own boxes"></div>
+ <div id="qbkrow"${cat==='books'?'':' hidden'}><p class="meta" style="margin:0 0 4px">Where these books go (optional). Every book you scan gets this spot.</p><div class="two"><div><label class="f" for="q_bkc">Bookcase</label><input id="q_bkc" list="qbkcl" placeholder="Left, Right…"><datalist id="qbkcl">${bookcases().map(c=>`<option value="${esc(c)}">`).join('')}</datalist></div><div><label class="f" for="q_bks">Shelf (1 = top)</label><select id="q_bks">${['',1,2,3,4,5,6,7,8].map(n=>`<option value="${n}">${n||'—'}</option>`).join('')}</select></div></div></div>
  <details class="more" id="qcnrow"${isMusic(cat)?'':' hidden'}><summary>No barcodes? Type catalog numbers</summary>
  <textarea id="q_cn" rows="4" placeholder="One per line, like FC 35730 or 35730" aria-label="Catalog numbers, one per line"></textarea>
  <p class="meta" style="margin:4px 0 0">Include the letters when you can. Numbers that match more than one record wait for you to pick.</p>
@@ -618,6 +619,7 @@ async function qAdd(code,li,force){
  let o=null;try{o=await resolveCode(code,$('q_cat')?$('q_cat').value:'games')}catch(e){}
  if(!o){li.className='qi n';li.innerHTML=`<span>No match for ${esc(code)}</span><button class="btn sm" data-a="qhand" data-code="${esc(code)}">Add by hand</button>`;return}
  if(o.cat==='games'&&$('q_bin')&&$('q_bin').value.trim())o.location=$('q_bin').value.trim();
+ if(o.cat==='books'&&$('q_bkc')){const w=spotTxt($('q_bkc').value,+$('q_bks').value);if(w)o.location=w}
  if(!force){const d=findDup(o);if(d){li.className='qi n';li.innerHTML=`<span><b>Already on the shelf</b><small>${esc(d.title)}</small></span><button class="btn sm" data-a="qforce" data-code="${esc(code)}">Add another</button>`;return}}
  if(DEMO){li.className='qi';li.innerHTML=`${cv(o)}<span><b>${esc(o.title)}</b><small>Preview only, not saved</small></span><span></span>`;return}
  const {data,error}=await sb.from('items').insert(toRow(o)).select().single();
@@ -987,7 +989,7 @@ document.addEventListener('click',e=>{
  if(t.classList.contains('it')||t.classList.contains('li'))detail(t.dataset.id);
 });
 document.addEventListener('input',e=>{if(e.target.id==='f_bkc')syncSpot()});
-document.addEventListener('change',e=>{if(e.target.id==='f_bkc'||e.target.id==='f_bks')syncSpot();if(e.target.id==='pkg'){PK.g=e.target.value;PICKED=null;savePK();renderPick();return}if(e.target.id==='cvfile'&&e.target.files[0]){coverPhoto(e.target.files[0]);e.target.value='';return}if(e.target.id==='fgenre'){F.g=e.target.value||undefined;render();return}if(e.target.id==='fbin'){F.bin=e.target.value||undefined;render();return}if(e.target.id==='fsort'){SORT=e.target.value;try{localStorage.setItem('hs-sort-'+(location.hash||'').slice(1),SORT)}catch(x){}render();return}if(e.target.id==='ocr'&&e.target.files[0]){readBox(e.target.files[0]);e.target.value=''}if(e.target.id==='f_cat')swapCat(e.target.value);if(e.target.id==='q_cat'&&$('qbinrow')){$('qbinrow').hidden=e.target.value!=='games';if($('qcnrow'))$('qcnrow').hidden=!isMusic(e.target.value)}});
+document.addEventListener('change',e=>{if(e.target.id==='f_bkc'||e.target.id==='f_bks')syncSpot();if(e.target.id==='pkg'){PK.g=e.target.value;PICKED=null;savePK();renderPick();return}if(e.target.id==='cvfile'&&e.target.files[0]){coverPhoto(e.target.files[0]);e.target.value='';return}if(e.target.id==='fgenre'){F.g=e.target.value||undefined;render();return}if(e.target.id==='fbin'){F.bin=e.target.value||undefined;render();return}if(e.target.id==='fsort'){SORT=e.target.value;try{localStorage.setItem('hs-sort-'+(location.hash||'').slice(1),SORT)}catch(x){}render();return}if(e.target.id==='ocr'&&e.target.files[0]){readBox(e.target.files[0]);e.target.value=''}if(e.target.id==='f_cat')swapCat(e.target.value);if(e.target.id==='q_cat'&&$('qbinrow')){$('qbinrow').hidden=e.target.value!=='games';if($('qbkrow'))$('qbkrow').hidden=e.target.value!=='books';if($('qcnrow'))$('qcnrow').hidden=!isMusic(e.target.value)}});
 document.addEventListener('input',e=>{if(e.target.id==='f_cover'||e.target.id==='f_title')preview()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close();if(e.key==='Enter'&&e.target.id==='look'){const v=e.target.value.trim();if(v)textLookup(v,$('f_cat').value)}if(e.key==='Enter'&&e.target.id==='si_p')doSignIn()});
 $('q').addEventListener('input',render);
