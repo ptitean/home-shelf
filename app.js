@@ -140,9 +140,15 @@ const bin=v=>/^\d+$/.test(String(v).trim())?'Bin '+String(v).trim():String(v);
 // Books: where it sits, saved as "Bookcase · Shelf 2" (shelves counted from the top)
 const spot=v=>{const m=String(v||'').trim().match(/^(.*?)\s*(?:·\s*)?Shelf\s*(\d+)$/i);return m?{c:m[1].trim(),n:+m[2]}:{c:String(v||'').trim(),n:0}};
 const spotTxt=(c,n)=>[c.trim(),n?'Shelf '+n:''].filter(Boolean).join(' · ');
+// Bookcase picker: a plain list of the bookcases you already use, plus "New bookcase…" which opens a text box.
+// The text box keeps the id the rest of the app reads.
+function bkcPick(id,val){
+ const list=bookcases(),has=!val||list.includes(val);if(!has)list.push(val);
+ return `<select id="${id}_s" data-bkc="${id}" aria-label="Bookcase"><option value="">—</option>${list.map(c=>`<option value="${esc(c)}"${c===val?' selected':''}>${esc(c)}</option>`).join('')}<option value="__new">New bookcase…</option></select><input id="${id}" class="bkcnew" placeholder="Name it, like Left" value="${esc(val||'')}" hidden>`;
+}
 const bookcases=()=>[...new Set(D.filter(i=>i.cat==='books').map(i=>spot(i.location).c).filter(Boolean))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
 function whereHTML(p){const s=spot(p.location);
- return `<div><label class="f" for="f_bkc">Bookcase</label><input id="f_bkc" list="bkcl" placeholder="Left, Right…" value="${esc(s.c)}"><datalist id="bkcl">${bookcases().map(c=>`<option value="${esc(c)}">`).join('')}</datalist></div>
+ return `<div><label class="f" for="f_bkc_s">Bookcase</label>${bkcPick('f_bkc',s.c)}</div>
  <div><label class="f" for="f_bks">Shelf (1 = top)</label><select id="f_bks">${['',1,2,3,4,5,6,7,8].map(n=>`<option value="${n}"${s.n===n||(!n&&!s.n)?' selected':''}>${n||'—'}</option>`).join('')}</select></div>
  <input type="hidden" id="f_location" value="${esc(p.location||'')}">`}
 const syncSpot=()=>{if($('f_location')&&$('f_bkc'))$('f_location').value=spotTxt($('f_bkc').value,+$('f_bks').value)};
@@ -639,7 +645,7 @@ function quick(){
  <p class="meta" style="margin:0">Scan barcodes one after another, or type a list. Each is saved as soon as it's found. Scanned books and music sort themselves; everything else goes on this shelf:</p>
  <select id="q_cat" aria-label="Shelf" style="margin-top:8px">${CATS.map(c=>`<option value="${c.k}"${c.k===cat?' selected':''}>${c.n}</option>`).join('')}</select>
  <div id="qbinrow"${cat==='games'?'':' hidden'}><label class="f" for="q_bin">Clear bin # for these games (optional)</label><input id="q_bin" inputmode="numeric" placeholder="Blank if in their own boxes"></div>
- <div id="qbkrow"${cat==='books'?'':' hidden'}><p class="meta" style="margin:0 0 4px">Where these books go (optional). Every book you scan gets this spot.</p><div class="two"><div><label class="f" for="q_bkc">Bookcase</label><input id="q_bkc" list="qbkcl" placeholder="Left, Right…"><datalist id="qbkcl">${bookcases().map(c=>`<option value="${esc(c)}">`).join('')}</datalist></div><div><label class="f" for="q_bks">Shelf (1 = top)</label><select id="q_bks">${['',1,2,3,4,5,6,7,8].map(n=>`<option value="${n}">${n||'—'}</option>`).join('')}</select></div></div></div>
+ <div id="qbkrow"${cat==='books'?'':' hidden'}><p class="meta" style="margin:0 0 4px">Where these books go (optional). Every book you scan gets this spot.</p><div class="two"><div><label class="f" for="q_bkc_s">Bookcase</label>${bkcPick('q_bkc','')}</div><div><label class="f" for="q_bks">Shelf (1 = top)</label><select id="q_bks">${['',1,2,3,4,5,6,7,8].map(n=>`<option value="${n}">${n||'—'}</option>`).join('')}</select></div></div></div>
  <div class="qtabs" id="qtabs" role="group" aria-label="How to add"${cat==='games'?' hidden':''}><button data-a="qmode" data-m="scan">Scan barcodes</button><button data-a="qmode" data-m="list">Type a list</button></div>
  <div id="qlrow" hidden>
  <p class="aitip" id="qltip">${t.tip}</p>
@@ -1070,7 +1076,8 @@ document.addEventListener('click',e=>{
  if(t.classList.contains('it')||t.classList.contains('li'))detail(t.dataset.id);
 });
 document.addEventListener('input',e=>{if(e.target.id==='f_bkc')syncSpot()});
-document.addEventListener('change',e=>{if(e.target.id==='f_bkc'||e.target.id==='f_bks')syncSpot();if(e.target.id==='pkg'){PK.g=e.target.value;PICKED=null;savePK();renderPick();return}if(e.target.id==='cvfile'&&e.target.files[0]){coverPhoto(e.target.files[0]);e.target.value='';return}if(e.target.id==='fgenre'){F.g=e.target.value||undefined;render();return}if(e.target.id==='fbin'){F.bin=e.target.value||undefined;render();return}if(e.target.id==='fsort'){SORT=e.target.value;try{localStorage.setItem('hs-sort-'+(location.hash||'').slice(1),SORT)}catch(x){}render();return}if(e.target.id==='ocr'&&e.target.files[0]){readBox(e.target.files[0]);e.target.value=''}if(e.target.id==='f_cat')swapCat(e.target.value);if(e.target.id==='q_cat'&&$('qlrow'))qcatSet(e.target.value)});
+document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.bkc){const inp=$(e.target.dataset.bkc),nw=e.target.value==='__new';inp.hidden=!nw;if(nw){inp.value='';inp.focus()}else inp.value=e.target.value;if(inp.id==='f_bkc')syncSpot()}
+ if(e.target.id==='f_bkc'||e.target.id==='f_bks')syncSpot();if(e.target.id==='pkg'){PK.g=e.target.value;PICKED=null;savePK();renderPick();return}if(e.target.id==='cvfile'&&e.target.files[0]){coverPhoto(e.target.files[0]);e.target.value='';return}if(e.target.id==='fgenre'){F.g=e.target.value||undefined;render();return}if(e.target.id==='fbin'){F.bin=e.target.value||undefined;render();return}if(e.target.id==='fsort'){SORT=e.target.value;try{localStorage.setItem('hs-sort-'+(location.hash||'').slice(1),SORT)}catch(x){}render();return}if(e.target.id==='ocr'&&e.target.files[0]){readBox(e.target.files[0]);e.target.value=''}if(e.target.id==='f_cat')swapCat(e.target.value);if(e.target.id==='q_cat'&&$('qlrow'))qcatSet(e.target.value)});
 document.addEventListener('input',e=>{if(e.target.id==='f_cover'||e.target.id==='f_title')preview()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close();if(e.key==='Enter'&&e.target.id==='look'){const v=e.target.value.trim();if(v)textLookup(v,$('f_cat').value)}if(e.key==='Enter'&&e.target.id==='si_p')doSignIn()});
 $('q').addEventListener('input',render);
