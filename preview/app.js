@@ -223,7 +223,7 @@ function detail(id){
 function addForm(pre){
  const k=(location.hash||'').slice(1),p=pre||{cat:CATS.some(c=>c.k===k)?k:'records'};
  sheet(`<div class="hd"><h2 style="flex:1">${p.id?'Edit item':'Add to the shelf'}</h2><button class="x" data-a="close" aria-label="Close">&times;</button></div>
- ${p.id?`<div class="or"><input id="look" type="text" value="${esc(p.title||'')}" aria-label="Title to look up"><button class="btn" data-a="look">Fill blanks</button></div><p class="meta" style="margin:4px 0 0">Looks the title up again and fills only the empty fields.</p>`:`<div class="scanrow" id="scanrow"><button class="btn pri big" id="scanbtn" data-a="scan"${(p.cat||'')==='games'?' hidden':''}>Scan a barcode</button><button class="btn big alt" data-a="quick">Quick add<small>many in a row</small></button></div><div id="reader" hidden></div>
+ ${p.id?`<div class="or"><input id="look" type="text" value="${esc(p.title||'')}" aria-label="Title to look up"><button class="btn" data-a="look">Fill blanks</button></div><p class="meta" style="margin:4px 0 0">Looks the title up again and fills only the empty fields.</p>`:`<div class="scanrow" id="scanrow"><button class="btn pri big" id="scanbtn" data-a="scan">Scan a barcode</button><button class="btn big alt" data-a="quick">Quick add<small>many in a row</small></button></div><div id="reader" hidden></div>
  <div class="or"><input id="look" type="text" placeholder="${isMusic(p.cat)?'No barcode? Title or catalog no.':p.cat==='games'?'Type the game name':'No barcode? Type the title'}" aria-label="Title to look up"><button class="btn" data-a="look">Look up</button></div>
  <label class="btn photo" id="ocrlbl" for="ocr">${snapLabel(p.cat)}</label><input id="ocr" type="file" accept="image/*" capture="environment" hidden>`}
  <div class="status" id="st" aria-live="polite"></div>
@@ -236,7 +236,7 @@ function addForm(pre){
 }
 function curVals(){const o={};for(const f of FIELDS){const el=$('f_'+f);if(el&&el.value.trim())o[f]=el.value.trim()}return o}
 const snapLabel=c=>c==='books'?'Or snap the cover':isMusic(c)?'Or snap the cover or label':'Or snap the box title';
-function swapCat(c){const o=curVals();o.cat=c;if($('ocrlbl'))$('ocrlbl').textContent=snapLabel(c);if($('scanbtn')){$('scanbtn').hidden=c==='games';if(c==='games')stopScan()}$('f_cat').value=c;$('flds').innerHTML=fieldsHTML(c,o);preview()}
+function swapCat(c){const o=curVals();o.cat=c;if($('ocrlbl'))$('ocrlbl').textContent=snapLabel(c);$('f_cat').value=c;$('flds').innerHTML=fieldsHTML(c,o);preview()}
 function fill(o){const editing=$('f_id')&&$('f_id').value;if(!editing&&o.cat&&o.cat!==$('f_cat').value)swapCat(o.cat);for(const f of FIELDS){const el=$('f_'+f);if(el&&f!=='cat'&&o[f]!=null&&o[f]!==''&&o[f]!==0&&!(editing&&el.value.trim())&&!(Array.isArray(o[f])&&!o[f].length))el.value=Array.isArray(o[f])?JSON.stringify(o[f]):String(o[f])}preview()}
 function preview(){const o=curVals();o.title=o.title||'New';o.by=o.by||'';$('cvp').innerHTML=cv(o)}
 
@@ -623,9 +623,9 @@ function qlText(cat){
  if(cat==='games')return {tip:ai('each game name'),ph:'Parks\nCodenames\nTicket to Ride',help:'Each game is looked up on BoardGameGeek. Games that share a name wait for you to pick.'};
  return {tip:ai('each game name and system'),ph:'One per line, like Mario Kart 8 Switch',help:'Each game is looked up on Wikipedia.'};
 }
-// Scan or type: each shelf remembers which tab you used last. Board games are list only.
+// Scan or type: each shelf remembers which tab you used last.
 function qmode(m,save){
- const cat=$('q_cat').value;if(cat==='games')m='list';
+ const cat=$('q_cat').value;
  if(save)try{localStorage.setItem('hs-qmode-'+cat,m)}catch(e){}
  document.querySelectorAll('#qtabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));
  $('qlrow').hidden=m!=='list';
@@ -634,8 +634,9 @@ function qmode(m,save){
 }
 function qcatSet(cat){
  const t=qlText(cat);$('qltip').textContent=t.tip;$('q_list').placeholder=t.ph;$('qlhelp').textContent=t.help;
- $('qbinrow').hidden=cat!=='games';$('qbkrow').hidden=cat!=='books';$('qtabs').hidden=cat==='games';
- let m='scan';try{m=localStorage.getItem('hs-qmode-'+cat)||'scan'}catch(e){}
+ $('qbinrow').hidden=cat!=='games';$('qbkrow').hidden=cat!=='books';
+ // Many board game barcodes aren't in the free databases, so games start on the list tab
+ let m=cat==='games'?'list':'scan';try{m=localStorage.getItem('hs-qmode-'+cat)||m}catch(e){}
  qmode(m);
 }
 function quick(){
@@ -646,7 +647,7 @@ function quick(){
  <select id="q_cat" aria-label="Shelf" style="margin-top:8px">${CATS.map(c=>`<option value="${c.k}"${c.k===cat?' selected':''}>${c.n}</option>`).join('')}</select>
  <div id="qbinrow"${cat==='games'?'':' hidden'}><label class="f" for="q_bin">Clear bin # for these games (optional)</label><input id="q_bin" inputmode="numeric" placeholder="Blank if in their own boxes"></div>
  <div id="qbkrow"${cat==='books'?'':' hidden'}><p class="meta" style="margin:0 0 4px">Where these books go (optional). Every book you scan gets this spot.</p><div class="two"><div><label class="f" for="q_bkc_s">Bookcase</label>${bkcPick('q_bkc','')}</div><div><label class="f" for="q_bks">Shelf (1 = top)</label><select id="q_bks">${['',1,2,3,4,5,6,7,8].map(n=>`<option value="${n}">${n||'—'}</option>`).join('')}</select></div></div></div>
- <div class="qtabs" id="qtabs" role="group" aria-label="How to add"${cat==='games'?' hidden':''}><button data-a="qmode" data-m="scan">Scan barcodes</button><button data-a="qmode" data-m="list">Type a list</button></div>
+ <div class="qtabs" id="qtabs" role="group" aria-label="How to add"><button data-a="qmode" data-m="scan">Scan barcodes</button><button data-a="qmode" data-m="list">Type a list</button></div>
  <div id="qlrow" hidden>
  <p class="aitip" id="qltip">${t.tip}</p>
  <textarea id="q_list" rows="5" placeholder="${esc(t.ph)}" aria-label="List, one per line"></textarea>
