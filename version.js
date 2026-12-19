@@ -1,7 +1,8 @@
 // Home Shelf version history. Newest first. Every "ship it" adds a line here.
 // New feature: middle number goes up (1.10 -> 1.11). Small fix: third number (1.11 -> 1.11.1). Big redesign: 2.0.
-window.HS_VERSION = '1.20.2';
+window.HS_VERSION = '1.20.3';
 window.HS_HISTORY = [
+  ['1.20.3', '2026-12-18', 'Board games: barcode scanning is back; Quick add starts on Type a list for games'],
   ['1.20.2', '2026-12-17', 'Bookcase is a regular dropdown with a New bookcase option, instead of the floating suggestion box'],
   ['1.20.1', '2026-12-17', 'Quick add: Scan barcodes or Type a list tabs; each shelf remembers your last choice'],
   ['1.20', '2026-12-17', 'Quick add on every shelf: scan or type a list; music lines can be albums or catalog numbers, video games pick up the system; shared names wait for a pick'],
