@@ -116,7 +116,7 @@ function pass(it){
  return true;
 }
 
-const FIELDS=['cat','title','by','year','pages','genre','platform','players','minutes','desc','rules','cover','barcode','location','tracks','dgid','minmin','weight','best','coop','age'];
+const FIELDS=['cat','title','by','year','pages','genre','platform','players','minutes','desc','rules','cover','barcode','location','tracks','dgid','minmin','weight','best','coop','age','bggid'];
 const FS={
  music:[['title','Album title'],['by','Artist'],['year','Year','n'],['genre','Genre','','Rock, jazz, soul…'],['desc','About this album','t']],
  books:[['title','Book title'],['by','Author'],['year','Year published','n'],['pages','Pages','n'],['genre','Genre','','Sci-fi, memoir…'],['desc','What it is about','t']],
@@ -158,14 +158,28 @@ let D=[],F={},sb=null,USER=null,QR=null;
 
 /* ---------- data ---------- */
 const parseTracks=v=>{if(Array.isArray(v))return v.length?v:null;try{const a=JSON.parse(v||'null');return Array.isArray(a)&&a.length?a:null}catch(e){return null}};
-const toRow=o=>({cat:o.cat,title:o.title,creator:o.by||'',year:+o.year||null,genre:o.genre||null,platform:o.platform||null,players:o.players||null,minutes:+o.minutes||null,descr:o.desc||null,rules:o.rules||null,cover_url:o.cover||null,barcode:o.barcode||null,location:o.location||null,pages:+o.pages||null,tracks:parseTracks(o.tracks),discogs_id:+o.dgid||null,min_minutes:+o.minmin||null,weight:+o.weight||null,best_players:o.best||null,coop:o.coop==='yes'?true:o.coop==='no'?false:null,min_age:+o.age||null});
-const fromRow=r=>({id:r.id,cat:r.cat,title:r.title,by:r.creator||'',year:r.year||'',genre:r.genre||'',platform:r.platform||'',players:r.players||'',minutes:r.minutes||'',desc:r.descr||'',rules:r.rules||'',cover:r.cover_url||'',barcode:r.barcode||'',location:r.location||'',pages:r.pages||'',tracks:Array.isArray(r.tracks)?r.tracks:[],dgid:r.discogs_id||'',minmin:r.min_minutes||'',weight:r.weight||'',best:r.best_players||'',coop:r.coop===true?'yes':r.coop===false?'no':'',age:r.min_age||'',created:r.created_at||''});
+let BGGCOL=false;
+// Rules tab for board games: the short summary plus links to the rulebook, other written rules, and how-to-play videos
+function rulesBox(it){
+ if(it.cat!=='games')return it.rules?`<details class="tracks howto"><summary>How to play</summary><p>${esc(it.rules)}</p></details>`:'';
+ const q=encodeURIComponent(it.title),L=(h,t,s)=>`<a class="rlink" href="${h}" target="_blank" rel="noopener"><b>${t}</b><small>${s}</small></a>`;
+ return `<details class="tracks howto rules"><summary>Rules</summary>
+ ${it.rules?`<p>${esc(it.rules)}</p>`:'<p class="meta">No summary yet. Fill blanks can add one.</p>'}
+ <div class="rlinks">
+ ${L(it.bggid?`https://boardgamegeek.com/files/thing/${encodeURIComponent(it.bggid)}`:`https://boardgamegeek.com/geeksearch.php?action=search&objecttype=boardgame&q=${q}`,'Rulebook on BoardGameGeek',it.bggid?'Rulebook PDFs and player aids. Free BGG sign-in to download.':'Opens a search. Tap the game, then Files.')}
+ ${L(`https://www.google.com/search?q=${encodeURIComponent('"'+it.title+'" board game rules pdf')}`,'Find written rules','Search the web for a rulebook PDF')}
+ ${L(`https://www.youtube.com/results?search_query=${encodeURIComponent(it.title+' board game how to play')}`,'Watch how to play','How-to-play videos on YouTube')}
+ </div></details>`;
+}
+const toRow=o=>({cat:o.cat,title:o.title,creator:o.by||'',year:+o.year||null,genre:o.genre||null,platform:o.platform||null,players:o.players||null,minutes:+o.minutes||null,descr:o.desc||null,rules:o.rules||null,cover_url:o.cover||null,barcode:o.barcode||null,location:o.location||null,pages:+o.pages||null,tracks:parseTracks(o.tracks),discogs_id:+o.dgid||null,min_minutes:+o.minmin||null,weight:+o.weight||null,best_players:o.best||null,coop:o.coop==='yes'?true:o.coop==='no'?false:null,min_age:+o.age||null,...(BGGCOL?{bgg_id:o.bggid?String(o.bggid):null}:{})});
+const fromRow=r=>({id:r.id,cat:r.cat,title:r.title,by:r.creator||'',year:r.year||'',genre:r.genre||'',platform:r.platform||'',players:r.players||'',minutes:r.minutes||'',desc:r.descr||'',rules:r.rules||'',cover:r.cover_url||'',barcode:r.barcode||'',location:r.location||'',pages:r.pages||'',tracks:Array.isArray(r.tracks)?r.tracks:[],dgid:r.discogs_id||'',minmin:r.min_minutes||'',weight:r.weight||'',best:r.best_players||'',coop:r.coop===true?'yes':r.coop===false?'no':'',age:r.min_age||'',bggid:r.bgg_id||'',created:r.created_at||''});
 async function load(){
  if(DEMO){D=(window.HS_SEED||[]).slice();render();return}
  if(!sb){try{D=JSON.parse(localStorage.getItem('hs-cache')||'[]')}catch(e){D=[]}render();return}
  const {data,error}=await sb.from('items').select('*').order('title');
  if(error){toast('Could not load the shelf: '+error.message);return}
- D=data.map(fromRow);try{localStorage.setItem('hs-cache',JSON.stringify(D))}catch(e){}render();
+ // Only send the BoardGameGeek ID once its column exists in the database
+ BGGCOL=!data.length||'bgg_id' in data[0];D=data.map(fromRow);try{localStorage.setItem('hs-cache',JSON.stringify(D))}catch(e){}render();
 }
 
 /* ---------- views ---------- */
@@ -209,12 +223,12 @@ function tracklistHTML(it){
 function detail(id){
  const it=D.find(i=>i.id===id);if(!it)return;
  const facts=[it.year,it.pages&&it.pages+' pages',it.genre,it.platform,it.players&&it.players+' players'+(it.best&&it.best!==it.players?' · best with '+it.best:''),it.minutes&&timeTxt(it),it.weight&&weightLabel(+it.weight)+' ('+it.weight+'/5)',it.coop==='yes'?'Co-op':it.coop==='no'&&it.cat==='games'?'Competitive':'',it.age&&'Ages '+it.age+'+'].filter(Boolean);
- const bgg=it.cat==='games'?`<p><a class="lnk" href="https://boardgamegeek.com/geeksearch.php?action=search&objecttype=boardgame&q=${encodeURIComponent(it.title)}" target="_blank" rel="noopener">Full rules and reviews on BoardGameGeek</a></p>`:'';
+ 
  sheet(`<div class="hd">${cv(it)}<div style="flex:1"><h2>${esc(it.title)}</h2><div class="meta">${esc(it.by)}</div><div class="badges" style="margin-top:8px">${facts.map(f=>`<span class="badge">${esc(f)}</span>`).join('')}</div></div><button class="x" data-a="close" aria-label="Close">&times;</button></div>
  ${it.location?`<div class="binbig">${/^\d+$/.test(String(it.location).trim())?`Clear bin <b>${esc(String(it.location).trim())}</b>`:`Kept in <b>${esc(it.location)}</b>`}</div>`:''}
  ${it.desc?`<h3>About</h3><p style="margin:0">${esc(it.desc)}</p>`:''}
  ${tracklistHTML(it)}
- ${it.rules?`<details class="tracks howto"><summary>How to play</summary><p>${esc(it.rules)}</p></details>`:''}${bgg}
+ ${rulesBox(it)}
  ${USER||DEMO?`<div class="row"><button class="btn" data-a="edit" data-id="${esc(it.id)}">Edit</button><button class="btn" data-a="del" data-id="${esc(it.id)}">Remove</button></div>`:''}`);
  const h=document.querySelector('.tracks li.hit');if(h)setTimeout(()=>h.scrollIntoView({block:'center',behavior:'smooth'}),150);
 }
@@ -229,7 +243,7 @@ function addForm(pre){
  <div class="status" id="st" aria-live="polite"></div>
  <div class="pv"><div id="cvp"></div><div style="flex:1"><label class="f" for="f_cat">Shelf</label><select id="f_cat">${CATS.map(c=>`<option value="${c.k}"${c.k===p.cat?' selected':''}>${c.n}</option>`).join('')}</select>
  <input id="f_cover" type="hidden" value="${esc(p.cover||'')}"><div class="cvbtns"><span class="cvl">Cover</span><button class="btn sm" data-a="cvweb">Online</button><label class="btn sm" for="cvfile">Photo</label><input id="cvfile" type="file" accept="image/*" hidden><button class="btn sm" data-a="cvclear">Retro art</button></div></div></div>
- <input id="f_id" type="hidden" value="${esc(p.id||'')}"><input id="f_tracks" type="hidden" value="${esc(Array.isArray(p.tracks)&&p.tracks.length?JSON.stringify(p.tracks):'')}"><input id="f_dgid" type="hidden" value="${esc(p.dgid||'')}"><input id="f_barcode" type="hidden" value="${esc(p.barcode||'')}">
+ <input id="f_id" type="hidden" value="${esc(p.id||'')}"><input id="f_tracks" type="hidden" value="${esc(Array.isArray(p.tracks)&&p.tracks.length?JSON.stringify(p.tracks):'')}"><input id="f_dgid" type="hidden" value="${esc(p.dgid||'')}"><input id="f_bggid" type="hidden" value="${esc(p.bggid||'')}"><input id="f_barcode" type="hidden" value="${esc(p.barcode||'')}">
  <div id="flds">${fieldsHTML(p.cat,p)}</div>
  <div class="row savebar"><button class="btn pri" data-a="save" style="flex:1">Save to shelf</button></div>`);
  preview();
@@ -989,8 +1003,8 @@ function pickRelease(rs,it){
 /* ---------- export ---------- */
 async function exportCSV(){
  // Headers match the database columns exactly, so this file can be imported straight back into Supabase.
- const cols=['id','cat','title','by','year','genre','platform','players','minutes','location','pages','desc','rules','cover','barcode','tracks','dgid','minmin','weight','best','coop','age','created'];
- const head=['id','cat','title','creator','year','genre','platform','players','minutes','location','pages','descr','rules','cover_url','barcode','tracks','discogs_id','min_minutes','weight','best_players','coop','min_age','created_at'];
+ const cols=['id','cat','title','by','year','genre','platform','players','minutes','location','pages','desc','rules','cover','barcode','tracks','dgid','minmin','weight','best','coop','age','bggid','created'];
+ const head=['id','cat','title','creator','year','genre','platform','players','minutes','location','pages','descr','rules','cover_url','barcode','tracks','discogs_id','min_minutes','weight','best_players','coop','min_age','bgg_id','created_at'];
  const q=v=>{const t=String(v??'');return /[",\n\r]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t};
  const rows=[head.join(',')].concat(D.slice().sort((a,b)=>a.cat.localeCompare(b.cat)||a.title.localeCompare(b.title)).map(it=>cols.map(c=>q(c==='coop'?(it.coop==='yes'?'true':it.coop==='no'?'false':''):it[c])).join(',')));
  saveCSV(rows,'home-shelf-backup','Home Shelf backup');

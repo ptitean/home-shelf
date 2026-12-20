@@ -331,3 +331,8 @@ body[data-shelf] .top h1{text-shadow:none!important}
 .qtabs button[aria-pressed="true"]{background:#e8742a;color:#fff}
 
 .bkcnew{margin-top:6px}
+
+/* Rules tab links */
+.rlinks{display:grid;gap:8px;margin-top:10px}
+.rlink{display:block;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:inherit;text-decoration:none}
+.rlink b{display:block}.rlink small{opacity:.75}

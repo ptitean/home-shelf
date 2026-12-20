@@ -69,3 +69,6 @@ alter table public.items add column if not exists weight real;
 alter table public.items add column if not exists best_players text;
 alter table public.items add column if not exists coop boolean;
 alter table public.items add column if not exists min_age int;
+
+-- BoardGameGeek ID, so a game links straight to its page and rulebook files
+alter table items add column if not exists bgg_id text;
