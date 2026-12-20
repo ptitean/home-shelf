@@ -164,7 +164,7 @@ function rulesBox(it){
  if(it.cat!=='games')return it.rules?`<details class="tracks howto"><summary>How to play</summary><p>${esc(it.rules)}</p></details>`:'';
  const q=encodeURIComponent(it.title),L=(h,t,s)=>`<a class="rlink" href="${h}" target="_blank" rel="noopener"><b>${t}</b><small>${s}</small></a>`;
  return `<details class="tracks howto rules"><summary>Rules</summary>
- ${it.rules?`<p>${esc(it.rules)}</p>`:'<p class="meta">No summary yet. Fill blanks can add one.</p>'}
+ ${it.rules?`<p>${esc(it.rules)}</p>`:USER||DEMO?`<div class="rsum" id="rsum"><p class="meta" style="margin:0 0 8px">No summary yet.</p><button class="btn" data-a="rulesum" data-rid="${esc(it.id)}">Find a summary</button></div>`:'<p class="meta">No summary yet.</p>'}
  <div class="rlinks">
  ${L(`https://www.google.com/search?q=${encodeURIComponent('"'+it.title+'" board game rules pdf')}`,'Find written rules','Search the web for a rulebook PDF')}
  ${L(`https://www.youtube.com/results?search_query=${encodeURIComponent(it.title+' board game how to play')}`,'Watch how to play','How-to-play videos on YouTube')}
@@ -1074,6 +1074,11 @@ document.addEventListener('click',e=>{
  if(a==='ltrgo'){const L=t.dataset.l;close();const d=$('ltr-'+(L==='#'?'num':L));if(d)d.scrollIntoView({behavior:'smooth',block:'start'});return}
  if(a==='dgnone'){const st=$('st');st.textContent='Try adding more to the search (like the author or artist) and tap Look up, or fill it in below.';$('look').focus();return}
  if(a==='qlgo'){qlgo();return}
+ if(a==='rulesum'){const it=D.find(i=>String(i.id)===t.dataset.rid);if(!it)return;t.disabled=true;t.textContent='Looking…';
+  (async()=>{const o=await gameRules({title:it.title});const box=$('rsum');
+   if(!o.rules){if(box)box.innerHTML='<p class="meta" style="margin:0">No summary found online for this game. The links below have the full rules.</p>';return}
+   if(!DEMO){const {error}=await sb.from('items').update({rules:o.rules}).eq('id',it.id);if(error){if(box)box.innerHTML=`<p class="meta" style="margin:0">Could not save: ${esc(error.message)}</p>`;return}}
+   it.rules=o.rules;if(box)box.outerHTML=`<p>${esc(o.rules)}</p>`;if(!DEMO)load()})();return}
  if(a==='qmode'){qmode(t.dataset.m,true);return}
  if(a==='qlshow'){const n=+t.dataset.i,q=CNQ[n];if(!q)return;q.li.className='qi pick';q.li.innerHTML=`<span><b>${esc(q.line)}</b><small>Tap the one you have.</small></span>`+q.list.map((r,j)=>qlOpt(q,r,j,n)).join('')+`<button class="btn" data-a="cnskip" data-i="${n}">None of these</button>`;return}
  if(a==='qlpick'){const n=+t.dataset.i,q=CNQ[n];if(!q)return;q.r=q.list[+t.dataset.j];qlSave(n).then(()=>{const w=qlWaiting();if($('st'))$('st').textContent=w?w+' still waiting for you to pick.':'All set.'});return}
