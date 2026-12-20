@@ -179,7 +179,7 @@ async function load(){
  const {data,error}=await sb.from('items').select('*').order('title');
  if(error){toast('Could not load the shelf: '+error.message);return}
  // Only send the BoardGameGeek ID once its column exists in the database
- BGGCOL=!data.length||'bgg_id' in data[0];D=data.map(fromRow);try{localStorage.setItem('hs-cache',JSON.stringify(D))}catch(e){}render();
+ BGGCOL=!data.length||'bgg_id' in data[0];D=data.map(fromRow);bggBtn();try{localStorage.setItem('hs-cache',JSON.stringify(D))}catch(e){}render();
 }
 
 /* ---------- views ---------- */
@@ -191,7 +191,7 @@ function shelfBand(c){
  if(c.k&&ICON[c.k])$('ttl').innerHTML=`<span class="bicon">${ICON[c.k]}</span><span class="btxt">${esc(c.n)}</span>`;
 }
 const setVT=()=>{};
-function render(){
+function render(){bggBtn();
  const k=(location.hash||'').slice(1),cat=CATS.find(c=>c.k===k),q=$('q').value.trim().toLowerCase(),main=$('main');
  $('back').hidden=!cat&&!q;
  document.body.classList.toggle('picking',k==='pick');
@@ -1032,7 +1032,30 @@ async function doSignIn(){
  const {error}=await sb.auth.signInWithPassword({email:$('si_e').value.trim(),password:$('si_p').value});
  if(error){$('st').textContent=error.message;return}close();toast('Signed in');
 }
-function ui(){$('fab').hidden=!(USER||DEMO);$('exp').hidden=!(USER||DEMO);if($('exph'))$('exph').hidden=!(USER||DEMO);$('who').hidden=DEMO;$('who').textContent=USER?'Sign out':'Owner sign in';render()}
+// ONE-TIME TOOL (remove after use): look up the BoardGameGeek ID for games added before IDs were saved
+const noBgg=()=>D.filter(i=>i.cat==='games'&&!i.bggid);
+function bggBtn(){const b=$('bggfill');if(!b)return;const n=noBgg().length;b.hidden=!(USER&&BGGCOL&&n);b.textContent=`Fill in BoardGameGeek IDs (${n} games)`}
+async function bggFill(){
+ const list=noBgg();if(!list.length)return;
+ sheet(`<div class="hd"><h2 style="flex:1">BoardGameGeek IDs</h2><button class="x" data-a="close" aria-label="Close">&times;</button></div><p class="meta" style="margin:0 0 8px">Matching each game to its BoardGameGeek page. Only the ID is saved; nothing else changes.</p><div class="status" id="st"></div><div class="qlist" id="qlist"></div>`);
+ let ok=0,miss=0,check=0;
+ for(const [n,g] of list.entries()){
+  if(!$('st'))return; // sheet closed
+  $('st').textContent=`Checking ${n+1} of ${list.length}…`;
+  const li=document.createElement('div');li.className='qi t';li.textContent=g.title+'…';$('qlist').prepend(li);
+  let c=[];try{c=await bggCands(g.title);if(!c.length&&/[:(]/.test(g.title))c=await bggCands(g.title.split(/[:(]/)[0].trim())}catch(e){}
+  if(!c.length){miss++;li.className='qi n';li.innerHTML=`<span><b>${esc(g.title)}</b><small>Not found on BoardGameGeek</small></span><span></span>`;continue}
+  // Same year wins; otherwise the most played
+  const yr=+g.year||0,hit=(yr&&c.find(x=>+x.year===yr))||c[0],sure=c.length===1||(yr&&+hit.year===yr);
+  const {error}=await sb.from('items').update({bgg_id:String(hit.bggid)}).eq('id',g.id);
+  if(error){miss++;li.className='qi n';li.innerHTML=`<span><b>${esc(g.title)}</b><small>Could not save: ${esc(error.message)}</small></span><span></span>`;continue}
+  g.bggid=String(hit.bggid);ok++;if(!sure)check++;
+  li.className='qi';li.innerHTML=`<span><b>${esc(g.title)}</b><small>${sure?'Matched':'Best guess, check it'}: ${esc(hit.title)}${hit.year?' ('+hit.year+')':''}</small></span><a class="btn sm" href="https://boardgamegeek.com/boardgame/${esc(hit.bggid)}" target="_blank" rel="noopener">View</a>`;
+ }
+ if($('st'))$('st').textContent=`Done. ${ok} matched${check?`, ${check} best guesses to check`:''}${miss?`, ${miss} not found`:''}.`;
+ bggBtn();load();
+}
+function ui(){bggBtn();$('fab').hidden=!(USER||DEMO);$('exp').hidden=!(USER||DEMO);if($('exph'))$('exph').hidden=!(USER||DEMO);$('who').hidden=DEMO;$('who').textContent=USER?'Sign out':'Owner sign in';render()}
 
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{
@@ -1075,6 +1098,7 @@ document.addEventListener('click',e=>{
  if(a==='ltrgo'){const L=t.dataset.l;close();const d=$('ltr-'+(L==='#'?'num':L));if(d)d.scrollIntoView({behavior:'smooth',block:'start'});return}
  if(a==='dgnone'){const st=$('st');st.textContent='Try adding more to the search (like the author or artist) and tap Look up, or fill it in below.';$('look').focus();return}
  if(a==='qlgo'){qlgo();return}
+ if(a==='bggfill'){bggFill();return}
  if(a==='qmode'){qmode(t.dataset.m,true);return}
  if(a==='qlshow'){const n=+t.dataset.i,q=CNQ[n];if(!q)return;q.li.className='qi pick';q.li.innerHTML=`<span><b>${esc(q.line)}</b><small>Tap the one you have.</small></span>`+q.list.map((r,j)=>qlOpt(q,r,j,n)).join('')+`<button class="btn" data-a="cnskip" data-i="${n}">None of these</button>`;return}
  if(a==='qlpick'){const n=+t.dataset.i,q=CNQ[n];if(!q)return;q.r=q.list[+t.dataset.j];qlSave(n).then(()=>{const w=qlWaiting();if($('st'))$('st').textContent=w?w+' still waiting for you to pick.':'All set.'});return}
