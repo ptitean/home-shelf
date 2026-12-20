@@ -159,14 +159,13 @@ let D=[],F={},sb=null,USER=null,QR=null;
 /* ---------- data ---------- */
 const parseTracks=v=>{if(Array.isArray(v))return v.length?v:null;try{const a=JSON.parse(v||'null');return Array.isArray(a)&&a.length?a:null}catch(e){return null}};
 let BGGCOL=false;
-// Rules tab for board games: the short summary plus links to the rulebook, other written rules, and how-to-play videos
+// Rules tab for board games: the short summary plus links to written rules and how-to-play videos
 function rulesBox(it){
  if(it.cat!=='games')return it.rules?`<details class="tracks howto"><summary>How to play</summary><p>${esc(it.rules)}</p></details>`:'';
  const q=encodeURIComponent(it.title),L=(h,t,s)=>`<a class="rlink" href="${h}" target="_blank" rel="noopener"><b>${t}</b><small>${s}</small></a>`;
  return `<details class="tracks howto rules"><summary>Rules</summary>
  ${it.rules?`<p>${esc(it.rules)}</p>`:'<p class="meta">No summary yet. Fill blanks can add one.</p>'}
  <div class="rlinks">
- ${L(it.bggid?`https://boardgamegeek.com/files/thing/${encodeURIComponent(it.bggid)}`:`https://boardgamegeek.com/geeksearch.php?action=search&objecttype=boardgame&q=${q}`,'Rulebook on BoardGameGeek',it.bggid?'Rulebook PDFs and player aids. Free BGG sign-in to download.':'Opens a search. Tap the game, then Files.')}
  ${L(`https://www.google.com/search?q=${encodeURIComponent('"'+it.title+'" board game rules pdf')}`,'Find written rules','Search the web for a rulebook PDF')}
  ${L(`https://www.youtube.com/results?search_query=${encodeURIComponent(it.title+' board game how to play')}`,'Watch how to play','How-to-play videos on YouTube')}
  </div></details>`;
