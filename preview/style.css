@@ -343,3 +343,4 @@ body[data-shelf] .top h1{text-shadow:none!important}
 .result .taphint{opacity:.7;font-size:12px}
 /* Look something up tile */
 .looktile .lkic{font-size:34px;line-height:1;flex:none}
+.reelwin.tap{cursor:pointer}

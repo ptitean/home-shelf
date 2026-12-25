@@ -978,7 +978,7 @@ function renderPick(){
  </div>`:''}
  <div class="jukebox"><svg class="jbtop" viewBox="0 0 200 74" aria-hidden="true"><path d="M8 72 A92 66.2 0 0 1 192 72 Z" fill="#24150c"/><path d="M8 72 A92 66.2 0 0 1 192 72" fill="none" stroke="#c2452d" stroke-width="8"/><path d="M17 72 A83 59.8 0 0 1 183 72" fill="none" stroke="#e8742a" stroke-width="8"/><path d="M26 72 A74 53.3 0 0 1 174 72" fill="none" stroke="#f2b134" stroke-width="8"/><path d="M35 72 A65 46.8 0 0 1 165 72" fill="none" stroke="#7a8b3a" stroke-width="8"/><path d="M44 72 A56 40.3 0 0 1 156 72" fill="none" stroke="#2f7f7a" stroke-width="8"/><path d="M52 72 A48 34.6 0 0 1 148 72 Z" fill="#3b2314"/><g fill="#f6e7c8" opacity=".55"><circle cx="70" cy="62" r="3"/><circle cx="85" cy="54" r="3"/><circle cx="100" cy="51" r="3"/><circle cx="115" cy="54" r="3"/><circle cx="130" cy="62" r="3"/></g></svg>
   <div class="mixcount"><b>${m.length}</b> ${m.length===1?'thing':'things'} in the mix${NOPE.size?`<small>${NOPE.size} skipped tonight</small>`:''}</div>
-  <div class="reelwin"><div class="reel" id="reel">${PICKED&&m.find(i=>i.id===PICKED)?`<div class="rc">${cv(m.find(i=>i.id===PICKED))}</div>`:`<div class="rc empty">${m.length?'Ready when you are':'Nothing fits. Loosen the filters.'}</div>`}</div><div class="pointer l"></div><div class="pointer r"></div></div>
+  <div class="reelwin${PICKED&&m.find(i=>i.id===PICKED)?' tap':''}"${PICKED&&m.find(i=>i.id===PICKED)?` data-a="open" data-id="${esc(PICKED)}" role="button" tabindex="0" aria-label="${esc(m.find(i=>i.id===PICKED).title)}. Tap for details"`:''}><div class="reel" id="reel">${PICKED&&m.find(i=>i.id===PICKED)?`<div class="rc">${cv(m.find(i=>i.id===PICKED))}</div>`:`<div class="rc empty">${m.length?'Ready when you are':'Nothing fits. Loosen the filters.'}</div>`}</div><div class="pointer l"></div><div class="pointer r"></div></div>
   <button class="spin" data-a="spin"${m.length?'':' disabled'}>${PICKED?'Spin again':'Spin'}</button>
  </div>
  <div id="pickres">${PICKED?resultHTML(D.find(i=>i.id===PICKED)):''}</div>
@@ -986,18 +986,22 @@ function renderPick(){
 }
 function resultHTML(it){
  if(!it)return '';
- return `<div class="result" data-a="open" data-id="${esc(it.id)}" role="button" tabindex="0" aria-label="${esc(it.title)}. Tap for details"><div class="rcv">${cv(it)}</div><b>${esc(it.title)}</b><span>${esc(it.by||'')}${it.year?' · '+esc(it.year):''}</span>${it.location?`<div class="binbig">${/^\d+$/.test(String(it.location).trim())?`Clear bin <b>${esc(String(it.location).trim())}</b>`:`Kept in <b>${esc(it.location)}</b>`}</div>`:`<small>${esc(C(it.cat).n)}</small>`}
- <div class="row"><button class="btn" data-a="nope" data-id="${esc(it.id)}">Not tonight</button><button class="btn pri" data-id="${esc(it.id)}" data-a="open">Open details</button></div><small class="taphint">Tap the card for details</small></div>`;
+ return `<div class="result" data-a="open" data-id="${esc(it.id)}" role="button" tabindex="0" aria-label="${esc(it.title)}. Tap for details"><b>${esc(it.title)}</b><span>${esc(it.by||'')}${it.year?' · '+esc(it.year):''}</span>${it.location?`<div class="binbig">${/^\d+$/.test(String(it.location).trim())?`Clear bin <b>${esc(String(it.location).trim())}</b>`:`Kept in <b>${esc(it.location)}</b>`}</div>`:`<small>${esc(C(it.cat).n)}</small>`}
+ <div class="row"><button class="btn" data-a="nope" data-id="${esc(it.id)}">Not tonight</button></div><small class="taphint">Tap the picture for details</small></div>`;
 }
+// The picture in the jukebox window opens the details once it stops
+function markWin(it){const w=document.querySelector('.reelwin');if(!w)return;
+ if(it){w.dataset.a='open';w.dataset.id=it.id;w.setAttribute('role','button');w.tabIndex=0;w.setAttribute('aria-label',it.title+'. Tap for details');w.classList.add('tap')}
+ else{delete w.dataset.a;delete w.dataset.id;w.removeAttribute('role');w.removeAttribute('tabindex');w.removeAttribute('aria-label');w.classList.remove('tap')}}
 function spin(){
  if(SPIN)return;const m=mix();if(!m.length)return;
  const win=m[Math.floor(Math.random()*m.length)],reel=$('reel'),N=Math.min(34,Math.max(18,m.length*2));
  const seq=[];for(let i=0;i<N;i++)seq.push(m[Math.floor(Math.random()*m.length)]);seq.push(win);
  reel.style.transition='none';reel.style.transform='translateY(0)';
  reel.innerHTML=seq.map(it=>`<div class="rc">${cv(it)}</div>`).join('');
- $('pickres').innerHTML='';SPIN=true;
+ $('pickres').innerHTML='';SPIN=true;markWin(null);
  const h=reel.firstElementChild.getBoundingClientRect().height,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
- const done=()=>{SPIN=false;PICKED=win.id;try{navigator.vibrate&&navigator.vibrate([30,40,60])}catch(e){}$('pickres').innerHTML=resultHTML(win);const b=document.querySelector('.spin');if(b){b.textContent='Spin again';b.disabled=false}};
+ const done=()=>{SPIN=false;PICKED=win.id;markWin(win);try{navigator.vibrate&&navigator.vibrate([30,40,60])}catch(e){}$('pickres').innerHTML=resultHTML(win);const b=document.querySelector('.spin');if(b){b.textContent='Spin again';b.disabled=false}};
  const b=document.querySelector('.spin');if(b){b.disabled=true;b.textContent='Spinning…'}
  if(reduce){reel.style.transform=`translateY(${-h*seq.length+h}px)`;done();return}
  requestAnimationFrame(()=>requestAnimationFrame(()=>{reel.style.transition='transform 3.4s cubic-bezier(.12,.72,.18,1)';reel.style.transform=`translateY(${-h*(seq.length-1)}px)`}));
