@@ -1,7 +1,8 @@
 // Home Shelf version history. Newest first. Every "ship it" adds a line here.
 // New feature: middle number goes up (1.10 -> 1.11). Small fix: third number (1.11 -> 1.11.1). Big redesign: 2.0.
-window.HS_VERSION = '1.21.4';
+window.HS_VERSION = '1.22';
 window.HS_HISTORY = [
+  ['1.22', '2026-12-25', 'Look something up: scan or type a game, book or album to see its info without saving; jukebox result card opens the details'],
   ['1.21.4', '2026-12-20', 'Rules tab: Find a summary button right where the summary is missing'],
   ['1.21.3', '2026-12-20', 'Removed the one-time BoardGameGeek ID tool'],
   ['1.21.2', '2026-12-20', 'Rules tab: removed the BoardGameGeek files link'],

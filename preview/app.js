@@ -164,7 +164,7 @@ function rulesBox(it){
  if(it.cat!=='games')return it.rules?`<details class="tracks howto"><summary>How to play</summary><p>${esc(it.rules)}</p></details>`:'';
  const q=encodeURIComponent(it.title),L=(h,t,s)=>`<a class="rlink" href="${h}" target="_blank" rel="noopener"><b>${t}</b><small>${s}</small></a>`;
  return `<details class="tracks howto rules"><summary>Rules</summary>
- ${it.rules?`<p>${esc(it.rules)}</p>`:USER||DEMO?`<div class="rsum" id="rsum"><p class="meta" style="margin:0 0 8px">No summary yet.</p><button class="btn" data-a="rulesum" data-rid="${esc(it.id)}">Find a summary</button></div>`:'<p class="meta">No summary yet.</p>'}
+ ${it.rules?`<p>${esc(it.rules)}</p>`:(USER||DEMO)&&it.id?`<div class="rsum" id="rsum"><p class="meta" style="margin:0 0 8px">No summary yet.</p><button class="btn" data-a="rulesum" data-rid="${esc(it.id)}">Find a summary</button></div>`:'<p class="meta">No summary yet.</p>'}
  <div class="rlinks">
  ${L(`https://www.google.com/search?q=${encodeURIComponent('"'+it.title+'" board game rules pdf')}`,'Find written rules','Search the web for a rulebook PDF')}
  ${L(`https://www.youtube.com/results?search_query=${encodeURIComponent(it.title+' board game how to play')}`,'Watch how to play','How-to-play videos on YouTube')}
@@ -199,7 +199,7 @@ function render(){
  if(q){D.forEach(i=>{const h=(i.tracks||[]).filter(t=>String(t.t||'').toLowerCase().includes(q));if(h.length)HITS[i.id]=h});const r=D.filter(i=>[i.title,i.by,i.genre,i.platform,i.location&&bin(i.location),...(i.tracks||[]).map(t=>t.t)].join(' ').toLowerCase().includes(q));setTitle('Search');shelfBand({n:'Search'});$('sub').textContent=r.length+' found';$('q').placeholder='Search everything';main.innerHTML=(r.length?items(r):'<p class="empty">Nothing matches that yet.</p>');return}
  if(!cat){
   setVT(false);shelfBand(null);$('q').placeholder='Search everything';$('ttl').textContent='Home Shelf';$('sub').textContent=D.length+(D.length===1?' thing':' things')+' on the shelves';
-  main.innerHTML=`<div class="tiles">${CATS.map(c=>{const n=D.filter(i=>i.cat===c.k).length;return `<button class="tile" data-k="${c.k}" style="background:${c.bg};color:${c.fg}">${ICON[c.k]}<b>${c.n}</b><span>${n} ${n===1?'item':'items'}</span></button>`}).join('')}</div><button class="tile picktile" data-k="pick">${ICON.pick}<span class="pt"><b>Can't decide?</b><span>Spin the jukebox for something to hear, play or read</span></span><i class="go" aria-hidden="true">›</i></button>${DEMO?'<p class="note">Preview with sample items. Add your Supabase details to config.js to make it yours.</p>':''}`;
+  main.innerHTML=`<div class="tiles">${CATS.map(c=>{const n=D.filter(i=>i.cat===c.k).length;return `<button class="tile" data-k="${c.k}" style="background:${c.bg};color:${c.fg}">${ICON[c.k]}<b>${c.n}</b><span>${n} ${n===1?'item':'items'}</span></button>`}).join('')}</div><button class="tile picktile" data-k="pick">${ICON.pick}<span class="pt"><b>Can't decide?</b><span>Spin the jukebox for something to hear, play or read</span></span><i class="go" aria-hidden="true">›</i></button><button class="tile picktile looktile" data-a="lookup"><svg viewBox="0 0 110 66" aria-hidden="true"><path d="M70 46l22 17" stroke="#e8742a" stroke-width="13" stroke-linecap="round"/><circle cx="50" cy="29" r="26" fill="#2b4f57" stroke="#f3b23a" stroke-width="8"/><path d="M36 24a15 15 0 0 1 13-10" fill="none" stroke="#f6e7c8" stroke-width="6" stroke-linecap="round"/></svg><span class="pt"><b>Look something up</b><span>Scan or type a game, book or album to see its info. Nothing is saved.</span></span><i class="go" aria-hidden="true">›</i></button>${DEMO?'<p class="note">Preview with sample items. Add your Supabase details to config.js to make it yours.</p>':''}`;
   return;
  }
  SORT=sortFor(k);
@@ -221,17 +221,44 @@ function tracklistHTML(it){
 }
 function detail(id){
  const it=D.find(i=>i.id===id);if(!it)return;
+ sheet(infoHTML(it,USER||DEMO?`<div class="row"><button class="btn" data-a="edit" data-id="${esc(it.id)}">Edit</button><button class="btn" data-a="del" data-id="${esc(it.id)}">Remove</button></div>`:''));
+ const h=document.querySelector('.tracks li.hit');if(h)setTimeout(()=>h.scrollIntoView({block:'center',behavior:'smooth'}),150);
+}
+function infoHTML(it,actions){
  const facts=[it.year,it.pages&&it.pages+' pages',it.genre,it.platform,it.players&&it.players+' players'+(it.best&&it.best!==it.players?' · best with '+it.best:''),it.minutes&&timeTxt(it),it.weight&&weightLabel(+it.weight)+' ('+it.weight+'/5)',it.coop==='yes'?'Co-op':it.coop==='no'&&it.cat==='games'?'Competitive':'',it.age&&'Ages '+it.age+'+'].filter(Boolean);
  
- sheet(`<div class="hd">${cv(it)}<div style="flex:1"><h2>${esc(it.title)}</h2><div class="meta">${esc(it.by)}</div><div class="badges" style="margin-top:8px">${facts.map(f=>`<span class="badge">${esc(f)}</span>`).join('')}</div></div><button class="x" data-a="close" aria-label="Close">&times;</button></div>
+ return `<div class="hd">${cv(it)}<div style="flex:1"><h2>${esc(it.title)}</h2><div class="meta">${esc(it.by)}</div><div class="badges" style="margin-top:8px">${facts.map(f=>`<span class="badge">${esc(f)}</span>`).join('')}</div></div><button class="x" data-a="close" aria-label="Close">&times;</button></div>
  ${it.location?`<div class="binbig">${/^\d+$/.test(String(it.location).trim())?`Clear bin <b>${esc(String(it.location).trim())}</b>`:`Kept in <b>${esc(it.location)}</b>`}</div>`:''}
  ${it.desc?`<h3>About</h3><p style="margin:0">${esc(it.desc)}</p>`:''}
  ${tracklistHTML(it)}
  ${rulesBox(it)}
- ${USER||DEMO?`<div class="row"><button class="btn" data-a="edit" data-id="${esc(it.id)}">Edit</button><button class="btn" data-a="del" data-id="${esc(it.id)}">Remove</button></div>`:''}`);
- const h=document.querySelector('.tracks li.hit');if(h)setTimeout(()=>h.scrollIntoView({block:'center',behavior:'smooth'}),150);
+ ${actions||''}`;
 }
 
+/* ---------- Look something up: info only, nothing saved ---------- */
+let LKCH=null,LKCAT='games',LKIT=null;
+function lookup(cat){
+ stopScan();LKCAT=cat||LKCAT;
+ sheet(`<div class="hd"><h2 style="flex:1">Look something up</h2><button class="x" data-a="close" aria-label="Close">&times;</button></div>
+ <p class="meta" style="margin:0 0 8px">See a game, book or album's info without adding it to your shelves.</p>
+ <select id="lk_cat" aria-label="What is it">${CATS.map(c=>`<option value="${c.k}"${c.k===LKCAT?' selected':''}>${c.n}</option>`).join('')}</select>
+ <div class="row"><button class="btn pri big" data-a="lkscan" style="flex:1">Scan a barcode</button></div>
+ <div class="or"><input id="lk_q" type="text" placeholder="Or type the name" aria-label="Name to look up"><button class="btn" data-a="lkgo">Look up</button></div>
+ <div id="reader" hidden></div><div class="status" id="st" aria-live="polite"></div>`);
+}
+async function lkShow(o){
+ LKIT=o;const own=findDup(o);
+ const acts=`${own?`<p class="note" style="margin:12px 0 0">You own this${own.location?' · '+esc(own.location):''}.</p>`:''}<div class="row"><button class="btn" data-a="lkback">Look up another</button>${(USER||DEMO)&&!own?'<button class="btn pri" data-a="lkadd">Add to my shelf</button>':''}</div>`;
+ sheet(infoHTML(o,acts));
+}
+async function lkRun(fn){
+ const st=$('st');st.textContent='Looking it up…';LKCAT=$('lk_cat').value;
+ let r={};try{r=await fn()}catch(e){}
+ if(!$('lk_cat'))return; // closed
+ if(r.list&&r.list.length){LKCH=r.list;st.innerHTML=`<div class="dupbox dgch"><b>${r.list.length} matches</b><span>Tap the one you have.</span>${r.list.map((x,j)=>qlOpt({cat:LKCAT},x,j,0).replace('data-a="qlpick"','data-a="lkpick"')).join('')}</div>`;return}
+ if(r.o&&r.o.title){r.o.cat=r.o.cat||LKCAT;lkShow(r.o);return}
+ st.textContent=LKCAT==='games'?'No match. Board game barcodes are often missing from the free databases, so try typing the name.':'No match. Try typing the name, or add more words like the author or artist.';
+}
 /* ---------- add / edit ---------- */
 function addForm(pre){
  const k=(location.hash||'').slice(1),p=pre||{cat:CATS.some(c=>c.k===k)?k:'records'};
@@ -959,8 +986,8 @@ function renderPick(){
 }
 function resultHTML(it){
  if(!it)return '';
- return `<div class="result"><b>${esc(it.title)}</b><span>${esc(it.by||'')}${it.year?' · '+esc(it.year):''}</span>${it.location?`<div class="binbig">${/^\d+$/.test(String(it.location).trim())?`Clear bin <b>${esc(String(it.location).trim())}</b>`:`Kept in <b>${esc(it.location)}</b>`}</div>`:`<small>${esc(C(it.cat).n)}</small>`}
- <div class="row"><button class="btn" data-a="nope" data-id="${esc(it.id)}">Not tonight</button><button class="btn pri" data-id="${esc(it.id)}" data-a="open">Open details</button></div></div>`;
+ return `<div class="result" data-a="open" data-id="${esc(it.id)}" role="button" tabindex="0" aria-label="${esc(it.title)}. Tap for details"><div class="rcv">${cv(it)}</div><b>${esc(it.title)}</b><span>${esc(it.by||'')}${it.year?' · '+esc(it.year):''}</span>${it.location?`<div class="binbig">${/^\d+$/.test(String(it.location).trim())?`Clear bin <b>${esc(String(it.location).trim())}</b>`:`Kept in <b>${esc(it.location)}</b>`}</div>`:`<small>${esc(C(it.cat).n)}</small>`}
+ <div class="row"><button class="btn" data-a="nope" data-id="${esc(it.id)}">Not tonight</button><button class="btn pri" data-id="${esc(it.id)}" data-a="open">Open details</button></div><small class="taphint">Tap the card for details</small></div>`;
 }
 function spin(){
  if(SPIN)return;const m=mix();if(!m.length)return;
@@ -1074,6 +1101,12 @@ document.addEventListener('click',e=>{
  if(a==='ltrgo'){const L=t.dataset.l;close();const d=$('ltr-'+(L==='#'?'num':L));if(d)d.scrollIntoView({behavior:'smooth',block:'start'});return}
  if(a==='dgnone'){const st=$('st');st.textContent='Try adding more to the search (like the author or artist) and tap Look up, or fill it in below.';$('look').focus();return}
  if(a==='qlgo'){qlgo();return}
+ if(a==='lookup'){lookup();return}
+ if(a==='lkgo'){const q=$('lk_q').value.trim();if(!q){$('lk_q').focus();return}stopScan();lkRun(()=>qlFind(q,$('lk_cat').value));return}
+ if(a==='lkscan'){if(QR){stopScan();return}$('st').textContent='Point the camera at the barcode.';startScan(code=>lkRun(async()=>{const o=await resolveCode(code,$('lk_cat').value,true);return o&&o.choices?{list:o.choices}:{o}}),false);return}
+ if(a==='lkpick'){const r=LKCH&&LKCH[+t.dataset.j];if(!r)return;$('st').textContent='Getting the details…';qlResolve({cat:LKCAT},r).then(o=>{o.cat=o.cat||LKCAT;lkShow(o)});return}
+ if(a==='lkback'){lookup();return}
+ if(a==='lkadd'){const o=LKIT;if(!o)return;close();addForm(Object.assign({},o));$('st').textContent='Filled in. Check it, then tap Save.';return}
  if(a==='rulesum'){const it=D.find(i=>String(i.id)===t.dataset.rid);if(!it)return;t.disabled=true;t.textContent='Looking…';
   (async()=>{const o=await gameRules({title:it.title});const box=$('rsum');
    if(!o.rules){if(box)box.innerHTML='<p class="meta" style="margin:0">No summary found online for this game. The links below have the full rules.</p>';return}

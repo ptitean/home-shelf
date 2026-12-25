@@ -336,3 +336,10 @@ body[data-shelf] .top h1{text-shadow:none!important}
 .rlinks{display:grid;gap:8px;margin-top:10px}
 .rlink{display:block;padding:10px 12px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:inherit;text-decoration:none}
 .rlink b{display:block}.rlink small{opacity:.75}
+
+/* Jukebox result is tappable */
+.result{cursor:pointer}
+.result .rcv{width:96px;margin-bottom:4px}
+.result .taphint{opacity:.7;font-size:12px}
+/* Look something up tile */
+.looktile .lkic{font-size:34px;line-height:1;flex:none}
