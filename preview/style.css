@@ -401,3 +401,14 @@ body[data-shelf] .top h1{text-shadow:none!important}
 .rvg i:nth-child(odd){background:#4a2e1a}
 .rvg i.off{opacity:0}
 .ncimg.reveal{width:160px}
+
+/* Mascots */
+.masc{display:block;margin:0 auto;height:auto;pointer-events:none;user-select:none}
+.masc.big{width:min(240px,70%);margin-bottom:6px}
+.masc.sm{width:64px;display:inline-block;vertical-align:middle;margin:0 8px 0 0}
+div.empty{text-align:center;padding:20px 0}div.empty .masc{width:min(200px,60%);margin-bottom:4px}div.empty p{margin:0}
+.qzfb{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px}
+.qzfew{display:flex;align-items:center;gap:6px;text-align:left}
+@keyframes mascpop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+.qzfb .masc,.qzdone .masc{animation:mascpop .35s cubic-bezier(.3,1.4,.5,1)}
+@media (prefers-reduced-motion:reduce){.qzfb .masc,.qzdone .masc{animation:none}}

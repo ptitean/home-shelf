@@ -241,7 +241,7 @@ function render(){
  document.body.classList.toggle('picking',k==='pick');
  if(k==='pick'){$('q').value='';if(!SPIN)renderPick();return}
  HITS={};
- if(q){D.forEach(i=>{const h=(i.tracks||[]).filter(t=>String(t.t||'').toLowerCase().includes(q));if(h.length)HITS[i.id]=h});const r=D.filter(i=>[i.title,i.by,i.genre,i.platform,i.location&&bin(i.location),...(i.tracks||[]).map(t=>t.t)].join(' ').toLowerCase().includes(q));setTitle('Search');shelfBand({n:'Search'});$('sub').textContent=r.length+' found';$('q').placeholder='Search everything';main.innerHTML=(r.length?items(r):'<p class="empty">Nothing matches that yet.</p>');return}
+ if(q){D.forEach(i=>{const h=(i.tracks||[]).filter(t=>String(t.t||'').toLowerCase().includes(q));if(h.length)HITS[i.id]=h});const r=D.filter(i=>[i.title,i.by,i.genre,i.platform,i.location&&bin(i.location),...(i.tracks||[]).map(t=>t.t)].join(' ').toLowerCase().includes(q));setTitle('Search');shelfBand({n:'Search'});$('sub').textContent=r.length+' found';$('q').placeholder='Search everything';main.innerHTML=(r.length?items(r):`<div class="empty">${masc('empty')}<p>Nothing matches that yet.</p></div>`);return}
  if(!cat){
   setVT(false);shelfBand(null);$('q').placeholder='Search everything';$('ttl').textContent='Home Shelf';$('sub').textContent=D.length+(D.length===1?' thing':' things')+' on the shelves';
   main.innerHTML=`<div class="tiles">${CATS.map(c=>{const n=D.filter(i=>i.cat===c.k).length;return `<button class="tile" data-k="${c.k}" style="background:${c.bg};color:${c.fg}">${ICON[c.k]}<b>${c.n}</b><span>${n} ${n===1?'item':'items'}</span></button>`}).join('')}</div><button class="tile picktile" data-k="pick">${ICON.pick}<span class="pt"><b>Can't decide?</b><span>Spin the jukebox for something to hear, play or read</span></span><i class="go" aria-hidden="true">›</i></button><button class="tile picktile quiztile" data-a="quiz"><svg viewBox="0 0 110 66" aria-hidden="true"><rect x="20" y="10" width="44" height="50" rx="6" fill="#2b4f57" stroke="#f3b23a" stroke-width="5" transform="rotate(-10 42 35)"/><rect x="46" y="8" width="44" height="50" rx="6" fill="#f6e7c8" stroke="#e8742a" stroke-width="5" transform="rotate(8 68 33)"/><path d="M62 26q6-8 13-2t-4 12v4" fill="none" stroke="#3b2314" stroke-width="5" stroke-linecap="round" transform="rotate(8 68 33)"/><circle cx="71" cy="49" r="3" fill="#3b2314" transform="rotate(8 68 33)"/></svg><span class="pt"><b>Learn your shelves</b><span>Flashcards and a quiz built from what you own.</span></span><i class="go" aria-hidden="true">›</i></button><button class="tile picktile looktile" data-a="lookup"><svg viewBox="0 0 110 66" aria-hidden="true"><path d="M70 46l22 17" stroke="#e8742a" stroke-width="13" stroke-linecap="round"/><circle cx="50" cy="29" r="26" fill="#2b4f57" stroke="#f3b23a" stroke-width="8"/><path d="M36 24a15 15 0 0 1 13-10" fill="none" stroke="#f6e7c8" stroke-width="6" stroke-linecap="round"/></svg><span class="pt"><b>Look something up</b><span>Scan or type a game, book or album to see its info. Nothing is saved.</span></span><i class="go" aria-hidden="true">›</i></button>${DEMO?'<p class="note">Preview with sample items. Add your Supabase details to config.js to make it yours.</p>':''}`;
@@ -250,8 +250,10 @@ function render(){
  SORT=sortFor(k);
  const list=D.filter(i=>i.cat===k),shown=sorted(list.filter(pass));
  setTitle(cat.n);shelfBand(cat);$('sub').textContent='';const NOUN={records:['record','records'],cds:['CD','CDs'],tapes:['cassette','cassettes'],books:['book','books'],games:['board game','board games'],video:['video game','video games']}[k],what=NOUN[list.length===1?0:1];$('q').placeholder=shown.length===list.length?`Search ${list.length} ${what}`:`Search ${shown.length} of ${list.length} ${what}`;
- main.innerHTML=(k==='games'?filters(k,list)+`<div class="bar ctrls srow">${sortSel(k)}${vt()}</div>`+moreFilters(list):`<div class="bar ctrls srow">${filters(k,list)}${sortSel(k)}${vt()}</div>`)+(shown.length?grouped(shown):`<p class="empty">${list.length?'Nothing fits those filters.':USER?'Empty shelf. Tap + Add to start it.':'Nothing on this shelf yet.'}</p>`);
+ main.innerHTML=(k==='games'?filters(k,list)+`<div class="bar ctrls srow">${sortSel(k)}${vt()}</div>`+moreFilters(list):`<div class="bar ctrls srow">${filters(k,list)}${sortSel(k)}${vt()}</div>`)+(shown.length?grouped(shown):`<div class="empty">${masc('empty')}<p>${list.length?'Nothing fits those filters.':USER?'Empty shelf. Tap + Add to start it.':'Nothing on this shelf yet.'}</p></div>`);
 }
+// Mascots: the hedgehog and the dachshund, only at a few moments
+const masc=(n,cls)=>`<img class="masc ${cls||''}" src="img/m-${n}.webp" alt="" aria-hidden="true">`;
 let REVT=null;
 function sheet(html){clearInterval(REVT);$('layer').innerHTML=`<div class="scrim" id="scrim"><div class="sheet" role="dialog" aria-modal="true">${html}</div></div>`}
 function close(){clearInterval(REVT);stopScan();$('layer').innerHTML=''}
@@ -315,7 +317,7 @@ function quizSetup(){
  ${QZ.mode==='solo'?`<p class="qzl">Answer by</p><div class="chips">${chip('qzans','mc','Multiple choice',QZ.answer==='mc')+chip('qzans','type','Typing it',QZ.answer==='type')}</div>`:''}
  ${gs.length?`<p class="qzl">Filter</p><label class="sl" style="display:block"><select id="qz_g" aria-label="${QZ.shelf==='video'?'Platform':'Genre'}"><option value="">${QZ.shelf==='video'?'All platforms':'All genres'}</option>${gs.map(v=>`<option value="${esc(v)}"${QZ.g===v?' selected':''}>${esc(v)}</option>`).join('')}</select></label>`:''}
  <p class="qzl">Length</p><div class="chips">${['10','20','all'].map(v=>chip('qzlen',v,v==='all'?`All (${n})`:v+' cards',QZ.len===v)).join('')}</div>
- <div class="status" id="st">${n<2?'Not enough to quiz on yet. Try another shelf, question or filter.':''}</div>
+ <div class="status" id="st">${n<2?`<div class="qzfew">${masc('shrug','sm')}<span>Not enough to quiz on yet. Try another shelf, question or filter.</span></div>`:''}</div>
  <div class="row"><button class="btn pri big" data-a="qzgo" style="flex:1">Start · ${(m=>m+' '+(QZ.mode==='learn'?'card':'question')+(m===1?'':'s'))(Math.min(n,QZ.len==='all'?n:+QZ.len))}</button></div></div>`;
  // Changing a setting updates the open panel in place, so it doesn't slide in again or jump to the top
  const cur=$('qzsetup');if(cur){const sc=cur.closest('.sheet'),top=sc?sc.scrollTop:0;cur.outerHTML=html;if(sc)sc.scrollTop=top}else sheet(html);
@@ -341,7 +343,7 @@ function qPrompt(c){const q=c.q;return `<p class="qzpre">${esc(q.pre)}</p>${q.bi
 function qzHead(right){return `<div class="hd"><h2 style="flex:1">${QZ.mode==='learn'?'Learn':'Solo'}</h2><button class="x" data-a="close" aria-label="Close">&times;</button></div><div class="qzbar"><span>${QZ.mode==='learn'?`${QD.deck.length-QD.i} to go`:`Question ${QD.i+1} of ${QD.deck.length}`}</span><span>${right||''}</span></div>`}
 // Learn: flip a card, then Got it or Again (Again puts it back at the end)
 function learnCard(){
- if(QD.i>=QD.deck.length){sheet(`${qzHead()}<div class="qzdone"><p class="qzbig">All done</p><p class="meta">You went through ${QD.done} ${QD.done===1?'card':'cards'}.</p></div><div class="row"><button class="btn" data-a="quiz">Change setup</button><button class="btn pri" data-a="qzgo2" style="flex:1">Go again</button></div>`);return}
+ if(QD.i>=QD.deck.length){sheet(`${qzHead()}<div class="qzdone">${masc('cuddle','big')}<p class="qzbig">All done</p><p class="meta">You went through ${QD.done} ${QD.done===1?'card':'cards'}.</p></div><div class="row"><button class="btn" data-a="quiz">Change setup</button><button class="btn pri" data-a="qzgo2" style="flex:1">Go again</button></div>`);return}
  const c=QD.deck[QD.i],q=c.q;
  // An index card: tap it to flip between the question and the answer
  sheet(`${qzHead()}<div class="ncstack"><button class="notecard" id="nc" data-a="qzflip" aria-pressed="false" aria-label="Card. Tap to flip">
@@ -376,13 +378,13 @@ function soloQ(){
 }
 function qzMark(right,c){
  if(right){QD.score++;QD.streak++;QD.best=Math.max(QD.best,QD.streak)}else{QD.streak=0;QD.miss.push(c)}
- $('qzfb').innerHTML=right?`<b class="good">Right!</b>${QD.streak>2?` ${QD.streak} in a row.`:''}`:`<b class="bad">Not quite.</b> It's <b>${esc(c.a)}</b>.`;
+ $('qzfb').innerHTML=right?`${QD.streak>2&&QD.streak%3===0?masc('dance','sm'):''}<span><b class="good">Right!</b>${QD.streak>2?` ${QD.streak} in a row.`:''}</span>`:`${masc('shrug','sm')}<span><b class="bad">Not quite.</b> It's <b>${esc(c.a)}</b>.</span>`;
  revealAll();$('qznext').hidden=false;document.querySelectorAll('.qzopt,#qz_t,[data-a=qztype],[data-a=qzskip]').forEach(b=>b.disabled=true);
 }
 function qzResults(){
  const n=QD.deck.length,pct=Math.round(QD.score/n*100);
  sheet(`<div class="hd"><h2 style="flex:1">Results</h2><button class="x" data-a="close" aria-label="Close">&times;</button></div>
- <div class="qzdone"><p class="qzbig">${QD.score} of ${n}</p><p class="meta">${pct}% · best streak ${QD.best}</p></div>
+ <div class="qzdone">${masc(QD.score===n?'dance':'cuddle','big')}<p class="qzbig">${QD.score} of ${n}</p><p class="meta">${pct}% · best streak ${QD.best}</p></div>
  ${QD.miss.length?`<details class="tracks"><summary>Missed (${QD.miss.length})</summary><ul class="qzmiss">${QD.miss.map(c=>`<li><span>${esc(c.q.big||c.q.pre)}</span><b>${esc(c.a)}</b></li>`).join('')}</ul></details>`:'<p class="meta" style="text-align:center">Perfect round!</p>'}
  <div class="row">${QD.miss.length?'<button class="btn" data-a="qzlearnmiss">Learn the misses</button>':''}<button class="btn" data-a="quiz">Change setup</button><button class="btn pri" data-a="qzgo2" style="flex:1">Play again</button></div>`);
 }
