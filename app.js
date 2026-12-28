@@ -241,19 +241,23 @@ function render(){
  document.body.classList.toggle('picking',k==='pick');
  if(k==='pick'){$('q').value='';if(!SPIN)renderPick();return}
  HITS={};
- if(q){D.forEach(i=>{const h=(i.tracks||[]).filter(t=>String(t.t||'').toLowerCase().includes(q));if(h.length)HITS[i.id]=h});const r=D.filter(i=>[i.title,i.by,i.genre,i.platform,i.location&&bin(i.location),...(i.tracks||[]).map(t=>t.t)].join(' ').toLowerCase().includes(q));setTitle('Search');shelfBand({n:'Search'});$('sub').textContent=r.length+' found';$('q').placeholder='Search everything';main.innerHTML=(r.length?items(r):'<p class="empty">Nothing matches that yet.</p>');return}
+ if(q){D.forEach(i=>{const h=(i.tracks||[]).filter(t=>String(t.t||'').toLowerCase().includes(q));if(h.length)HITS[i.id]=h});const r=D.filter(i=>[i.title,i.by,i.genre,i.platform,i.location&&bin(i.location),...(i.tracks||[]).map(t=>t.t)].join(' ').toLowerCase().includes(q));setTitle('Search');shelfBand({n:'Search'});$('sub').textContent=r.length+' found';$('q').placeholder='Search everything';main.innerHTML=(r.length?items(r):`<div class="empty">${masc('empty')}<p>Nothing matches that yet.</p></div>`);return}
  if(!cat){
-  setVT(false);shelfBand(null);$('q').placeholder='Search everything';$('ttl').textContent='Home Shelf';$('sub').textContent=D.length+(D.length===1?' thing':' things')+' on the shelves';
-  main.innerHTML=`<div class="tiles">${CATS.map(c=>{const n=D.filter(i=>i.cat===c.k).length;return `<button class="tile" data-k="${c.k}" style="background:${c.bg};color:${c.fg}">${ICON[c.k]}<b>${c.n}</b><span>${n} ${n===1?'item':'items'}</span></button>`}).join('')}</div><button class="tile picktile" data-k="pick">${ICON.pick}<span class="pt"><b>Can't decide?</b><span>Spin the jukebox for something to hear, play or read</span></span><i class="go" aria-hidden="true">›</i></button><button class="tile picktile looktile" data-a="lookup"><svg viewBox="0 0 110 66" aria-hidden="true"><path d="M70 46l22 17" stroke="#e8742a" stroke-width="13" stroke-linecap="round"/><circle cx="50" cy="29" r="26" fill="#2b4f57" stroke="#f3b23a" stroke-width="8"/><path d="M36 24a15 15 0 0 1 13-10" fill="none" stroke="#f6e7c8" stroke-width="6" stroke-linecap="round"/></svg><span class="pt"><b>Look something up</b><span>Scan or type a game, book or album to see its info. Nothing is saved.</span></span><i class="go" aria-hidden="true">›</i></button>${DEMO?'<p class="note">Preview with sample items. Add your Supabase details to config.js to make it yours.</p>':''}`;
+  $('fab').hidden=true;setVT(false);shelfBand(null);$('q').placeholder='Search everything';$('ttl').textContent='Home Shelf';$('sub').textContent=D.length+(D.length===1?' thing':' things')+' on the shelves';
+  main.innerHTML=`<div class="tiles">${CATS.map(c=>{const n=D.filter(i=>i.cat===c.k).length;return `<button class="tile" data-k="${c.k}" style="background:${c.bg};color:${c.fg}">${ICON[c.k]}<b>${c.n}</b><span>${n} ${n===1?'item':'items'}</span></button>`}).join('')}</div><div class="shgrid hometools" role="group" aria-label="More to do"><button class="shb" data-k="pick" aria-label="Spin the jukebox">${ICON.pick}<span>Spin</span></button><button class="shb" data-a="quiz" aria-label="Learn your shelves"><svg viewBox="0 0 110 66" aria-hidden="true"><rect x="20" y="10" width="44" height="50" rx="6" fill="#2b4f57" stroke="#f3b23a" stroke-width="5" transform="rotate(-10 42 35)"/><rect x="46" y="8" width="44" height="50" rx="6" fill="#f6e7c8" stroke="#e8742a" stroke-width="5" transform="rotate(8 68 33)"/><path d="M62 26q6-8 13-2t-4 12v4" fill="none" stroke="#3b2314" stroke-width="5" stroke-linecap="round" transform="rotate(8 68 33)"/><circle cx="71" cy="49" r="3" fill="#3b2314" transform="rotate(8 68 33)"/></svg><span>Learn</span></button><button class="shb" data-a="lookup" aria-label="Look something up"><svg viewBox="0 0 110 66" aria-hidden="true"><path d="M70 46l22 17" stroke="#e8742a" stroke-width="13" stroke-linecap="round"/><circle cx="50" cy="29" r="26" fill="#2b4f57" stroke="#f3b23a" stroke-width="8"/><path d="M36 24a15 15 0 0 1 13-10" fill="none" stroke="#f6e7c8" stroke-width="6" stroke-linecap="round"/></svg><span>Look up</span></button></div>${DEMO?'<p class="note">Preview with sample items. Add your Supabase details to config.js to make it yours.</p>':''}`;
   return;
  }
+ $('fab').hidden=!(USER||DEMO);
  SORT=sortFor(k);
  const list=D.filter(i=>i.cat===k),shown=sorted(list.filter(pass));
  setTitle(cat.n);shelfBand(cat);$('sub').textContent='';const NOUN={records:['record','records'],cds:['CD','CDs'],tapes:['cassette','cassettes'],books:['book','books'],games:['board game','board games'],video:['video game','video games']}[k],what=NOUN[list.length===1?0:1];$('q').placeholder=shown.length===list.length?`Search ${list.length} ${what}`:`Search ${shown.length} of ${list.length} ${what}`;
- main.innerHTML=(k==='games'?filters(k,list)+`<div class="bar ctrls srow">${sortSel(k)}${vt()}</div>`+moreFilters(list):`<div class="bar ctrls srow">${filters(k,list)}${sortSel(k)}${vt()}</div>`)+(shown.length?grouped(shown):`<p class="empty">${list.length?'Nothing fits those filters.':USER?'Empty shelf. Tap + Add to start it.':'Nothing on this shelf yet.'}</p>`);
+ main.innerHTML=(k==='games'?filters(k,list)+`<div class="bar ctrls srow">${sortSel(k)}${vt()}</div>`+moreFilters(list):`<div class="bar ctrls srow">${filters(k,list)}${sortSel(k)}${vt()}</div>`)+(shown.length?grouped(shown):`<div class="empty">${masc('empty')}<p>${list.length?'Nothing fits those filters.':USER?'Empty shelf. Tap + Add to start it.':'Nothing on this shelf yet.'}</p></div>`);
 }
-function sheet(html){$('layer').innerHTML=`<div class="scrim" id="scrim"><div class="sheet" role="dialog" aria-modal="true">${html}</div></div>`}
-function close(){stopScan();$('layer').innerHTML=''}
+// Mascots: the hedgehog and the dachshund, only at a few moments
+const masc=(n,cls)=>`<img class="masc ${cls||''}" src="img/m-${n}.webp" alt="" aria-hidden="true">`;
+let REVT=null;
+function sheet(html){clearInterval(REVT);$('layer').innerHTML=`<div class="scrim" id="scrim"><div class="sheet" role="dialog" aria-modal="true">${html}</div></div>`}
+function close(){clearInterval(REVT);stopScan();$('layer').innerHTML=''}
 function toast(t,ms){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),ms||2600)}
 
 function tracklistHTML(it){
@@ -281,6 +285,120 @@ function infoHTML(it,actions){
  ${actions||''}`;
 }
 
+/* ---------- Learn your shelves: Learn (flashcards) and Solo (quiz) ---------- */
+// Question kinds per shelf. ask(it) is the prompt, ans(it) the answer, ok(it) says whether this item can be asked that way.
+const hasCover=it=>/^(https?:|data:)/.test(String(it.cover||''));
+const firstSong=it=>{const t=parseTracks(it.tracks)||[];return t.length?t[Math.floor(Math.random()*t.length)].t:''};
+const blankOut=(txt,title)=>{let t=String(txt||'');for(const w of String(title||'').split(/[^\p{L}\p{N}']+/u).filter(w=>w.length>2))t=t.replace(new RegExp('\\b'+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b','gi'),'____');return t.length>240?t.slice(0,240).replace(/\s+\S*$/,'')+'…':t};
+const QK={
+ bt:{label:'Title → author',ask:it=>({pre:'Who wrote',big:it.title}),ans:it=>it.by,ok:it=>!!it.by},
+ ab:{label:'Author → title',ask:it=>({pre:'Name a book by',big:it.by}),ans:it=>it.title,ok:it=>!!it.by,multi:'by'},
+ sa:{label:'Song → album',ask:it=>({pre:'Which album has the song',big:'“'+firstSong(it)+'”'}),ans:it=>it.title,ok:it=>!!(parseTracks(it.tracks)||[]).length},
+ al:{label:'Album → artist',ask:it=>({pre:'Who made',big:it.title}),ans:it=>it.by,ok:it=>!!it.by},
+ cv:{label:'Cover → name',ask:it=>({pre:'What is this?',img:it}),ans:it=>it.title,ok:hasCover},
+ gd:{label:'About → game',ask:it=>({pre:'Which game is this?',txt:blankOut(it.desc,it.title)}),ans:it=>it.title,ok:it=>String(it.desc||'').length>40},
+ vp:{label:'Game → system',ask:it=>({pre:'What system is this on?',big:it.title}),ans:it=>tags(it.platform)[0]||'',ok:it=>!!it.platform}
+};
+const QSHELF=[['books','Books',['bt','ab','cv']],['music','Music',['sa','al','cv']],['games','Board games',['gd','cv']],['video','Video games',['cv','vp']]];
+let QZ={mode:'learn',shelf:'books',kinds:['bt'],answer:'mc',g:'',len:'10'};
+try{Object.assign(QZ,JSON.parse(localStorage.getItem('hs-quiz')||'{}'))}catch(e){}
+const qzSave=()=>{try{localStorage.setItem('hs-quiz',JSON.stringify(QZ))}catch(e){}};
+const qzItems=()=>D.filter(i=>QZ.shelf==='music'?isMusic(i.cat):i.cat===QZ.shelf).filter(i=>!QZ.g||tags(QZ.shelf==='video'?i.platform:i.genre).includes(QZ.g));
+const QICON={books:'books',music:'records',games:'games',video:'video'};
+const qShelfItems=k=>D.filter(i=>k==='music'?isMusic(i.cat):i.cat===k);
+// A tiny example question from your own shelf, so each choice is obvious
+function qExample(k){const it=qShelfItems(QZ.shelf).find(i=>QK[k].ok(i));if(!it)return '';const q=QK[k].ask(it);
+ return q.big?`${q.pre} ${q.big}${/[?”]$/.test(q.big)?'':'?'}`:q.img?'Name it from its cover':q.txt?'Name it from its description':q.pre}
+function quizSetup(){
+ const sh=QSHELF.find(x=>x[0]===QZ.shelf)||QSHELF[0];QZ.kinds=QZ.kinds.filter(k=>sh[2].includes(k));if(!QZ.kinds.length)QZ.kinds=[sh[2][0]];
+ const all=qShelfItems(QZ.shelf),gs=[...new Set(all.flatMap(i=>tags(QZ.shelf==='video'?i.platform:i.genre)))].sort();
+ if(QZ.g&&!gs.includes(QZ.g))QZ.g='';
+ const n=qzItems().filter(i=>QZ.kinds.some(k=>QK[k].ok(i))).length,unit=QZ.mode==='learn'?'card':'question',pl=m=>m+' '+unit+(m===1?'':'s');
+ const seg=(a,opts,cur)=>`<div class="qtabs q${opts.length}" role="group">${opts.map(([v,l])=>`<button data-a="${a}" data-v="${v}" aria-pressed="${cur===v}">${esc(l)}</button>`).join('')}</div>`;
+ const html=`<div id="qzsetup"><div class="hd qzhd"><img class="qzperch" src="img/m-perch.webp" alt="" aria-hidden="true"><h2 style="flex:1">Learn your shelves</h2><button class="x" data-a="close" aria-label="Close">&times;</button></div>
+ ${seg('qzmode',[['learn','Learn'],['solo','Solo']],QZ.mode)}
+ <p class="meta qzsub">${QZ.mode==='learn'?'Flip through cards at your own pace. No score.':'Answer as many as you can. Keeps score and your streak.'}</p>
+ <p class="qzl">Shelf</p>
+ <div class="shgrid q4">${QSHELF.map(([k,l])=>{const c=qShelfItems(k).length;return `<button class="shb" data-a="qzshelf" data-v="${k}" aria-pressed="${k===QZ.shelf}"${c<2?' aria-disabled="true"':''}>${ICON[QICON[k]]}<span>${esc(l)}</span><small>${c}</small></button>`}).join('')}</div>
+ <p class="qzl">Questions <small>pick one or more</small></p>
+ <div class="qkinds">${sh[2].map(k=>{const on=QZ.kinds.includes(k),ex=qExample(k);return `<button class="qkind" data-a="qzkind" data-v="${k}" aria-pressed="${on}"><span class="qkc" aria-hidden="true">${on?'✓':''}</span><span><b>${esc(QK[k].label)}</b>${ex?`<small>${esc(ex)}</small>`:''}</span></button>`}).join('')}</div>
+ ${QZ.mode==='solo'?`<p class="qzl">Answer by</p>${seg('qzans',[['mc','Multiple choice'],['type','Typing it']],QZ.answer)}`:''}
+ <div class="qzrow">
+ ${gs.length?`<label class="sl"><select id="qz_g" aria-label="${QZ.shelf==='video'?'Platform':'Genre'}"><option value="">${QZ.shelf==='video'?'All platforms':'All genres'}</option>${gs.map(v=>`<option value="${esc(v)}"${QZ.g===v?' selected':''}>${esc(v)}</option>`).join('')}</select></label>`:''}
+ <label class="sl"><select id="qz_len" aria-label="Length">${['10','20','all'].map(v=>`<option value="${v}"${QZ.len===v?' selected':''}>${v==='all'?`All ${n}`:pl(+v)}</option>`).join('')}</select></label>
+ </div>
+ <div class="status" id="st">${n<2?`<div class="qzfew">${masc('shrug','sm')}<span>Not enough to quiz on yet. Try another shelf, question or filter.</span></div>`:''}</div>
+ <div class="row"><button class="btn pri big" data-a="qzgo" style="flex:1">Start · ${pl(Math.min(n,QZ.len==='all'?n:+QZ.len))}</button></div></div>`;
+ // Changing a setting updates the open panel in place, so it doesn't slide in again or jump to the top
+ const cur=$('qzsetup');if(cur){const sc=cur.closest('.sheet'),top=sc?sc.scrollTop:0;cur.outerHTML=html;if(sc)sc.scrollTop=top}else sheet(html);
+}
+// Build the deck: each item once, asked one of the chosen ways it supports
+let QD=null;
+function qzStart(){
+ const items=qzItems(),deck=[];
+ for(const it of items.sort(()=>Math.random()-.5)){const ks=QZ.kinds.filter(k=>QK[k].ok(it));if(!ks.length)continue;const k=ks[Math.floor(Math.random()*ks.length)];
+  const a=QK[k].ans(it),alts=k==='ab'?items.filter(i=>qnorm(i.by)===qnorm(it.by)).map(i=>i.title):[a];
+  deck.push({it,k,q:QK[k].ask(it),a,alts})}
+ const n=QZ.len==='all'?deck.length:Math.min(deck.length,+QZ.len);
+ if(n<2){$('st').textContent='Not enough to quiz on yet. Try another shelf, question or filter.';return}
+ QD={deck:deck.slice(0,n),i:0,score:0,streak:0,best:0,miss:[],pool:items,done:0};
+ QZ.mode==='learn'?learnCard():soloQ();
+}
+// Cover questions: tiles over the cover drop away one by one, so the title isn't readable at first
+const revealHTML=(src,cls)=>`<span class="reveal ${cls||''}" id="rv"><img src="${esc(src)}" alt="Cover to identify, slowly revealed"><span class="rvg">${'<i></i>'.repeat(25)}</span></span>`;
+function startReveal(){clearInterval(REVT);const ts=[...document.querySelectorAll('#rv .rvg i')].sort(()=>Math.random()-.5);
+ REVT=setInterval(()=>{const t=ts.pop();if(!t||!document.body.contains(t)){clearInterval(REVT);return}t.classList.add('off')},650)}
+function revealAll(){clearInterval(REVT);document.querySelectorAll('#rv .rvg i').forEach(t=>t.classList.add('off'))}
+function qPrompt(c){const q=c.q;return `<p class="qzpre">${esc(q.pre)}</p>${q.big?`<p class="qzbig">${esc(q.big)}</p>`:''}${q.txt?`<p class="qztxt">${esc(q.txt)}</p>`:''}${q.img?`<div class="qzimg">${revealHTML(q.img.cover)}</div>`:''}`}
+function qzHead(right){return `<div class="hd"><h2 style="flex:1">${QZ.mode==='learn'?'Learn':'Solo'}</h2><button class="x" data-a="close" aria-label="Close">&times;</button></div><div class="qzbar"><span>${QZ.mode==='learn'?`${QD.deck.length-QD.i} to go`:`Question ${QD.i+1} of ${QD.deck.length}`}</span><span>${right||''}</span></div>`}
+// Learn: flip a card, then Got it or Again (Again puts it back at the end)
+function learnCard(){
+ if(QD.i>=QD.deck.length){sheet(`${qzHead()}<div class="qzdone">${masc('cuddle','big')}<p class="qzbig">All done</p><p class="meta">You went through ${QD.done} ${QD.done===1?'card':'cards'}.</p></div><div class="row"><button class="btn" data-a="quiz">Change setup</button><button class="btn pri" data-a="qzgo2" style="flex:1">Go again</button></div>`);return}
+ const c=QD.deck[QD.i],q=c.q;
+ // An index card: tap it to flip between the question and the answer
+ sheet(`${qzHead()}<div class="ncstack"><img class="nchog" src="img/m-card.webp" alt="" aria-hidden="true"><button class="notecard" id="nc" data-a="qzflip" aria-pressed="false" aria-label="Card. Tap to flip">
+ <span class="ncin"><span class="ncf front"><span class="ncl">${esc(q.pre)}</span>${q.big?`<span class="ncbig">${esc(q.big)}</span>`:''}${q.txt?`<span class="nctxt">${esc(q.txt)}</span>`:''}${q.img?revealHTML(q.img.cover,'ncimg'):''}<span class="nchint">Tap to flip</span></span>
+ <span class="ncf back"><span class="ncl">Answer</span><span class="ncbig">${esc(c.a)}</span>${c.k==='cv'&&c.it.by?`<span class="ncby">${esc(c.it.by)}</span>`:''}${hasCover(c.it)?`<img class="ncimg sm" src="${esc(c.it.cover)}" alt="">`:''}<span class="nchint">Tap to flip back</span></span></span></button></div>
+ <div class="row" id="qzrate" hidden><button class="btn" data-a="qzagain" style="flex:1">Again</button><button class="btn pri" data-a="qzgot" style="flex:1">Got it</button></div>`);
+ if(q.img)startReveal();
+}
+// Solo: four choices from the same shelf, or a typed answer that forgives small slips
+const qnorm=v=>fold(String(v||'')).toLowerCase().replace(/^(the|a|an)\s+/,'').replace(/[^a-z0-9]+/g,'');
+function lev(a,b){const m=a.length,n=b.length;if(!m||!n)return m||n;let p=Array.from({length:n+1},(_,j)=>j);for(let i=1;i<=m;i++){const c=[i];for(let j=1;j<=n;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=c}return p[n]}
+function typedOK(typed,c){
+ const t=qnorm(typed);if(!t)return false;
+ // Several authors: any one counts. Authors and artists: the last name alone counts too.
+ const opts=c.alts.flatMap(x=>String(x).split(/\s*(?:,|&| and )\s*/).concat([x])).filter(Boolean),last=c.k==='bt'||c.k==='al';
+ return opts.some(o=>{const a=qnorm(o);if(!a)return false;if(t===a)return true;if(lev(t,a)<=Math.max(1,Math.floor(a.length/6)))return true;
+  if(last){const ln=qnorm(String(o).trim().split(/\s+/).pop());if(ln.length>2&&t===ln)return true}
+  return a.length>6&&t.length>=a.length*0.7&&a.includes(t)});
+}
+function soloQ(){
+ if(QD.i>=QD.deck.length){qzResults();return}
+ const c=QD.deck[QD.i];
+ if(QZ.answer==='mc'&&!c.opts){
+  const wrong=[...new Set(QD.pool.map(i=>QK[c.k].ans(i)).filter(v=>v&&!c.alts.some(x=>qnorm(x)===qnorm(v))))].sort(()=>Math.random()-.5).slice(0,3);
+  c.opts=[c.a,...wrong].sort(()=>Math.random()-.5)}
+ sheet(`${qzHead(`Score ${QD.score}${QD.streak>1?` · streak ${QD.streak}`:''}`)}<div class="qzcard">${qPrompt(c)}</div>
+ ${QZ.answer==='mc'?`<div class="qzopts">${c.opts.map((o,j)=>`<button class="qzopt" data-a="qzpick" data-j="${j}">${esc(o)}</button>`).join('')}</div>`
+ :`<label class="f" for="qz_t">Your answer</label><input id="qz_t" autocomplete="off" aria-describedby="qz_err"><p class="qzerr" id="qz_err" aria-live="polite"></p><div class="row"><button class="btn" data-a="qzskip">Skip</button><button class="btn pri" data-a="qztype" style="flex:1">Check</button></div>`}
+ <p class="qzfb" id="qzfb" aria-live="polite" aria-atomic="true"></p><div class="row" id="qznext" hidden><button class="btn pri big" data-a="qznext" style="flex:1">${QD.i+1<QD.deck.length?'Next':'See results'}</button></div>`);
+ if(c.q.img)startReveal();
+ if($('qz_t')){$('qz_t').focus();$('qz_t').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const b=document.querySelector('[data-a=qztype]');if(b&&!b.disabled)b.click()}});$('qz_t').addEventListener('input',()=>{$('qz_err').textContent=''})}
+}
+function qzMark(right,c){
+ if(right){QD.score++;QD.streak++;QD.best=Math.max(QD.best,QD.streak)}else{QD.streak=0;QD.miss.push(c)}
+ $('qzfb').innerHTML=right?`${QD.streak>2&&QD.streak%3===0?masc('dance','sm'):''}<span><b class="good">Right!</b>${QD.streak>2?` ${QD.streak} in a row.`:''}</span>`:`${masc('shrug','sm')}<span><b class="bad">Not quite.</b> It's <b>${esc(c.a)}</b>.</span>`;
+ revealAll();$('qznext').hidden=false;document.querySelectorAll('.qzopt,#qz_t,[data-a=qztype],[data-a=qzskip]').forEach(b=>b.disabled=true);
+}
+function qzResults(){
+ const n=QD.deck.length,pct=Math.round(QD.score/n*100);
+ sheet(`<div class="hd"><h2 style="flex:1">Results</h2><button class="x" data-a="close" aria-label="Close">&times;</button></div>
+ <div class="qzdone">${masc(QD.score===n?'dance':'cuddle','big')}<p class="qzbig">${QD.score} of ${n}</p><p class="meta">${pct}% · best streak ${QD.best}</p></div>
+ ${QD.miss.length?`<details class="tracks"><summary>Missed (${QD.miss.length})</summary><ul class="qzmiss">${QD.miss.map(c=>`<li><span>${esc(c.q.big||c.q.pre)}</span><b>${esc(c.a)}</b></li>`).join('')}</ul></details>`:'<p class="meta" style="text-align:center">Perfect round!</p>'}
+ <div class="row"><button class="btn pri big" data-a="qzgo2" style="flex:1">Play again</button></div>
+ <div class="row">${QD.miss.length?'<button class="btn" data-a="qzlearnmiss" style="flex:1">Learn the misses</button>':''}<button class="btn" data-a="quiz" style="flex:1">Change setup</button></div>`);
+}
 /* ---------- Look something up: info only, nothing saved ---------- */
 let LKCH=null,LKCAT='games',LKIT=null;
 function lookup(cat){
@@ -1108,7 +1226,7 @@ async function doSignIn(){
  const {error}=await sb.auth.signInWithPassword({email:$('si_e').value.trim(),password:$('si_p').value});
  if(error){$('st').textContent=error.message;return}close();toast('Signed in');
 }
-function ui(){$('fab').hidden=!(USER||DEMO);$('exp').hidden=!(USER||DEMO);if($('exph'))$('exph').hidden=!(USER||DEMO);$('who').hidden=DEMO;$('who').textContent=USER?'Sign out':'Owner sign in';render()}
+function ui(){$('fab').hidden=!(USER||DEMO)||!location.hash.slice(1);$('exp').hidden=!(USER||DEMO);if($('exph'))$('exph').hidden=!(USER||DEMO);$('who').hidden=DEMO;$('who').textContent=USER?'Sign out':'Owner sign in';render()}
 
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{
@@ -1151,6 +1269,23 @@ document.addEventListener('click',e=>{
  if(a==='ltrgo'){const L=t.dataset.l;close();const d=$('ltr-'+(L==='#'?'num':L));if(d)d.scrollIntoView({behavior:'smooth',block:'start'});return}
  if(a==='dgnone'){const st=$('st');st.textContent='Try adding more to the search (like the author or artist) and tap Look up, or fill it in below.';$('look').focus();return}
  if(a==='qlgo'){qlgo();return}
+ if(a==='quiz'){quizSetup();return}
+ if(a==='qzmode'){QZ.mode=t.dataset.v;qzSave();quizSetup();return}
+ if(a==='qzshelf'){if(t.getAttribute('aria-disabled')==='true')return;QZ.shelf=t.dataset.v;QZ.g='';qzSave();quizSetup();return}
+ if(a==='qzkind'){const k=t.dataset.v,on=QZ.kinds.includes(k);if(on&&QZ.kinds.length===1)return;QZ.kinds=on?QZ.kinds.filter(x=>x!==k):[...QZ.kinds,k];qzSave();quizSetup();return}
+ if(a==='qzans'){QZ.answer=t.dataset.v;qzSave();quizSetup();return}
+ if(a==='qzlen'){QZ.len=t.dataset.v;qzSave();quizSetup();return}
+ if(a==='qzgo'){qzStart();return}
+ if(a==='qzgo2'){qzStart();return}
+ if(a==='qzflip'){const n=$('nc'),on=n.getAttribute('aria-pressed')!=='true';n.setAttribute('aria-pressed',on);n.classList.toggle('flip',on);$('qzrate').hidden=false;if(on)revealAll();return}
+ if(a==='qzgot'){QD.done++;QD.i++;learnCard();return}
+ if(a==='qzagain'){QD.deck.push(QD.deck[QD.i]);QD.i++;learnCard();return}
+ if(a==='qzpick'){const c=QD.deck[QD.i],o=c.opts[+t.dataset.j],right=qnorm(o)===qnorm(c.a);
+  document.querySelectorAll('.qzopt').forEach((b,j)=>{if(qnorm(c.opts[j])===qnorm(c.a))b.classList.add('right');else if(b===t)b.classList.add('wrong')});qzMark(right,c);return}
+ if(a==='qztype'){const v=$('qz_t').value.trim();if(!v){$('qz_err').textContent='Type an answer first, or tap Skip.';$('qz_t').focus();return}qzMark(typedOK(v,QD.deck[QD.i]),QD.deck[QD.i]);return}
+ if(a==='qzskip'){qzMark(false,QD.deck[QD.i]);return}
+ if(a==='qznext'){QD.i++;soloQ();return}
+ if(a==='qzlearnmiss'){const m=QD.miss.map(c=>Object.assign({},c,{opts:null}));QZ.mode='learn';qzSave();QD={deck:m,i:0,score:0,streak:0,best:0,miss:[],pool:QD.pool,done:0};learnCard();return}
  if(a==='lend'){const it=D.find(i=>String(i.id)===t.dataset.lid);if(it)lendForm(it);return}
  if(a==='lnname'){$('ln_who').value=t.dataset.n;return}
  if(a==='lendsave'){const it=D.find(i=>String(i.id)===t.dataset.lid),who=$('ln_who').value.trim();if(!it)return;if(!who){$('ln_who').focus();$('st').textContent='Add who has it.';return}
@@ -1185,7 +1320,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('input',e=>{if(e.target.id==='f_bkc')syncSpot()});
 document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.bkc){const inp=$(e.target.dataset.bkc),nw=e.target.value==='__new';inp.hidden=!nw;if(nw){inp.value='';inp.focus()}else inp.value=e.target.value;if(inp.id==='f_bkc')syncSpot()}
- if(e.target.id==='f_bkc'||e.target.id==='f_bks')syncSpot();if(e.target.id==='pkg'){PK.g=e.target.value;PICKED=null;savePK();renderPick();return}if(e.target.id==='cvfile'&&e.target.files[0]){coverPhoto(e.target.files[0]);e.target.value='';return}if(e.target.id==='fgenre'){F.g=e.target.value||undefined;render();return}if(e.target.id==='fbin'){F.bin=e.target.value||undefined;render();return}if(e.target.id==='fsort'){SORT=e.target.value;try{localStorage.setItem('hs-sort-'+(location.hash||'').slice(1),SORT)}catch(x){}render();return}if(e.target.id==='ocr'&&e.target.files[0]){readBox(e.target.files[0]);e.target.value=''}if(e.target.id==='f_cat')swapCat(e.target.value);if(e.target.id==='q_cat'&&$('qlrow'))qcatSet(e.target.value)});
+ if(e.target.id==='f_bkc'||e.target.id==='f_bks')syncSpot();if(e.target.id==='pkg'){PK.g=e.target.value;PICKED=null;savePK();renderPick();return}if(e.target.id==='cvfile'&&e.target.files[0]){coverPhoto(e.target.files[0]);e.target.value='';return}if(e.target.id==='fgenre'){F.g=e.target.value||undefined;render();return}if(e.target.id==='fbin'){F.bin=e.target.value||undefined;render();return}if(e.target.id==='fsort'){SORT=e.target.value;try{localStorage.setItem('hs-sort-'+(location.hash||'').slice(1),SORT)}catch(x){}render();return}if(e.target.id==='ocr'&&e.target.files[0]){readBox(e.target.files[0]);e.target.value=''}if(e.target.id==='f_cat')swapCat(e.target.value);if(e.target.id==='q_cat'&&$('qlrow'))qcatSet(e.target.value);if(e.target.id==='qz_g'){QZ.g=e.target.value;qzSave();quizSetup()}if(e.target.id==='qz_len'){QZ.len=e.target.value;qzSave();quizSetup()}});
 document.addEventListener('input',e=>{if(e.target.id==='f_cover'||e.target.id==='f_title')preview()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close();if(e.key==='Enter'&&e.target.id==='look'){const v=e.target.value.trim();if(v)textLookup(v,$('f_cat').value)}if(e.key==='Enter'&&e.target.id==='si_p')doSignIn()});
 $('q').addEventListener('input',render);

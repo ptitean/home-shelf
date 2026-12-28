@@ -1,7 +1,17 @@
 // Home Shelf version history. Newest first. Every "ship it" adds a line here.
 // New feature: middle number goes up (1.10 -> 1.11). Small fix: third number (1.11 -> 1.11.1). Big redesign: 2.0.
-window.HS_VERSION = '1.23.5';
+window.HS_VERSION = '1.26';
 window.HS_HISTORY = [
+  ['1.26', '2026-12-28', 'Home: shelves front and center, Spin, Learn and Look up as small tiles, + Add only on shelves'],
+  ['1.25.3', '2026-12-28', 'Mascots sit on the page: hedgehog on the Learn/Solo switch and holding up the Learn card'],
+  ['1.25.2', '2026-12-28', 'Learn your shelves setup: shelf tiles, question examples, switches and dropdowns like the rest of the app'],
+  ['1.25.1', '2026-12-28', 'Results: Play again on its own full-width row'],
+  ['1.25', '2026-12-28', 'Mascots: the hedgehog and dachshund on results, streaks, misses and empty screens'],
+  ['1.24.4', '2026-12-28', 'Learn: plain flip cards in the app style'],
+  ['1.24.3', '2026-12-28', 'Cover questions: the cover is revealed a tile at a time'],
+  ['1.24.2', '2026-12-28', 'Learn: index cards you tap to flip'],
+  ['1.24.1', '2026-12-28', 'Learn your shelves: settings change without the panel flashing'],
+  ['1.24', '2026-12-28', 'Learn your shelves: Learn flashcards and Solo quiz from your own collection'],
   ['1.23.5', '2026-12-28', 'Lend this book: softer mustard outline'],
   ['1.23.4', '2026-12-28', 'Lend this book button in mustard so it stands out'],
   ['1.23.3', '2026-12-28', 'Loan history: every lend and return is logged, with the return date'],

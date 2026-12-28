@@ -359,3 +359,92 @@ body[data-shelf] .top h1{text-shadow:none!important}
 .loanlog li span{opacity:.8;font-size:14px}
 .loanlog li{padding:8px 14px}
 .btn.lendbtn,[data-theme] .btn.lendbtn{background:rgba(243,178,58,.18)!important;color:inherit!important;border:2px solid #f3b23a;font-weight:700}
+
+/* Learn your shelves */
+.qzl{margin:12px 0 6px;font-weight:800;font-size:14px}.qzl small{font-weight:500;opacity:.7}
+.qzbar{display:flex;justify-content:space-between;font-size:13px;opacity:.8;margin:-4px 0 10px}
+.qzcard{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:16px;text-align:center}
+.qzpre{margin:0 0 4px;font-size:14px;opacity:.8}
+.qzbig{margin:0;font:900 24px/1.2 Fraunces,Georgia,serif;font-variation-settings:"SOFT" 100}
+.qztxt{margin:6px 0 0;font-size:15px;line-height:1.5;text-align:left}
+.qzimg{margin:8px auto 0;width:160px}.qzimg img{width:100%;border-radius:8px;display:block}.qzimg.sm{width:96px}
+.qzans{margin:12px 0 4px;font:900 22px/1.2 Fraunces,Georgia,serif;color:#e8742a}
+.qzopts{display:grid;gap:8px;margin-top:12px}
+.qzopt{font:inherit;font-weight:700;text-align:left;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:inherit;cursor:pointer}
+.qzopt.right{border-color:#1d9e75;background:rgba(29,158,117,.15)}.qzopt.wrong{border-color:#d85a30;background:rgba(216,90,48,.15)}
+.qzopt:disabled{cursor:default}
+.qzfb{min-height:1.4em;margin:10px 0 0;text-align:center}.qzfb .good{color:#1d9e75}.qzfb .bad{color:#d85a30}
+.qzerr{min-height:1.2em;margin:4px 0 0;font-size:13px;color:#d85a30}
+.qzdone{text-align:center;padding:16px 0}
+.qzmiss{list-style:none;margin:0;padding:0}.qzmiss li{display:flex;justify-content:space-between;gap:10px;padding:8px 14px;border-top:1px solid var(--line);font-size:14px}
+
+/* Learn: plain cards that flip */
+.ncstack{position:relative;margin:4px 0 16px;perspective:1200px}
+.notecard{position:relative;display:block;width:100%;padding:0;border:0;background:none;font:inherit;color:inherit;cursor:pointer;text-align:left}
+.ncin{display:grid;transition:transform .45s cubic-bezier(.3,.7,.3,1);transform-style:preserve-3d}
+.notecard.flip .ncin{transform:rotateY(180deg)}
+.ncf{grid-area:1/1;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:300px;padding:20px 18px 14px;border-radius:16px;border:2px solid var(--line);background:var(--card);text-align:center}
+.ncf.back{transform:rotateY(180deg)}
+.ncl{font-size:13px;font-weight:700;opacity:.7}
+.ncbig{font:900 26px/1.15 Fraunces,Georgia,serif;font-variation-settings:"SOFT" 100}
+.back .ncbig{color:#e8742a}
+.nctxt{font-size:16px;line-height:1.5;text-align:left}
+.ncby{font-size:15px;opacity:.8}
+.ncimg{width:140px;border-radius:6px}.ncimg.sm{width:96px}
+.nchint{margin-top:auto;font-size:12px;opacity:.55}
+@media (prefers-reduced-motion:reduce){.ncin{transition:none}}
+
+.reveal{position:relative;display:block;overflow:hidden;border-radius:6px;line-height:0}
+.reveal img{width:100%;display:block}
+.rvg{position:absolute;inset:0;display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(5,1fr)}
+.rvg i{background:#3b2314;border:1px solid #5a3a22;transition:opacity .5s}
+.rvg i:nth-child(odd){background:#4a2e1a}
+.rvg i.off{opacity:0}
+.ncimg.reveal{width:160px}
+
+/* Mascots */
+.masc{display:block;margin:0 auto;height:auto;pointer-events:none;user-select:none}
+.masc.big{width:min(240px,70%);margin-bottom:6px}
+.masc.sm{width:64px;display:inline-block;vertical-align:middle;margin:0 8px 0 0}
+div.empty{text-align:center;padding:20px 0}div.empty .masc{width:min(200px,60%);margin-bottom:4px}div.empty p{margin:0}
+.qzfb{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px}
+.qzfew{display:flex;align-items:center;gap:6px;text-align:left}
+@keyframes mascpop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+.qzfb .masc,.qzdone .masc{animation:mascpop .35s cubic-bezier(.3,1.4,.5,1)}
+@media (prefers-reduced-motion:reduce){.qzfb .masc,.qzdone .masc{animation:none}}
+
+/* Learn your shelves setup: same tiles as the jukebox, same selects as the shelves */
+.qzhog{width:44px;height:44px;margin-right:10px;flex:none}
+.qzsub{margin:-2px 0 6px}
+.shgrid.q4{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:6px}
+.shgrid.q4 .shb small{font-size:11px;font-weight:700;opacity:.7}
+.shb[aria-disabled=true]{opacity:.4;cursor:default}
+.qkinds{display:grid;gap:8px}
+.qkind{display:flex;align-items:center;gap:10px;text-align:left;padding:10px 12px;border:2px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);font:inherit;cursor:pointer}
+.qkind b{display:block;font-size:14px}.qkind small{display:block;font-size:12px;opacity:.7;margin-top:1px}
+.qkc{flex:none;width:22px;height:22px;border-radius:7px;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:14px}
+.qkind[aria-pressed=true]{border-color:#e8742a}.qkind[aria-pressed=true] .qkc{background:#e8742a;border-color:#e8742a;color:#fff}
+.qtabs{margin:8px 0}
+.qzrow{display:flex;gap:8px;margin-top:12px}.qzrow .sl{flex:1}.qzrow select{width:100%}
+.qkind{padding:7px 12px}.qkinds{gap:6px}
+#qzsetup .qzl{margin:10px 0 6px}
+.shgrid.q4 .shb{min-height:0;padding:6px 4px}
+#qzsetup .status:empty{display:none}
+#qzsetup .qzrow{margin-top:10px}
+#qzsetup .row{margin-top:12px}
+
+/* Mascots sitting on the page */
+.qzhd{align-items:flex-end;margin-bottom:-6px}
+.qzperch{width:84px;height:auto;margin:-18px 6px -4px -6px;flex:none;position:relative;z-index:1}
+.qzhd h2{margin-bottom:12px}.qzhd .x{align-self:flex-start}
+.ncstack{margin-top:30px}
+.nchog{position:absolute;right:-8px;top:-46px;width:78px;z-index:3;pointer-events:none;transform:rotate(6deg)}
+.qzperch{margin-bottom:-26px}
+.qzhd+.qtabs{margin-top:0}
+.nchog{top:-36px}
+.qzperch{margin-bottom:0;transform:translateY(23px)}
+
+/* Home: Spin, Learn and Look up as small tiles under the shelves */
+.hometools{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0 4px}
+.hometools .shb{min-height:0;padding:10px 6px;border:3px solid #3b2314;box-shadow:3px 3px 0 #3b2314;border-radius:20px;background:var(--card);font-size:15px;font-weight:800}
+.hometools .shb svg{width:72px;height:44px;opacity:1;filter:none}
