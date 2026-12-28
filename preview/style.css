@@ -358,3 +358,4 @@ body[data-shelf] .top h1{text-shadow:none!important}
 .loanlog li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 10px;padding:8px 0;border-top:1px solid var(--line)}
 .loanlog li span{opacity:.8;font-size:14px}
 .loanlog li{padding:8px 14px}
+.btn.lendbtn,[data-theme] .btn.lendbtn{background:#f3b23a!important;color:#3b2314!important;border:2px solid #3b2314;font-weight:800}

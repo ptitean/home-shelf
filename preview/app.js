@@ -169,7 +169,7 @@ function lentWhen(d){if(!d)return '';const t=new Date(d+'T12:00:00'),days=Math.r
 function lendBox(it){
  if(it.cat!=='books')return '';
  if(it.lentTo)return `<div class="lendbox"><b>${esc(lentTag(it))}</b>${USER||DEMO?`<span>${esc(lentWhen(it.lentOn))}</span><button class="btn" data-a="lendback" data-lid="${esc(it.id)}">Mark as returned</button>`:''}</div>`;
- return (USER||DEMO)&&it.id&&(LENTCOL||DEMO)?`<div class="row"><button class="btn" data-a="lend" data-lid="${esc(it.id)}" style="flex:1">Lend this book</button></div>`:'';
+ return (USER||DEMO)&&it.id&&(LENTCOL||DEMO)?`<div class="row"><button class="btn lendbtn" data-a="lend" data-lid="${esc(it.id)}" style="flex:1">Lend this book</button></div>`:'';
 }
 const shortD=d=>d?new Date(d+'T12:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):'?';
 function loanLog(it){
