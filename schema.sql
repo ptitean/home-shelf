@@ -76,3 +76,6 @@ alter table items add column if not exists bgg_id text;
 -- Lending: who has the book and since when
 alter table items add column if not exists lent_to text;
 alter table items add column if not exists lent_on date;
+
+-- Loan history: every lend and return
+alter table items add column if not exists loan_log jsonb;

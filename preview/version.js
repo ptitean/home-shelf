@@ -1,7 +1,8 @@
 // Home Shelf version history. Newest first. Every "ship it" adds a line here.
 // New feature: middle number goes up (1.10 -> 1.11). Small fix: third number (1.11 -> 1.11.1). Big redesign: 2.0.
-window.HS_VERSION = '1.23.2';
+window.HS_VERSION = '1.23.3';
 window.HS_HISTORY = [
+  ['1.23.3', '2026-12-28', 'Loan history: every lend and return is logged, with the return date'],
   ['1.23.2', '2026-12-28', 'Bolder back arrow'],
   ['1.23.1', '2026-12-28', 'Mark as returned button readable in dark mode'],
   ['1.23', '2026-12-28', 'Books: lend a book (who and when), Lent out filter, Mark as returned'],
