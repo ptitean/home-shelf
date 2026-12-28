@@ -396,3 +396,11 @@ body[data-shelf] .top h1{text-shadow:none!important}
 .ncimg{width:140px;border-radius:6px;box-shadow:0 2px 6px rgba(0,0,0,.2)}.ncimg.sm{width:96px}
 .nchint{margin-top:auto;font-size:12px;opacity:.55}
 @media (prefers-reduced-motion:reduce){.ncin{transition:none}}
+
+.reveal{position:relative;display:block;overflow:hidden;border-radius:6px;line-height:0}
+.reveal img{width:100%;display:block}
+.rvg{position:absolute;inset:0;display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(5,1fr)}
+.rvg i{background:#3b2314;border:1px solid #5a3a22;transition:opacity .5s}
+.rvg i:nth-child(odd){background:#4a2e1a}
+.rvg i.off{opacity:0}
+.ncimg.reveal{width:160px}

@@ -252,8 +252,9 @@ function render(){
  setTitle(cat.n);shelfBand(cat);$('sub').textContent='';const NOUN={records:['record','records'],cds:['CD','CDs'],tapes:['cassette','cassettes'],books:['book','books'],games:['board game','board games'],video:['video game','video games']}[k],what=NOUN[list.length===1?0:1];$('q').placeholder=shown.length===list.length?`Search ${list.length} ${what}`:`Search ${shown.length} of ${list.length} ${what}`;
  main.innerHTML=(k==='games'?filters(k,list)+`<div class="bar ctrls srow">${sortSel(k)}${vt()}</div>`+moreFilters(list):`<div class="bar ctrls srow">${filters(k,list)}${sortSel(k)}${vt()}</div>`)+(shown.length?grouped(shown):`<p class="empty">${list.length?'Nothing fits those filters.':USER?'Empty shelf. Tap + Add to start it.':'Nothing on this shelf yet.'}</p>`);
 }
-function sheet(html){$('layer').innerHTML=`<div class="scrim" id="scrim"><div class="sheet" role="dialog" aria-modal="true">${html}</div></div>`}
-function close(){stopScan();$('layer').innerHTML=''}
+let REVT=null;
+function sheet(html){clearInterval(REVT);$('layer').innerHTML=`<div class="scrim" id="scrim"><div class="sheet" role="dialog" aria-modal="true">${html}</div></div>`}
+function close(){clearInterval(REVT);stopScan();$('layer').innerHTML=''}
 function toast(t,ms){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),ms||2600)}
 
 function tracklistHTML(it){
@@ -331,7 +332,12 @@ function qzStart(){
  QD={deck:deck.slice(0,n),i:0,score:0,streak:0,best:0,miss:[],pool:items,done:0};
  QZ.mode==='learn'?learnCard():soloQ();
 }
-function qPrompt(c){const q=c.q;return `<p class="qzpre">${esc(q.pre)}</p>${q.big?`<p class="qzbig">${esc(q.big)}</p>`:''}${q.txt?`<p class="qztxt">${esc(q.txt)}</p>`:''}${q.img?`<div class="qzimg"><img src="${esc(q.img.cover)}" alt="Cover to identify"></div>`:''}`}
+// Cover questions: tiles over the cover drop away one by one, so the title isn't readable at first
+const revealHTML=(src,cls)=>`<span class="reveal ${cls||''}" id="rv"><img src="${esc(src)}" alt="Cover to identify, slowly revealed"><span class="rvg">${'<i></i>'.repeat(25)}</span></span>`;
+function startReveal(){clearInterval(REVT);const ts=[...document.querySelectorAll('#rv .rvg i')].sort(()=>Math.random()-.5);
+ REVT=setInterval(()=>{const t=ts.pop();if(!t||!document.body.contains(t)){clearInterval(REVT);return}t.classList.add('off')},650)}
+function revealAll(){clearInterval(REVT);document.querySelectorAll('#rv .rvg i').forEach(t=>t.classList.add('off'))}
+function qPrompt(c){const q=c.q;return `<p class="qzpre">${esc(q.pre)}</p>${q.big?`<p class="qzbig">${esc(q.big)}</p>`:''}${q.txt?`<p class="qztxt">${esc(q.txt)}</p>`:''}${q.img?`<div class="qzimg">${revealHTML(q.img.cover)}</div>`:''}`}
 function qzHead(right){return `<div class="hd"><h2 style="flex:1">${QZ.mode==='learn'?'Learn':'Solo'}</h2><button class="x" data-a="close" aria-label="Close">&times;</button></div><div class="qzbar"><span>${QZ.mode==='learn'?`${QD.deck.length-QD.i} to go`:`Question ${QD.i+1} of ${QD.deck.length}`}</span><span>${right||''}</span></div>`}
 // Learn: flip a card, then Got it or Again (Again puts it back at the end)
 function learnCard(){
@@ -339,9 +345,10 @@ function learnCard(){
  const c=QD.deck[QD.i],q=c.q;
  // An index card: tap it to flip between the question and the answer
  sheet(`${qzHead()}<div class="ncstack"><button class="notecard" id="nc" data-a="qzflip" aria-pressed="false" aria-label="Card. Tap to flip">
- <span class="ncin"><span class="ncf front"><span class="ncl">${esc(q.pre)}</span>${q.big?`<span class="ncbig">${esc(q.big)}</span>`:''}${q.txt?`<span class="nctxt">${esc(q.txt)}</span>`:''}${q.img?`<img class="ncimg" src="${esc(q.img.cover)}" alt="Cover to identify">`:''}<span class="nchint">Tap to flip</span></span>
+ <span class="ncin"><span class="ncf front"><span class="ncl">${esc(q.pre)}</span>${q.big?`<span class="ncbig">${esc(q.big)}</span>`:''}${q.txt?`<span class="nctxt">${esc(q.txt)}</span>`:''}${q.img?revealHTML(q.img.cover,'ncimg'):''}<span class="nchint">Tap to flip</span></span>
  <span class="ncf back"><span class="ncl">Answer</span><span class="ncbig">${esc(c.a)}</span>${c.k==='cv'&&c.it.by?`<span class="ncby">${esc(c.it.by)}</span>`:''}${hasCover(c.it)?`<img class="ncimg sm" src="${esc(c.it.cover)}" alt="">`:''}<span class="nchint">Tap to flip back</span></span></span></button></div>
  <div class="row" id="qzrate" hidden><button class="btn" data-a="qzagain" style="flex:1">Again</button><button class="btn pri" data-a="qzgot" style="flex:1">Got it</button></div>`);
+ if(q.img)startReveal();
 }
 // Solo: four choices from the same shelf, or a typed answer that forgives small slips
 const qnorm=v=>fold(String(v||'')).toLowerCase().replace(/^(the|a|an)\s+/,'').replace(/[^a-z0-9]+/g,'');
@@ -364,12 +371,13 @@ function soloQ(){
  ${QZ.answer==='mc'?`<div class="qzopts">${c.opts.map((o,j)=>`<button class="qzopt" data-a="qzpick" data-j="${j}">${esc(o)}</button>`).join('')}</div>`
  :`<label class="f" for="qz_t">Your answer</label><input id="qz_t" autocomplete="off" aria-describedby="qz_err"><p class="qzerr" id="qz_err" aria-live="polite"></p><div class="row"><button class="btn" data-a="qzskip">Skip</button><button class="btn pri" data-a="qztype" style="flex:1">Check</button></div>`}
  <p class="qzfb" id="qzfb" aria-live="polite" aria-atomic="true"></p><div class="row" id="qznext" hidden><button class="btn pri big" data-a="qznext" style="flex:1">${QD.i+1<QD.deck.length?'Next':'See results'}</button></div>`);
+ if(c.q.img)startReveal();
  if($('qz_t')){$('qz_t').focus();$('qz_t').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const b=document.querySelector('[data-a=qztype]');if(b&&!b.disabled)b.click()}});$('qz_t').addEventListener('input',()=>{$('qz_err').textContent=''})}
 }
 function qzMark(right,c){
  if(right){QD.score++;QD.streak++;QD.best=Math.max(QD.best,QD.streak)}else{QD.streak=0;QD.miss.push(c)}
  $('qzfb').innerHTML=right?`<b class="good">Right!</b>${QD.streak>2?` ${QD.streak} in a row.`:''}`:`<b class="bad">Not quite.</b> It's <b>${esc(c.a)}</b>.`;
- $('qznext').hidden=false;document.querySelectorAll('.qzopt,#qz_t,[data-a=qztype],[data-a=qzskip]').forEach(b=>b.disabled=true);
+ revealAll();$('qznext').hidden=false;document.querySelectorAll('.qzopt,#qz_t,[data-a=qztype],[data-a=qzskip]').forEach(b=>b.disabled=true);
 }
 function qzResults(){
  const n=QD.deck.length,pct=Math.round(QD.score/n*100);
@@ -1256,7 +1264,7 @@ document.addEventListener('click',e=>{
  if(a==='qzlen'){QZ.len=t.dataset.v;qzSave();quizSetup();return}
  if(a==='qzgo'){qzStart();return}
  if(a==='qzgo2'){qzStart();return}
- if(a==='qzflip'){const n=$('nc'),on=n.getAttribute('aria-pressed')!=='true';n.setAttribute('aria-pressed',on);n.classList.toggle('flip',on);$('qzrate').hidden=false;return}
+ if(a==='qzflip'){const n=$('nc'),on=n.getAttribute('aria-pressed')!=='true';n.setAttribute('aria-pressed',on);n.classList.toggle('flip',on);$('qzrate').hidden=false;if(on)revealAll();return}
  if(a==='qzgot'){QD.done++;QD.i++;learnCard();return}
  if(a==='qzagain'){QD.deck.push(QD.deck[QD.i]);QD.i++;learnCard();return}
  if(a==='qzpick'){const c=QD.deck[QD.i],o=c.opts[+t.dataset.j],right=qnorm(o)===qnorm(c.a);
