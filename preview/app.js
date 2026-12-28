@@ -386,7 +386,8 @@ function qzResults(){
  sheet(`<div class="hd"><h2 style="flex:1">Results</h2><button class="x" data-a="close" aria-label="Close">&times;</button></div>
  <div class="qzdone">${masc(QD.score===n?'dance':'cuddle','big')}<p class="qzbig">${QD.score} of ${n}</p><p class="meta">${pct}% · best streak ${QD.best}</p></div>
  ${QD.miss.length?`<details class="tracks"><summary>Missed (${QD.miss.length})</summary><ul class="qzmiss">${QD.miss.map(c=>`<li><span>${esc(c.q.big||c.q.pre)}</span><b>${esc(c.a)}</b></li>`).join('')}</ul></details>`:'<p class="meta" style="text-align:center">Perfect round!</p>'}
- <div class="row">${QD.miss.length?'<button class="btn" data-a="qzlearnmiss">Learn the misses</button>':''}<button class="btn" data-a="quiz">Change setup</button><button class="btn pri" data-a="qzgo2" style="flex:1">Play again</button></div>`);
+ <div class="row"><button class="btn pri big" data-a="qzgo2" style="flex:1">Play again</button></div>
+ <div class="row">${QD.miss.length?'<button class="btn" data-a="qzlearnmiss" style="flex:1">Learn the misses</button>':''}<button class="btn" data-a="quiz" style="flex:1">Change setup</button></div>`);
 }
 /* ---------- Look something up: info only, nothing saved ---------- */
 let LKCH=null,LKCAT='games',LKIT=null;
