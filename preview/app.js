@@ -336,9 +336,11 @@ function qzHead(right){return `<div class="hd"><h2 style="flex:1">${QZ.mode==='l
 // Learn: flip a card, then Got it or Again (Again puts it back at the end)
 function learnCard(){
  if(QD.i>=QD.deck.length){sheet(`${qzHead()}<div class="qzdone"><p class="qzbig">All done</p><p class="meta">You went through ${QD.done} ${QD.done===1?'card':'cards'}.</p></div><div class="row"><button class="btn" data-a="quiz">Change setup</button><button class="btn pri" data-a="qzgo2" style="flex:1">Go again</button></div>`);return}
- const c=QD.deck[QD.i];
- sheet(`${qzHead()}<div class="qzcard">${qPrompt(c)}<div id="qzback" hidden><p class="qzans">${esc(c.a)}</p>${hasCover(c.it)&&!c.q.img?`<div class="qzimg sm"><img src="${esc(c.it.cover)}" alt=""></div>`:''}${c.q.img?`<p class="meta" style="margin:0">${esc(c.it.by||'')}</p>`:''}</div></div>
- <div class="row" id="qzflip"><button class="btn pri big" data-a="qzflip" style="flex:1">Show answer</button></div>
+ const c=QD.deck[QD.i],q=c.q;
+ // An index card: tap it to flip between the question and the answer
+ sheet(`${qzHead()}<div class="ncstack"><button class="notecard" id="nc" data-a="qzflip" aria-pressed="false" aria-label="Card. Tap to flip">
+ <span class="ncin"><span class="ncf front"><span class="ncl">${esc(q.pre)}</span>${q.big?`<span class="ncbig">${esc(q.big)}</span>`:''}${q.txt?`<span class="nctxt">${esc(q.txt)}</span>`:''}${q.img?`<img class="ncimg" src="${esc(q.img.cover)}" alt="Cover to identify">`:''}<span class="nchint">Tap to flip</span></span>
+ <span class="ncf back"><span class="ncl">Answer</span><span class="ncbig">${esc(c.a)}</span>${c.k==='cv'&&c.it.by?`<span class="ncby">${esc(c.it.by)}</span>`:''}${hasCover(c.it)?`<img class="ncimg sm" src="${esc(c.it.cover)}" alt="">`:''}<span class="nchint">Tap to flip back</span></span></span></button></div>
  <div class="row" id="qzrate" hidden><button class="btn" data-a="qzagain" style="flex:1">Again</button><button class="btn pri" data-a="qzgot" style="flex:1">Got it</button></div>`);
 }
 // Solo: four choices from the same shelf, or a typed answer that forgives small slips
@@ -1254,7 +1256,7 @@ document.addEventListener('click',e=>{
  if(a==='qzlen'){QZ.len=t.dataset.v;qzSave();quizSetup();return}
  if(a==='qzgo'){qzStart();return}
  if(a==='qzgo2'){qzStart();return}
- if(a==='qzflip'){$('qzback').hidden=false;$('qzflip').hidden=true;$('qzrate').hidden=false;return}
+ if(a==='qzflip'){const n=$('nc'),on=n.getAttribute('aria-pressed')!=='true';n.setAttribute('aria-pressed',on);n.classList.toggle('flip',on);$('qzrate').hidden=false;return}
  if(a==='qzgot'){QD.done++;QD.i++;learnCard();return}
  if(a==='qzagain'){QD.deck.push(QD.deck[QD.i]);QD.i++;learnCard();return}
  if(a==='qzpick'){const c=QD.deck[QD.i],o=c.opts[+t.dataset.j],right=qnorm(o)===qnorm(c.a);
