@@ -72,3 +72,7 @@ alter table public.items add column if not exists min_age int;
 
 -- BoardGameGeek ID, so a game links straight to its page and rulebook files
 alter table items add column if not exists bgg_id text;
+
+-- Lending: who has the book and since when
+alter table items add column if not exists lent_to text;
+alter table items add column if not exists lent_on date;

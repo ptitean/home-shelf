@@ -344,3 +344,9 @@ body[data-shelf] .top h1{text-shadow:none!important}
 /* Look something up tile */
 .looktile .lkic{font-size:34px;line-height:1;flex:none}
 .reelwin.tap{cursor:pointer}
+
+/* Lending */
+.lendbox{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin:12px 0 4px;padding:10px 12px;border-radius:12px;background:#f3b23a;color:#3b2314;border:2px solid #3b2314}
+.lendbox b{flex:1 1 100%}.lendbox span{flex:1;font-size:14px}.lendbox .btn{padding:8px 12px}
+.badge.lentb{background:#f3b23a;color:#3b2314}
+.lnpast{margin-top:6px}
