@@ -432,3 +432,14 @@ div.empty{text-align:center;padding:20px 0}div.empty .masc{width:min(200px,60%);
 #qzsetup .status:empty{display:none}
 #qzsetup .qzrow{margin-top:10px}
 #qzsetup .row{margin-top:12px}
+
+/* Mascots sitting on the page */
+.qzhd{align-items:flex-end;margin-bottom:-6px}
+.qzperch{width:84px;height:auto;margin:-18px 6px -4px -6px;flex:none;position:relative;z-index:1}
+.qzhd h2{margin-bottom:12px}.qzhd .x{align-self:flex-start}
+.ncstack{margin-top:30px}
+.nchog{position:absolute;right:-8px;top:-46px;width:78px;z-index:3;pointer-events:none;transform:rotate(6deg)}
+.qzperch{margin-bottom:-26px}
+.qzhd+.qtabs{margin-top:0}
+.nchog{top:-36px}
+.qzperch{margin-bottom:0;transform:translateY(23px)}

@@ -314,7 +314,7 @@ function quizSetup(){
  if(QZ.g&&!gs.includes(QZ.g))QZ.g='';
  const n=qzItems().filter(i=>QZ.kinds.some(k=>QK[k].ok(i))).length,unit=QZ.mode==='learn'?'card':'question',pl=m=>m+' '+unit+(m===1?'':'s');
  const seg=(a,opts,cur)=>`<div class="qtabs q${opts.length}" role="group">${opts.map(([v,l])=>`<button data-a="${a}" data-v="${v}" aria-pressed="${cur===v}">${esc(l)}</button>`).join('')}</div>`;
- const html=`<div id="qzsetup"><div class="hd"><img class="qzhog" src="img/m-hog.webp" alt="" aria-hidden="true"><h2 style="flex:1">Learn your shelves</h2><button class="x" data-a="close" aria-label="Close">&times;</button></div>
+ const html=`<div id="qzsetup"><div class="hd qzhd"><img class="qzperch" src="img/m-perch.webp" alt="" aria-hidden="true"><h2 style="flex:1">Learn your shelves</h2><button class="x" data-a="close" aria-label="Close">&times;</button></div>
  ${seg('qzmode',[['learn','Learn'],['solo','Solo']],QZ.mode)}
  <p class="meta qzsub">${QZ.mode==='learn'?'Flip through cards at your own pace. No score.':'Answer as many as you can. Keeps score and your streak.'}</p>
  <p class="qzl">Shelf</p>
@@ -355,7 +355,7 @@ function learnCard(){
  if(QD.i>=QD.deck.length){sheet(`${qzHead()}<div class="qzdone">${masc('cuddle','big')}<p class="qzbig">All done</p><p class="meta">You went through ${QD.done} ${QD.done===1?'card':'cards'}.</p></div><div class="row"><button class="btn" data-a="quiz">Change setup</button><button class="btn pri" data-a="qzgo2" style="flex:1">Go again</button></div>`);return}
  const c=QD.deck[QD.i],q=c.q;
  // An index card: tap it to flip between the question and the answer
- sheet(`${qzHead()}<div class="ncstack"><button class="notecard" id="nc" data-a="qzflip" aria-pressed="false" aria-label="Card. Tap to flip">
+ sheet(`${qzHead()}<div class="ncstack"><img class="nchog" src="img/m-card.webp" alt="" aria-hidden="true"><button class="notecard" id="nc" data-a="qzflip" aria-pressed="false" aria-label="Card. Tap to flip">
  <span class="ncin"><span class="ncf front"><span class="ncl">${esc(q.pre)}</span>${q.big?`<span class="ncbig">${esc(q.big)}</span>`:''}${q.txt?`<span class="nctxt">${esc(q.txt)}</span>`:''}${q.img?revealHTML(q.img.cover,'ncimg'):''}<span class="nchint">Tap to flip</span></span>
  <span class="ncf back"><span class="ncl">Answer</span><span class="ncbig">${esc(c.a)}</span>${c.k==='cv'&&c.it.by?`<span class="ncby">${esc(c.it.by)}</span>`:''}${hasCover(c.it)?`<img class="ncimg sm" src="${esc(c.it.cover)}" alt="">`:''}<span class="nchint">Tap to flip back</span></span></span></button></div>
  <div class="row" id="qzrate" hidden><button class="btn" data-a="qzagain" style="flex:1">Again</button><button class="btn pri" data-a="qzgot" style="flex:1">Got it</button></div>`);

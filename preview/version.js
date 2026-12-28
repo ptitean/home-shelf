@@ -1,7 +1,8 @@
 // Home Shelf version history. Newest first. Every "ship it" adds a line here.
 // New feature: middle number goes up (1.10 -> 1.11). Small fix: third number (1.11 -> 1.11.1). Big redesign: 2.0.
-window.HS_VERSION = '1.25.2';
+window.HS_VERSION = '1.25.3';
 window.HS_HISTORY = [
+  ['1.25.3', '2026-12-28', 'Mascots sit on the page: hedgehog on the Learn/Solo switch and holding up the Learn card'],
   ['1.25.2', '2026-12-28', 'Learn your shelves setup: shelf tiles, question examples, switches and dropdowns like the rest of the app'],
   ['1.25.1', '2026-12-28', 'Results: Play again on its own full-width row'],
   ['1.25', '2026-12-28', 'Mascots: the hedgehog and dachshund on results, streaks, misses and empty screens'],
