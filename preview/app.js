@@ -306,7 +306,7 @@ function quizSetup(){
  if(QZ.g&&!gs.includes(QZ.g))QZ.g='';
  const n=qzItems().filter(i=>QZ.kinds.some(k=>QK[k].ok(i))).length;
  const chip=(a,v,l,on)=>`<button class="chip" data-a="${a}" data-v="${esc(v)}" aria-pressed="${!!on}">${esc(l)}</button>`;
- sheet(`<div class="hd"><h2 style="flex:1">Learn your shelves</h2><button class="x" data-a="close" aria-label="Close">&times;</button></div>
+ const html=`<div id="qzsetup"><div class="hd"><h2 style="flex:1">Learn your shelves</h2><button class="x" data-a="close" aria-label="Close">&times;</button></div>
  <div class="qtabs" role="group" aria-label="Mode"><button data-a="qzmode" data-v="learn" aria-pressed="${QZ.mode==='learn'}">Learn</button><button data-a="qzmode" data-v="solo" aria-pressed="${QZ.mode==='solo'}">Solo</button></div>
  <p class="meta" style="margin:-2px 0 10px">${QZ.mode==='learn'?'Flip through cards at your own pace. No score.':'Answer as many as you can. Keeps score and your streak.'}</p>
  <p class="qzl">Shelf</p><div class="chips">${QSHELF.map(x=>chip('qzshelf',x[0],x[1],x[0]===QZ.shelf)).join('')}</div>
@@ -315,7 +315,9 @@ function quizSetup(){
  ${gs.length?`<p class="qzl">Filter</p><label class="sl" style="display:block"><select id="qz_g" aria-label="${QZ.shelf==='video'?'Platform':'Genre'}"><option value="">${QZ.shelf==='video'?'All platforms':'All genres'}</option>${gs.map(v=>`<option value="${esc(v)}"${QZ.g===v?' selected':''}>${esc(v)}</option>`).join('')}</select></label>`:''}
  <p class="qzl">Length</p><div class="chips">${['10','20','all'].map(v=>chip('qzlen',v,v==='all'?`All (${n})`:v+' cards',QZ.len===v)).join('')}</div>
  <div class="status" id="st">${n<2?'Not enough to quiz on yet. Try another shelf, question or filter.':''}</div>
- <div class="row"><button class="btn pri big" data-a="qzgo" style="flex:1">Start · ${Math.min(n,QZ.len==='all'?n:+QZ.len)} ${QZ.mode==='learn'?'cards':'questions'}</button></div>`);
+ <div class="row"><button class="btn pri big" data-a="qzgo" style="flex:1">Start · ${(m=>m+' '+(QZ.mode==='learn'?'card':'question')+(m===1?'':'s'))(Math.min(n,QZ.len==='all'?n:+QZ.len))}</button></div></div>`;
+ // Changing a setting updates the open panel in place, so it doesn't slide in again or jump to the top
+ const cur=$('qzsetup');if(cur){const sc=cur.closest('.sheet'),top=sc?sc.scrollTop:0;cur.outerHTML=html;if(sc)sc.scrollTop=top}else sheet(html);
 }
 // Build the deck: each item once, asked one of the chosen ways it supports
 let QD=null;
