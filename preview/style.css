@@ -443,3 +443,8 @@ div.empty{text-align:center;padding:20px 0}div.empty .masc{width:min(200px,60%);
 .qzhd+.qtabs{margin-top:0}
 .nchog{top:-36px}
 .qzperch{margin-bottom:0;transform:translateY(23px)}
+
+/* Home: Spin, Learn and Look up as small tiles under the shelves */
+.hometools{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0 4px}
+.hometools .shb{min-height:0;padding:10px 6px;border:3px solid #3b2314;box-shadow:3px 3px 0 #3b2314;border-radius:20px;background:var(--card);font-size:15px;font-weight:800}
+.hometools .shb svg{width:72px;height:44px;opacity:1;filter:none}
