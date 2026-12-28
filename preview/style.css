@@ -412,3 +412,23 @@ div.empty{text-align:center;padding:20px 0}div.empty .masc{width:min(200px,60%);
 @keyframes mascpop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
 .qzfb .masc,.qzdone .masc{animation:mascpop .35s cubic-bezier(.3,1.4,.5,1)}
 @media (prefers-reduced-motion:reduce){.qzfb .masc,.qzdone .masc{animation:none}}
+
+/* Learn your shelves setup: same tiles as the jukebox, same selects as the shelves */
+.qzhog{width:44px;height:44px;margin-right:10px;flex:none}
+.qzsub{margin:-2px 0 6px}
+.shgrid.q4{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:6px}
+.shgrid.q4 .shb small{font-size:11px;font-weight:700;opacity:.7}
+.shb[aria-disabled=true]{opacity:.4;cursor:default}
+.qkinds{display:grid;gap:8px}
+.qkind{display:flex;align-items:center;gap:10px;text-align:left;padding:10px 12px;border:2px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);font:inherit;cursor:pointer}
+.qkind b{display:block;font-size:14px}.qkind small{display:block;font-size:12px;opacity:.7;margin-top:1px}
+.qkc{flex:none;width:22px;height:22px;border-radius:7px;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:14px}
+.qkind[aria-pressed=true]{border-color:#e8742a}.qkind[aria-pressed=true] .qkc{background:#e8742a;border-color:#e8742a;color:#fff}
+.qtabs{margin:8px 0}
+.qzrow{display:flex;gap:8px;margin-top:12px}.qzrow .sl{flex:1}.qzrow select{width:100%}
+.qkind{padding:7px 12px}.qkinds{gap:6px}
+#qzsetup .qzl{margin:10px 0 6px}
+.shgrid.q4 .shb{min-height:0;padding:6px 4px}
+#qzsetup .status:empty{display:none}
+#qzsetup .qzrow{margin-top:10px}
+#qzsetup .row{margin-top:12px}
