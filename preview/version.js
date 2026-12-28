@@ -1,7 +1,8 @@
 // Home Shelf version history. Newest first. Every "ship it" adds a line here.
 // New feature: middle number goes up (1.10 -> 1.11). Small fix: third number (1.11 -> 1.11.1). Big redesign: 2.0.
-window.HS_VERSION = '1.24.3';
+window.HS_VERSION = '1.24.4';
 window.HS_HISTORY = [
+  ['1.24.4', '2026-12-28', 'Learn: plain flip cards in the app style'],
   ['1.24.3', '2026-12-28', 'Cover questions: the cover is revealed a tile at a time'],
   ['1.24.2', '2026-12-28', 'Learn: index cards you tap to flip'],
   ['1.24.1', '2026-12-28', 'Learn your shelves: settings change without the panel flashing'],
