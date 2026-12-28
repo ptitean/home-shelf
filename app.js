@@ -39,13 +39,13 @@ const NOTE='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2.5v8.2A2.5 
 const songHit=it=>{const h=HITS[it.id];if(!h||!h.length)return '';const t=h[0];return `<span class="songhit">${NOTE}<span>${esc(t.t)}${t.p?' · '+esc(/^[A-Z]/i.test(t.p)?'Side '+t.p.charAt(0).toUpperCase()+', track '+(t.p.slice(1)||'1'):'track '+t.p):''}${h.length>1?` <em>+${h.length-1} more</em>`:''}</span></span>`};
 const timeTxt=it=>(+it.minmin&&+it.minmin<+it.minutes?it.minmin+'–':'')+it.minutes+' min';
 function card(it){
- const b=[];if(it.location)b.push(bin(it.location));if(it.cat==='games'||it.cat==='video'){if(it.players)b.push(it.players+' players');if(it.minutes)b.push(timeTxt(it));if(it.weight)b.push(weightLabel(+it.weight));if(it.coop==='yes')b.push('Co-op');if(it.platform)b.push(it.platform)}else if(it.genre)b.push(it.genre);
- return `<button class="it" data-c="${esc(it.cat)}" data-id="${esc(it.id)}">${cv(it)}<b>${esc(it.title)}</b><small>${esc(it.by)}${it.year?' · '+esc(it.year):''}</small>${songHit(it)}<span class="badges">${b.map(x=>`<span class="badge">${esc(x)}</span>`).join('')}</span></button>`;
+ const b=[];if(it.lentTo)b.push(lentTag(it));else if(it.location)b.push(bin(it.location));if(it.cat==='games'||it.cat==='video'){if(it.players)b.push(it.players+' players');if(it.minutes)b.push(timeTxt(it));if(it.weight)b.push(weightLabel(+it.weight));if(it.coop==='yes')b.push('Co-op');if(it.platform)b.push(it.platform)}else if(it.genre)b.push(it.genre);
+ return `<button class="it" data-c="${esc(it.cat)}" data-id="${esc(it.id)}">${cv(it)}<b>${esc(it.title)}</b><small>${esc(it.by)}${it.year?' · '+esc(it.year):''}</small>${songHit(it)}<span class="badges">${b.map(x=>`<span class="badge${x===lentTag(it)&&it.lentTo?' lentb':''}">${esc(x)}</span>`).join('')}</span></button>`;
 }
 
 function row(it){
- const b=[];if(it.location)b.push(bin(it.location));if(it.cat==='games'||it.cat==='video'){if(it.players)b.push(it.players+' players');if(it.minutes)b.push(timeTxt(it));if(it.weight)b.push(weightLabel(+it.weight));if(it.coop==='yes')b.push('Co-op');if(it.platform)b.push(it.platform)}else if(it.genre)b.push(it.genre);
- return `<button class="li" data-id="${esc(it.id)}">${cv(it)}<span><b>${esc(it.title)}</b><small>${esc(it.by)}${it.year?' · '+esc(it.year):''}</small>${songHit(it)}<span class="badges">${b.map(x=>`<span class="badge">${esc(x)}</span>`).join('')}</span></span><i aria-hidden="true">›</i></button>`;
+ const b=[];if(it.lentTo)b.push(lentTag(it));else if(it.location)b.push(bin(it.location));if(it.cat==='games'||it.cat==='video'){if(it.players)b.push(it.players+' players');if(it.minutes)b.push(timeTxt(it));if(it.weight)b.push(weightLabel(+it.weight));if(it.coop==='yes')b.push('Co-op');if(it.platform)b.push(it.platform)}else if(it.genre)b.push(it.genre);
+ return `<button class="li" data-id="${esc(it.id)}">${cv(it)}<span><b>${esc(it.title)}</b><small>${esc(it.by)}${it.year?' · '+esc(it.year):''}</small>${songHit(it)}<span class="badges">${b.map(x=>`<span class="badge${x===lentTag(it)&&it.lentTo?' lentb':''}">${esc(x)}</span>`).join('')}</span></span><i aria-hidden="true">›</i></button>`;
 }
 let VIEW='tiles';try{VIEW=localStorage.getItem('hs-view')==='list'?'list':'tiles'}catch(e){}
 const vt=()=>`<div class="vt compact" role="group" aria-label="View"><button data-view="tiles" aria-pressed="${VIEW==='tiles'}"><svg viewBox="0 0 16 16"><rect x="1" y="1" width="6" height="6" rx="1" fill="currentColor"/><rect x="9" y="1" width="6" height="6" rx="1" fill="currentColor"/><rect x="1" y="9" width="6" height="6" rx="1" fill="currentColor"/><rect x="9" y="9" width="6" height="6" rx="1" fill="currentColor"/></svg>Tiles</button><button data-view="list" aria-pressed="${VIEW==='list'}"><svg viewBox="0 0 16 16"><rect x="1" y="2" width="14" height="2.5" rx="1" fill="currentColor"/><rect x="1" y="7" width="14" height="2.5" rx="1" fill="currentColor"/><rect x="1" y="12" width="14" height="2.5" rx="1" fill="currentColor"/></svg>List</button></div>`;
@@ -82,7 +82,7 @@ function filters(k,list){
  let where='';
  if(k==='books'){const sp=[...new Set(list.map(i=>String(i.location||'').trim()).filter(Boolean))].sort((a,b)=>{const x=spot(a),y=spot(b);return x.c.localeCompare(y.c,undefined,{numeric:true})||x.n-y.n});
   const cs=[...new Set(sp.map(v=>spot(v).c).filter(Boolean))],o=(v,l)=>`<option value="${esc(v)}"${(F.bin||'')===v?' selected':''}>${esc(l)}</option>`;
-  if(sp.length)where=`<label class="sl"><select id="fbin" aria-label="Where it sits">${o('','Anywhere')}${o('__none','Not placed yet')}${cs.map(c=>o('case:'+c,c+' · all shelves')+sp.filter(v=>spot(v).c===c&&spot(v).n).map(v=>o(v,'  '+v)).join('')).join('')}${sp.filter(v=>!spot(v).c).map(v=>o(v,v)).join('')}</select></label>`}
+  const nl=list.filter(i=>i.lentTo).length;if(sp.length||nl)where=`<label class="sl"><select id="fbin" aria-label="Where it sits">${o('','Anywhere')}${nl?o('__lent',`Lent out (${nl})`):''}${o('__none','Not placed yet')}${cs.map(c=>o('case:'+c,c+' · all shelves')+sp.filter(v=>spot(v).c===c&&spot(v).n).map(v=>o(v,'  '+v)).join('')).join('')}${sp.filter(v=>!spot(v).c).map(v=>o(v,v)).join('')}</select></label>`}
  return where+(vals.length?`<label class="sl"><select id="fgenre" aria-label="${k==='video'?'Platform':'Genre'}"><option value="">${k==='video'?'All platforms':'All genres'}</option>${vals.map(v=>`<option value="${esc(v)}"${F.g===v?' selected':''}>${esc(v)}</option>`).join('')}</select></label>`:'');
 }
 // "Pop, disco" and "pop / Disco" both become the genres "Pop" and "Disco"
@@ -106,7 +106,8 @@ function sorted(a){
   :t);
 }
 function pass(it){
- if(F.bin&&F.bin.startsWith('case:')){if(spot(it.location).c!==F.bin.slice(5))return false}
+ if(F.bin==='__lent'){if(!it.lentTo)return false}
+ else if(F.bin&&F.bin.startsWith('case:')){if(spot(it.location).c!==F.bin.slice(5))return false}
  else if(F.bin&&(F.bin==='__none'?!!String(it.location||'').trim():String(it.location)!==F.bin))return false;
  if(F.g&&!tags(it.cat==='video'?it.platform:it.genre).includes(F.g))return false;
  if(F.pl){const r=range(it.players),n=+F.pl;if(!r||(n<6?(n<r[0]||n>r[1]):r[1]<6))return false}
@@ -158,7 +159,51 @@ let D=[],F={},sb=null,USER=null,QR=null;
 
 /* ---------- data ---------- */
 const parseTracks=v=>{if(Array.isArray(v))return v.length?v:null;try{const a=JSON.parse(v||'null');return Array.isArray(a)&&a.length?a:null}catch(e){return null}};
-let BGGCOL=false;
+let BGGCOL=false,LENTCOL=false,LOGCOL=false;
+// Loan log: [{to,out,back}] newest last; a CSV import brings it back as text
+const loanList=v=>{if(Array.isArray(v))return v;try{const a=JSON.parse(v||'null');return Array.isArray(a)?a:[]}catch(e){return []}};
+/* ---------- lending books ---------- */
+const lentTag=it=>USER||DEMO?'Lent to '+it.lentTo:'On loan';
+function lentWhen(d){if(!d)return '';const t=new Date(d+'T12:00:00'),days=Math.round((Date.now()-t)/864e5);
+ return t.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})+(days<1?' (today)':days===1?' (yesterday)':` (${days} days ago)`)}
+function lendBox(it){
+ if(it.cat!=='books')return '';
+ if(it.lentTo)return `<div class="lendbox"><b>${esc(lentTag(it))}</b>${USER||DEMO?`<span>${esc(lentWhen(it.lentOn))}</span><button class="btn" data-a="lendback" data-lid="${esc(it.id)}">Mark as returned</button>`:''}</div>`;
+ return (USER||DEMO)&&it.id&&(LENTCOL||DEMO)?`<div class="row"><button class="btn" data-a="lend" data-lid="${esc(it.id)}" style="flex:1">Lend this book</button></div>`:'';
+}
+const shortD=d=>d?new Date(d+'T12:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):'?';
+function loanLog(it){
+ const log=loanList(it.loans);if(it.cat!=='books'||!(USER||DEMO)||!log.length)return '';
+ return `<details class="tracks loanlog"><summary>Loan history (${log.length})</summary><ul>${[...log].reverse().map(x=>{const days=x.out&&x.back?Math.round((new Date(x.back)-new Date(x.out))/864e5):null;
+  return `<li><b>${esc(x.to)}</b><span>${shortD(x.out)} → ${x.back?shortD(x.back)+(days!=null?` · ${days} ${days===1?'day':'days'}`:''):'still out'}</span></li>`}).join('')}</ul></details>`;
+}
+function returnForm(it){
+ const today=new Date().toLocaleDateString('en-CA');
+ sheet(`<div class="hd"><h2 style="flex:1">Returned?</h2><button class="x" data-a="close" aria-label="Close">&times;</button></div>
+ <p class="meta" style="margin:0 0 8px">“${esc(it.title)}” was lent to ${esc(it.lentTo)} on ${shortD(it.lentOn)}.</p>
+ <label class="f" for="rt_on">Returned on</label><input id="rt_on" type="date" value="${today}" min="${esc(it.lentOn||'')}" max="${today}">
+ <div class="status" id="st"></div>
+ <div class="row"><button class="btn" data-a="open" data-id="${esc(it.id)}">Cancel</button><button class="btn pri" data-a="returnsave" data-lid="${esc(it.id)}" style="flex:1">Mark as returned</button></div>`);
+}
+function lendForm(it){
+ const past=[...new Set(D.filter(i=>i.lentTo).map(i=>i.lentTo))].sort(),today=new Date().toLocaleDateString('en-CA');
+ sheet(`<div class="hd"><h2 style="flex:1">Lend “${esc(it.title)}”</h2><button class="x" data-a="close" aria-label="Close">&times;</button></div>
+ <label class="f" for="ln_who">Who has it?</label><input id="ln_who" placeholder="Name" autocomplete="off">
+ ${past.length?`<div class="chips lnpast">${past.map(n=>`<button class="chip" data-a="lnname" data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>`:''}
+ <label class="f" for="ln_on">When</label><input id="ln_on" type="date" value="${today}" max="${today}">
+ <div class="status" id="st"></div>
+ <div class="row"><button class="btn" data-a="open" data-id="${esc(it.id)}">Cancel</button><button class="btn pri" data-a="lendsave" data-lid="${esc(it.id)}" style="flex:1">Lend it</button></div>`);
+ $('ln_who').focus();
+}
+async function setLent(it,who,on){
+ // Lending adds a line to the log; returning fills in that line's return date
+ const log=loanList(it.loans).map(x=>Object.assign({},x));
+ if(who)log.push({to:who,out:on});
+ else{let open=[...log].reverse().find(x=>!x.back);if(!open&&it.lentTo){open={to:it.lentTo,out:it.lentOn||''};log.push(open)}if(open)open.back=on}
+ const row={lent_to:who||null,lent_on:who?on:null};if(LOGCOL)row.loan_log=log.length?log:null;
+ if(!DEMO){const {error}=await sb.from('items').update(row).eq('id',it.id);if(error){const st=$('st');if(st)st.textContent='Could not save: '+error.message;return false}}
+ it.lentTo=who||'';it.lentOn=who?on:'';it.loans=log;render();return true;
+}
 // Rules tab for board games: the short summary plus links to written rules and how-to-play videos
 function rulesBox(it){
  if(it.cat!=='games')return it.rules?`<details class="tracks howto"><summary>How to play</summary><p>${esc(it.rules)}</p></details>`:'';
@@ -170,15 +215,15 @@ function rulesBox(it){
  ${L(`https://www.youtube.com/results?search_query=${encodeURIComponent(it.title+' board game how to play')}`,'Watch how to play','How-to-play videos on YouTube')}
  </div></details>`;
 }
-const toRow=o=>({cat:o.cat,title:o.title,creator:o.by||'',year:+o.year||null,genre:o.genre||null,platform:o.platform||null,players:o.players||null,minutes:+o.minutes||null,descr:o.desc||null,rules:o.rules||null,cover_url:o.cover||null,barcode:o.barcode||null,location:o.location||null,pages:+o.pages||null,tracks:parseTracks(o.tracks),discogs_id:+o.dgid||null,min_minutes:+o.minmin||null,weight:+o.weight||null,best_players:o.best||null,coop:o.coop==='yes'?true:o.coop==='no'?false:null,min_age:+o.age||null,...(BGGCOL?{bgg_id:o.bggid?String(o.bggid):null}:{})});
-const fromRow=r=>({id:r.id,cat:r.cat,title:r.title,by:r.creator||'',year:r.year||'',genre:r.genre||'',platform:r.platform||'',players:r.players||'',minutes:r.minutes||'',desc:r.descr||'',rules:r.rules||'',cover:r.cover_url||'',barcode:r.barcode||'',location:r.location||'',pages:r.pages||'',tracks:Array.isArray(r.tracks)?r.tracks:[],dgid:r.discogs_id||'',minmin:r.min_minutes||'',weight:r.weight||'',best:r.best_players||'',coop:r.coop===true?'yes':r.coop===false?'no':'',age:r.min_age||'',bggid:r.bgg_id||'',created:r.created_at||''});
+const toRow=o=>({cat:o.cat,title:o.title,creator:o.by||'',year:+o.year||null,genre:o.genre||null,platform:o.platform||null,players:o.players||null,minutes:+o.minutes||null,descr:o.desc||null,rules:o.rules||null,cover_url:o.cover||null,barcode:o.barcode||null,location:o.location||null,pages:+o.pages||null,tracks:parseTracks(o.tracks),discogs_id:+o.dgid||null,min_minutes:+o.minmin||null,weight:+o.weight||null,best_players:o.best||null,coop:o.coop==='yes'?true:o.coop==='no'?false:null,min_age:+o.age||null,...(BGGCOL?{bgg_id:o.bggid?String(o.bggid):null}:{}),...(LENTCOL&&'lentTo' in o?{lent_to:o.lentTo||null,lent_on:o.lentOn||null}:{}),...(LOGCOL&&'loans' in o?{loan_log:loanList(o.loans).length?loanList(o.loans):null}:{})});
+const fromRow=r=>({id:r.id,cat:r.cat,title:r.title,by:r.creator||'',year:r.year||'',genre:r.genre||'',platform:r.platform||'',players:r.players||'',minutes:r.minutes||'',desc:r.descr||'',rules:r.rules||'',cover:r.cover_url||'',barcode:r.barcode||'',location:r.location||'',pages:r.pages||'',tracks:Array.isArray(r.tracks)?r.tracks:[],dgid:r.discogs_id||'',minmin:r.min_minutes||'',weight:r.weight||'',best:r.best_players||'',coop:r.coop===true?'yes':r.coop===false?'no':'',age:r.min_age||'',bggid:r.bgg_id||'',lentTo:r.lent_to||'',lentOn:r.lent_on||'',loans:loanList(r.loan_log),created:r.created_at||''});
 async function load(){
  if(DEMO){D=(window.HS_SEED||[]).slice();render();return}
  if(!sb){try{D=JSON.parse(localStorage.getItem('hs-cache')||'[]')}catch(e){D=[]}render();return}
  const {data,error}=await sb.from('items').select('*').order('title');
  if(error){toast('Could not load the shelf: '+error.message);return}
  // Only send the BoardGameGeek ID once its column exists in the database
- BGGCOL=!data.length||'bgg_id' in data[0];D=data.map(fromRow);try{localStorage.setItem('hs-cache',JSON.stringify(D))}catch(e){}render();
+ BGGCOL=!data.length||'bgg_id' in data[0];LENTCOL=!data.length||'lent_to' in data[0];LOGCOL=!data.length||'loan_log' in data[0];D=data.map(fromRow);try{localStorage.setItem('hs-cache',JSON.stringify(D))}catch(e){}render();
 }
 
 /* ---------- views ---------- */
@@ -228,6 +273,7 @@ function infoHTML(it,actions){
  const facts=[it.year,it.pages&&it.pages+' pages',it.genre,it.platform,it.players&&it.players+' players'+(it.best&&it.best!==it.players?' · best with '+it.best:''),it.minutes&&timeTxt(it),it.weight&&weightLabel(+it.weight)+' ('+it.weight+'/5)',it.coop==='yes'?'Co-op':it.coop==='no'&&it.cat==='games'?'Competitive':'',it.age&&'Ages '+it.age+'+'].filter(Boolean);
  
  return `<div class="hd">${cv(it)}<div style="flex:1"><h2>${esc(it.title)}</h2><div class="meta">${esc(it.by)}</div><div class="badges" style="margin-top:8px">${facts.map(f=>`<span class="badge">${esc(f)}</span>`).join('')}</div></div><button class="x" data-a="close" aria-label="Close">&times;</button></div>
+ ${lendBox(it)}${loanLog(it)}
  ${it.location?`<div class="binbig">${/^\d+$/.test(String(it.location).trim())?`Clear bin <b>${esc(String(it.location).trim())}</b>`:`Kept in <b>${esc(it.location)}</b>`}</div>`:''}
  ${it.desc?`<h3>About</h3><p style="margin:0">${esc(it.desc)}</p>`:''}
  ${tracklistHTML(it)}
@@ -1033,8 +1079,8 @@ function pickRelease(rs,it){
 /* ---------- export ---------- */
 async function exportCSV(){
  // Headers match the database columns exactly, so this file can be imported straight back into Supabase.
- const cols=['id','cat','title','by','year','genre','platform','players','minutes','location','pages','desc','rules','cover','barcode','tracks','dgid','minmin','weight','best','coop','age','bggid','created'];
- const head=['id','cat','title','creator','year','genre','platform','players','minutes','location','pages','descr','rules','cover_url','barcode','tracks','discogs_id','min_minutes','weight','best_players','coop','min_age','bgg_id','created_at'];
+ const cols=['id','cat','title','by','year','genre','platform','players','minutes','location','pages','desc','rules','cover','barcode','tracks','dgid','minmin','weight','best','coop','age','bggid','lentTo','lentOn','loans','created'];
+ const head=['id','cat','title','creator','year','genre','platform','players','minutes','location','pages','descr','rules','cover_url','barcode','tracks','discogs_id','min_minutes','weight','best_players','coop','min_age','bgg_id','lent_to','lent_on','loan_log','created_at'];
  const q=v=>{const t=String(v??'');return /[",\n\r]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t};
  const rows=[head.join(',')].concat(D.slice().sort((a,b)=>a.cat.localeCompare(b.cat)||a.title.localeCompare(b.title)).map(it=>cols.map(c=>q(c==='coop'?(it.coop==='yes'?'true':it.coop==='no'?'false':''):it[c])).join(',')));
  saveCSV(rows,'home-shelf-backup','Home Shelf backup');
@@ -1105,6 +1151,12 @@ document.addEventListener('click',e=>{
  if(a==='ltrgo'){const L=t.dataset.l;close();const d=$('ltr-'+(L==='#'?'num':L));if(d)d.scrollIntoView({behavior:'smooth',block:'start'});return}
  if(a==='dgnone'){const st=$('st');st.textContent='Try adding more to the search (like the author or artist) and tap Look up, or fill it in below.';$('look').focus();return}
  if(a==='qlgo'){qlgo();return}
+ if(a==='lend'){const it=D.find(i=>String(i.id)===t.dataset.lid);if(it)lendForm(it);return}
+ if(a==='lnname'){$('ln_who').value=t.dataset.n;return}
+ if(a==='lendsave'){const it=D.find(i=>String(i.id)===t.dataset.lid),who=$('ln_who').value.trim();if(!it)return;if(!who){$('ln_who').focus();$('st').textContent='Add who has it.';return}
+  t.disabled=true;setLent(it,who,$('ln_on').value||new Date().toLocaleDateString('en-CA')).then(ok=>{if(ok)detail(it.id);else t.disabled=false});return}
+ if(a==='lendback'){const it=D.find(i=>String(i.id)===t.dataset.lid);if(it)returnForm(it);return}
+ if(a==='returnsave'){const it=D.find(i=>String(i.id)===t.dataset.lid);if(!it)return;t.disabled=true;setLent(it,'',$('rt_on').value||new Date().toLocaleDateString('en-CA')).then(ok=>{if(ok)detail(it.id);else t.disabled=false});return}
  if(a==='lookup'){lookup();return}
  if(a==='lkgo'){const q=$('lk_q').value.trim();if(!q){$('lk_q').focus();return}stopScan();lkRun(()=>qlFind(q,$('lk_cat').value));return}
  if(a==='lkscan'){if(QR){stopScan();return}$('st').textContent='Point the camera at the barcode.';startScan(code=>lkRun(async()=>{const o=await resolveCode(code,$('lk_cat').value,true);return o&&o.choices?{list:o.choices}:{o}}),false);return}
