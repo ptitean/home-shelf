@@ -1,7 +1,8 @@
 // Home Shelf version history. Newest first. Every "ship it" adds a line here.
 // New feature: middle number goes up (1.10 -> 1.11). Small fix: third number (1.11 -> 1.11.1). Big redesign: 2.0.
-window.HS_VERSION = '1.27';
+window.HS_VERSION = '1.27.1';
 window.HS_HISTORY = [
+  ['1.27.1', '2026-12-29', 'VS: faster right answers score more, 50 to 100 points each'],
   ['1.27', '2026-12-29', 'VS: two players pass the phone; jukebox mascots while spinning and when nothing fits'],
   ['1.26', '2026-12-28', 'Home: shelves front and center, Spin, Learn and Look up as small tiles, + Add only on shelves'],
   ['1.25.3', '2026-12-28', 'Mascots sit on the page: hedgehog on the Learn/Solo switch and holding up the Learn card'],
