@@ -83,6 +83,10 @@ label.f{display:block;font-size:13px;font-weight:600;color:var(--mute);margin-to
 .sheet input:not([type=file]),.sheet select,.sheet textarea{display:block;width:100%;margin-top:4px;border:2px solid var(--line);border-radius:10px;background:var(--bg);padding:10px 12px;font-size:16px}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}
 .status{font-size:14px;margin-top:10px;min-height:21px}
+.shelfpick .f{margin-top:0}
+.shelfpick+.scanrow{margin-top:12px}
+.fdiv{width:70%;height:0;border:0;border-top:2px solid var(--line);margin:10px auto 18px}
+.status:empty+.fdiv{margin:-2px auto 30px}
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;z-index:20;max-width:90vw}
 .cv{position:relative;display:block;overflow:hidden}
 .cv svg{width:100%;height:auto;display:block}
