@@ -466,6 +466,7 @@ function addForm(pre){
  <div class="or"><input id="look" type="text" placeholder="${isMusic(p.cat)?'No barcode? Title or catalog no.':p.cat==='games'?'Type the game name':'No barcode? Type the title'}" aria-label="Title to look up"><button class="btn" data-a="look">Look up</button></div>
  <label class="btn photo" id="ocrlbl" for="ocr">${snapLabel(p.cat)}</label><input id="ocr" type="file" accept="image/*" capture="environment" hidden>`}
  <div class="status" id="st" aria-live="polite"></div>
+ <hr class="fdiv">
  <div class="pv"><div id="cvp"></div><div style="flex:1"><label class="f" for="f_cat">Shelf</label><select id="f_cat">${CATS.map(c=>`<option value="${c.k}"${c.k===p.cat?' selected':''}>${c.n}</option>`).join('')}</select>
  <input id="f_cover" type="hidden" value="${esc(p.cover||'')}"><div class="cvbtns"><span class="cvl">Cover</span><button class="btn sm" data-a="cvweb">Online</button><label class="btn sm" for="cvfile">Photo</label><input id="cvfile" type="file" accept="image/*" hidden><button class="btn sm" data-a="cvclear">Retro art</button></div></div></div>
  <input id="f_id" type="hidden" value="${esc(p.id||'')}"><input id="f_tracks" type="hidden" value="${esc(Array.isArray(p.tracks)&&p.tracks.length?JSON.stringify(p.tracks):'')}"><input id="f_dgid" type="hidden" value="${esc(p.dgid||'')}"><input id="f_bggid" type="hidden" value="${esc(p.bggid||'')}"><input id="f_barcode" type="hidden" value="${esc(p.barcode||'')}">
