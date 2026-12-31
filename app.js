@@ -255,9 +255,9 @@ function render(){
 }
 // Mascots: the hedgehog and the dachshund, only at a few moments
 const masc=(n,cls)=>`<img class="masc ${cls||''}" src="img/m-${n}.webp" alt="" aria-hidden="true">`;
-let REVT=null;
-function sheet(html){clearInterval(REVT);$('layer').innerHTML=`<div class="scrim" id="scrim"><div class="sheet" role="dialog" aria-modal="true">${html}</div></div>`}
-function close(){clearInterval(REVT);stopScan();$('layer').innerHTML=''}
+let REVT=null,VSTK=null;
+function sheet(html){clearInterval(REVT);clearInterval(VSTK);$('layer').innerHTML=`<div class="scrim" id="scrim"><div class="sheet" role="dialog" aria-modal="true">${html}</div></div>`}
+function close(){clearInterval(REVT);clearInterval(VSTK);stopScan();$('layer').innerHTML=''}
 function toast(t,ms){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),ms||2600)}
 
 function tracklistHTML(it){
@@ -316,19 +316,19 @@ function quizSetup(){
  const n=qzItems().filter(i=>QZ.kinds.some(k=>QK[k].ok(i))).length,unit=QZ.mode==='learn'?'card':'question',pl=m=>m+' '+unit+(m===1?'':'s');
  const seg=(a,opts,cur)=>`<div class="qtabs q${opts.length}" role="group">${opts.map(([v,l])=>`<button data-a="${a}" data-v="${v}" aria-pressed="${cur===v}">${esc(l)}</button>`).join('')}</div>`;
  const html=`<div id="qzsetup"><div class="hd qzhd"><img class="qzperch" src="img/m-perch.webp" alt="" aria-hidden="true"><h2 style="flex:1">Learn your shelves</h2><button class="x" data-a="close" aria-label="Close">&times;</button></div>
- ${seg('qzmode',[['learn','Learn'],['solo','Solo']],QZ.mode)}
- <p class="meta qzsub">${QZ.mode==='learn'?'Flip through cards at your own pace. No score.':'Answer as many as you can. Keeps score and your streak.'}</p>
+ ${seg('qzmode',[['learn','Learn'],['solo','Solo'],['vs','VS']],QZ.mode)}
+ <p class="meta qzsub">${QZ.mode==='learn'?'Flip through cards at your own pace. No score.':QZ.mode==='vs'?'Two players take turns on one phone. A right answer scores 50 to 100: the faster, the more.':'Answer as many as you can. Keeps score and your streak.'}</p>${QZ.mode==='vs'?`<div class="vsnames"><label class="vsn"><img src="img/m-vs-dog.webp" alt="" aria-hidden="true"><input id="qz_p1" value="${esc(QZ.p1||'')}" placeholder="Player 1" aria-label="Player 1 name" maxlength="16"></label><b class="vsx" aria-hidden="true">VS</b><label class="vsn"><img src="img/m-vs-hog.webp" alt="" aria-hidden="true"><input id="qz_p2" value="${esc(QZ.p2||'')}" placeholder="Player 2" aria-label="Player 2 name" maxlength="16"></label></div>`:''}
  <p class="qzl">Shelf</p>
  <div class="shgrid q4">${QSHELF.map(([k,l])=>{const c=qShelfItems(k).length;return `<button class="shb" data-a="qzshelf" data-v="${k}" aria-pressed="${k===QZ.shelf}"${c<2?' aria-disabled="true"':''}>${ICON[QICON[k]]}<span>${esc(l)}</span><small>${c}</small></button>`}).join('')}</div>
  <p class="qzl">Questions <small>pick one or more</small></p>
  <div class="qkinds">${sh[2].map(k=>{const on=QZ.kinds.includes(k),ex=qExample(k);return `<button class="qkind" data-a="qzkind" data-v="${k}" aria-pressed="${on}"><span class="qkc" aria-hidden="true">${on?'✓':''}</span><span><b>${esc(QK[k].label)}</b>${ex?`<small>${esc(ex)}</small>`:''}</span></button>`}).join('')}</div>
- ${QZ.mode==='solo'?`<p class="qzl">Answer by</p>${seg('qzans',[['mc','Multiple choice'],['type','Typing it']],QZ.answer)}`:''}
+ ${QZ.mode!=='learn'?`<p class="qzl">Answer by</p>${seg('qzans',[['mc','Multiple choice'],['type','Typing it']],QZ.answer)}`:''}
  <div class="qzrow">
  ${gs.length?`<label class="sl"><select id="qz_g" aria-label="${QZ.shelf==='video'?'Platform':'Genre'}"><option value="">${QZ.shelf==='video'?'All platforms':'All genres'}</option>${gs.map(v=>`<option value="${esc(v)}"${QZ.g===v?' selected':''}>${esc(v)}</option>`).join('')}</select></label>`:''}
- <label class="sl"><select id="qz_len" aria-label="Length">${['10','20','all'].map(v=>`<option value="${v}"${QZ.len===v?' selected':''}>${v==='all'?`All ${n}`:pl(+v)}</option>`).join('')}</select></label>
+ <label class="sl"><select id="qz_len" aria-label="Length">${['10','20','all'].map(v=>`<option value="${v}"${QZ.len===v?' selected':''}>${QZ.mode==='vs'?(v==='all'?`All ${n-n%2}`:v+' each'):v==='all'?`All ${n}`:pl(+v)}</option>`).join('')}</select></label>
  </div>
  <div class="status" id="st">${n<2?`<div class="qzfew">${masc('shrug','sm')}<span>Not enough to quiz on yet. Try another shelf, question or filter.</span></div>`:''}</div>
- <div class="row"><button class="btn pri big" data-a="qzgo" style="flex:1">Start · ${pl(Math.min(n,QZ.len==='all'?n:+QZ.len))}</button></div></div>`;
+ <div class="row"><button class="btn pri big" data-a="qzgo" style="flex:1">${QZ.mode==='vs'?`Start · ${(m=>m+' each')(Math.floor(Math.min(n,QZ.len==='all'?n:2*QZ.len)/2))}`:`Start · ${pl(Math.min(n,QZ.len==='all'?n:+QZ.len))}`}</button></div></div>`;
  // Changing a setting updates the open panel in place, so it doesn't slide in again or jump to the top
  const cur=$('qzsetup');if(cur){const sc=cur.closest('.sheet'),top=sc?sc.scrollTop:0;cur.outerHTML=html;if(sc)sc.scrollTop=top}else sheet(html);
 }
@@ -339,10 +339,10 @@ function qzStart(){
  for(const it of items.sort(()=>Math.random()-.5)){const ks=QZ.kinds.filter(k=>QK[k].ok(it));if(!ks.length)continue;const k=ks[Math.floor(Math.random()*ks.length)];
   const a=QK[k].ans(it),alts=k==='ab'?items.filter(i=>qnorm(i.by)===qnorm(it.by)).map(i=>i.title):[a];
   deck.push({it,k,q:QK[k].ask(it),a,alts})}
- const n=QZ.len==='all'?deck.length:Math.min(deck.length,+QZ.len);
+ const vs=QZ.mode==='vs';let n=QZ.len==='all'?deck.length:Math.min(deck.length,(vs?2:1)*QZ.len);if(vs)n-=n%2;
  if(n<2){$('st').textContent='Not enough to quiz on yet. Try another shelf, question or filter.';return}
- QD={deck:deck.slice(0,n),i:0,score:0,streak:0,best:0,miss:[],pool:items,done:0};
- QZ.mode==='learn'?learnCard():soloQ();
+ QD={deck:deck.slice(0,n),i:0,score:0,streak:0,best:0,miss:[],pool:items,done:0,vs,p:[{n:(QZ.p1||'').trim()||'Player 1',s:0,r:0,ms:0},{n:(QZ.p2||'').trim()||'Player 2',s:0,r:0,ms:0}]};
+ QZ.mode==='learn'?learnCard():vs?vsPass():soloQ();
 }
 // Cover questions: tiles over the cover drop away one by one, so the title isn't readable at first
 const revealHTML=(src,cls)=>`<span class="reveal ${cls||''}" id="rv"><img src="${esc(src)}" alt="Cover to identify, slowly revealed"><span class="rvg">${'<i></i>'.repeat(25)}</span></span>`;
@@ -350,7 +350,7 @@ function startReveal(){clearInterval(REVT);const ts=[...document.querySelectorAl
  REVT=setInterval(()=>{const t=ts.pop();if(!t||!document.body.contains(t)){clearInterval(REVT);return}t.classList.add('off')},650)}
 function revealAll(){clearInterval(REVT);document.querySelectorAll('#rv .rvg i').forEach(t=>t.classList.add('off'))}
 function qPrompt(c){const q=c.q;return `<p class="qzpre">${esc(q.pre)}</p>${q.big?`<p class="qzbig">${esc(q.big)}</p>`:''}${q.txt?`<p class="qztxt">${esc(q.txt)}</p>`:''}${q.img?`<div class="qzimg">${revealHTML(q.img.cover)}</div>`:''}`}
-function qzHead(right){return `<div class="hd"><h2 style="flex:1">${QZ.mode==='learn'?'Learn':'Solo'}</h2><button class="x" data-a="close" aria-label="Close">&times;</button></div><div class="qzbar"><span>${QZ.mode==='learn'?`${QD.deck.length-QD.i} to go`:`Question ${QD.i+1} of ${QD.deck.length}`}</span><span>${right||''}</span></div>`}
+function qzHead(right){if(QD&&QD.vs)right=`${esc(QD.p[QD.i%2].n)}'s turn`;return `<div class="hd"><h2 style="flex:1">${QZ.mode==='learn'?'Learn':QD&&QD.vs?'VS':'Solo'}</h2><button class="x" data-a="close" aria-label="Close">&times;</button></div><div class="qzbar"><span>${QZ.mode==='learn'?`${QD.deck.length-QD.i} to go`:(QD.vs?`Round ${Math.floor(QD.i/2)+1} of ${QD.deck.length/2}`:`Question ${QD.i+1} of ${QD.deck.length}`)}</span><span>${right||''}</span></div>`}
 // Learn: flip a card, then Got it or Again (Again puts it back at the end)
 function learnCard(){
  if(QD.i>=QD.deck.length){sheet(`${qzHead()}<div class="qzdone">${masc('cuddle','big')}<p class="qzbig">All done</p><p class="meta">You went through ${QD.done} ${QD.done===1?'card':'cards'}.</p></div><div class="row"><button class="btn" data-a="quiz">Change setup</button><button class="btn pri" data-a="qzgo2" style="flex:1">Go again</button></div>`);return}
@@ -379,19 +379,54 @@ function soloQ(){
  if(QZ.answer==='mc'&&!c.opts){
   const wrong=[...new Set(QD.pool.map(i=>QK[c.k].ans(i)).filter(v=>v&&!c.alts.some(x=>qnorm(x)===qnorm(v))))].sort(()=>Math.random()-.5).slice(0,3);
   c.opts=[c.a,...wrong].sort(()=>Math.random()-.5)}
- sheet(`${qzHead(`Score ${QD.score}${QD.streak>1?` · streak ${QD.streak}`:''}`)}<div class="qzcard">${qPrompt(c)}</div>
+ sheet(`${qzHead(`Score ${QD.score}${QD.streak>1?` · streak ${QD.streak}`:''}`)}${QD.vs?'<div class="vsclock" id="vsclock" aria-hidden="true"><span class="vsbar"><i></i></span><b>100</b></div>':''}<div class="qzcard">${qPrompt(c)}</div>
  ${QZ.answer==='mc'?`<div class="qzopts">${c.opts.map((o,j)=>`<button class="qzopt" data-a="qzpick" data-j="${j}">${esc(o)}</button>`).join('')}</div>`
  :`<label class="f" for="qz_t">Your answer</label><input id="qz_t" autocomplete="off" aria-describedby="qz_err"><p class="qzerr" id="qz_err" aria-live="polite"></p><div class="row"><button class="btn" data-a="qzskip">Skip</button><button class="btn pri" data-a="qztype" style="flex:1">Check</button></div>`}
- <p class="qzfb" id="qzfb" aria-live="polite" aria-atomic="true"></p><div class="row" id="qznext" hidden><button class="btn pri big" data-a="qznext" style="flex:1">${QD.i+1<QD.deck.length?'Next':'See results'}</button></div>`);
- if(c.q.img)startReveal();
+ <p class="qzfb" id="qzfb" aria-live="polite" aria-atomic="true"></p><div class="row" id="qznext" hidden><button class="btn pri big" data-a="qznext" style="flex:1">${QD.i+1<QD.deck.length?(QD.vs?`Pass to ${esc(QD.p[(QD.i+1)%2].n)}`:'Next'):'See results'}</button></div>`);
+ if(QD.vs)vsClock(c);else if(c.q.img)startReveal();
  if($('qz_t')){$('qz_t').focus();$('qz_t').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();const b=document.querySelector('[data-a=qztype]');if(b&&!b.disabled)b.click()}});$('qz_t').addEventListener('input',()=>{$('qz_err').textContent=''})}
 }
 function qzMark(right,c){
- if(right){QD.score++;QD.streak++;QD.best=Math.max(QD.best,QD.streak)}else{QD.streak=0;QD.miss.push(c)}
- $('qzfb').innerHTML=right?`${QD.streak>2&&QD.streak%3===0?masc('dance','sm'):''}<span><b class="good">Right!</b>${QD.streak>2?` ${QD.streak} in a row.`:''}</span>`:`${masc('shrug','sm')}<span><b class="bad">Not quite.</b> It's <b>${esc(c.a)}</b>.</span>`;
+ let vsGot='';
+ if(QD.vs){clearInterval(VSTK);const p=QD.p[QD.i%2],ms=vsElapsed(),pts=right?vsPoints(ms,c):0;p.ms+=ms;if(right){p.s+=pts;p.r++}
+  vsGot=right?` +${pts} points in ${(ms/1000).toFixed(1)} s`:'';vsShow(pts)}
+ else if(right){QD.score++;QD.streak++;QD.best=Math.max(QD.best,QD.streak)}else{QD.streak=0;QD.miss.push(c)}
+ $('qzfb').innerHTML=right?`${!QD.vs&&QD.streak>2&&QD.streak%3===0?masc('dance','sm'):''}<span><b class="good">Right!</b>${!QD.vs&&QD.streak>2?` ${QD.streak} in a row.`:''}${vsGot}</span>`:`${masc('shrug','sm')}<span><b class="bad">Not quite.</b> It's <b>${esc(c.a)}</b>.</span>`;
  revealAll();$('qznext').hidden=false;document.querySelectorAll('.qzopt,#qz_t,[data-a=qztype],[data-a=qzskip]').forEach(b=>b.disabled=true);
 }
+// VS scoring: a right answer is worth 100, sliding down to 50 as time runs out, so a slow right answer still beats a wrong one.
+// Players get different questions, so each question first holds at 100 for the time it takes to read it (and to type the answer).
+const VSMAX=100,VSMIN=50;
+function vsTimes(c){const q=c.q,mc=QZ.answer==='mc',read=[q.pre,q.big,q.txt].concat(mc?c.opts:[]).filter(Boolean).join(' ').length*20;
+ const key=c.k==='bt'||c.k==='al'?String(c.a).trim().split(/\s+/).pop():c.a;
+ return {hold:read+(mc?0:String(key).length*200),slide:q.img?16000:mc?10000:15000}}
+function vsPoints(ms,c){const {hold,slide}=vsTimes(c);return Math.round(VSMAX-(VSMAX-VSMIN)*Math.min(1,Math.max(0,ms-hold)/slide))}
+const vsElapsed=()=>QD.t0?performance.now()-QD.t0:0;
+function vsShow(pts){const el=$('vsclock');if(!el)return;el.querySelector('i').style.width=Math.max(0,pts)+'%';el.querySelector('b').textContent=pts}
+// The clock starts when the question is on screen. A cover question waits for its picture (5 seconds at most).
+function vsClock(c){QD.t0=0;
+ const go=()=>{if(QD.t0||QD.deck[QD.i]!==c||!$('vsclock')||!$('qznext').hidden)return;QD.t0=performance.now();if(c.q.img)startReveal();
+  VSTK=setInterval(()=>{if(!$('vsclock')){clearInterval(VSTK);return}vsShow(vsPoints(vsElapsed(),c))},100)};
+ const im=c.q.img&&document.querySelector('#rv img');
+ if(im&&!im.complete){im.addEventListener('load',go);im.addEventListener('error',go);setTimeout(go,5000)}else go();
+}
+// VS: pass the phone between turns, so nobody sees the other player's question early
+function vsBoard(){const [a,b]=QD.p,t=QD.i%2;return `<div class="vsboard"><div class="vsp${t===0?' on':''}"><img src="img/m-vs-dog.webp" alt=""><b>${esc(a.n)}</b><span>${a.s}</span></div><b class="vsx">VS</b><div class="vsp${t===1?' on':''}"><img src="img/m-vs-hog.webp" alt=""><b>${esc(b.n)}</b><span>${b.s}</span></div></div>`}
+function vsPass(){
+ const p=QD.p[QD.i%2],round=Math.floor(QD.i/2)+1,rounds=QD.deck.length/2;
+ sheet(`<div class="hd"><h2 style="flex:1">VS</h2><button class="x" data-a="close" aria-label="Close">&times;</button></div>${vsBoard()}
+ <div class="qzdone"><p class="meta">Round ${round} of ${rounds}</p><p class="qzbig">${esc(p.n)}'s turn</p><p class="meta">Pass the phone to ${esc(p.n)}.</p></div>
+ <div class="row"><button class="btn pri big" data-a="vsgo" style="flex:1">I'm ${esc(p.n)}. Show me</button></div>`);
+}
+function vsResults(){
+ const [a,b]=QD.p,tie=a.s===b.s,w=a.s>b.s?a:b;
+ sheet(`<div class="hd"><h2 style="flex:1">Results</h2><button class="x" data-a="close" aria-label="Close">&times;</button></div>
+ <div class="qzdone">${tie?masc('cuddle','big'):`<img class="masc big vswin" src="img/m-vs-${w===a?'dog':'hog'}.webp" alt="">`}<p class="qzbig">${tie?"It's a tie!":esc(w.n)+' wins!'}</p><div class="vsfin">${[a,b].map(p=>`<div><b>${esc(p.n)}</b><span>${p.s}</span><small>${p.r} of ${QD.deck.length/2} right<br>${(p.ms/1000/(QD.deck.length/2)).toFixed(1)} s a question</small></div>`).join('')}</div></div>
+ <div class="row"><button class="btn pri big" data-a="qzgo2" style="flex:1">Rematch</button></div>
+ <div class="row"><button class="btn" data-a="quiz" style="flex:1">Change setup</button></div>`);
+}
 function qzResults(){
+ if(QD.vs){vsResults();return}
  const n=QD.deck.length,pct=Math.round(QD.score/n*100);
  sheet(`<div class="hd"><h2 style="flex:1">Results</h2><button class="x" data-a="close" aria-label="Close">&times;</button></div>
  <div class="qzdone">${masc(QD.score===n?'dance':'cuddle','big')}<p class="qzbig">${QD.score} of ${n}</p><p class="meta">${pct}% · best streak ${QD.best}</p></div>
@@ -427,20 +462,22 @@ async function lkRun(fn){
 function addForm(pre){
  const k=(location.hash||'').slice(1),p=pre||{cat:CATS.some(c=>c.k===k)?k:'records'};
  sheet(`<div class="hd"><h2 style="flex:1">${p.id?'Edit item':'Add to the shelf'}</h2><button class="x" data-a="close" aria-label="Close">&times;</button></div>
+ <div class="shelfpick"><label class="f" for="f_cat">Shelf</label><select id="f_cat">${CATS.map(c=>`<option value="${c.k}"${c.k===p.cat?' selected':''}>${c.n}</option>`).join('')}</select></div>
  ${p.id?`<div class="or"><input id="look" type="text" value="${esc(p.title||'')}" aria-label="Title to look up"><button class="btn" data-a="look">Fill blanks</button></div><p class="meta" style="margin:4px 0 0">Looks the title up again and fills only the empty fields.</p>`:`<div class="scanrow" id="scanrow"><button class="btn pri big" id="scanbtn" data-a="scan">Scan a barcode</button><button class="btn big alt" data-a="quick">Quick add<small>many in a row</small></button></div><div id="reader" hidden></div>
- <div class="or"><input id="look" type="text" placeholder="${isMusic(p.cat)?'No barcode? Title or catalog no.':p.cat==='games'?'Type the game name':'No barcode? Type the title'}" aria-label="Title to look up"><button class="btn" data-a="look">Look up</button></div>
+ <div class="or"><input id="look" type="text" placeholder="${lookHint(p.cat)}" aria-label="Title to look up"><button class="btn" data-a="look">Look up</button></div>
  <label class="btn photo" id="ocrlbl" for="ocr">${snapLabel(p.cat)}</label><input id="ocr" type="file" accept="image/*" capture="environment" hidden>`}
  <div class="status" id="st" aria-live="polite"></div>
- <div class="pv"><div id="cvp"></div><div style="flex:1"><label class="f" for="f_cat">Shelf</label><select id="f_cat">${CATS.map(c=>`<option value="${c.k}"${c.k===p.cat?' selected':''}>${c.n}</option>`).join('')}</select>
- <input id="f_cover" type="hidden" value="${esc(p.cover||'')}"><div class="cvbtns"><span class="cvl">Cover</span><button class="btn sm" data-a="cvweb">Online</button><label class="btn sm" for="cvfile">Photo</label><input id="cvfile" type="file" accept="image/*" hidden><button class="btn sm" data-a="cvclear">Retro art</button></div></div></div>
+ <hr class="fdiv">
+ <div class="pv"><div id="cvp"></div><div style="flex:1"><input id="f_cover" type="hidden" value="${esc(p.cover||'')}"><div class="cvbtns"><span class="cvl">Cover</span><button class="btn sm" data-a="cvweb">Online</button><label class="btn sm" for="cvfile">Photo</label><input id="cvfile" type="file" accept="image/*" hidden><button class="btn sm" data-a="cvclear">Retro art</button></div></div></div>
  <input id="f_id" type="hidden" value="${esc(p.id||'')}"><input id="f_tracks" type="hidden" value="${esc(Array.isArray(p.tracks)&&p.tracks.length?JSON.stringify(p.tracks):'')}"><input id="f_dgid" type="hidden" value="${esc(p.dgid||'')}"><input id="f_bggid" type="hidden" value="${esc(p.bggid||'')}"><input id="f_barcode" type="hidden" value="${esc(p.barcode||'')}">
  <div id="flds">${fieldsHTML(p.cat,p)}</div>
  <div class="row savebar"><button class="btn pri" data-a="save" style="flex:1">Save to shelf</button></div>`);
  preview();
 }
 function curVals(){const o={};for(const f of FIELDS){const el=$('f_'+f);if(el&&el.value.trim())o[f]=el.value.trim()}return o}
+const lookHint=c=>isMusic(c)?'No barcode? Title or catalog no.':c==='games'?'Type the game name':'No barcode? Type the title';
 const snapLabel=c=>c==='books'?'Or snap the cover':isMusic(c)?'Or snap the cover or label':'Or snap the box title';
-function swapCat(c){const o=curVals();o.cat=c;if($('ocrlbl'))$('ocrlbl').textContent=snapLabel(c);$('f_cat').value=c;$('flds').innerHTML=fieldsHTML(c,o);preview()}
+function swapCat(c){const o=curVals();o.cat=c;if($('ocrlbl')){$('ocrlbl').textContent=snapLabel(c);$('look').placeholder=lookHint(c)}$('f_cat').value=c;$('flds').innerHTML=fieldsHTML(c,o);preview()}
 function fill(o){const editing=$('f_id')&&$('f_id').value;if(!editing&&o.cat&&o.cat!==$('f_cat').value)swapCat(o.cat);for(const f of FIELDS){const el=$('f_'+f);if(el&&f!=='cat'&&o[f]!=null&&o[f]!==''&&o[f]!==0&&!(editing&&el.value.trim())&&!(Array.isArray(o[f])&&!o[f].length))el.value=Array.isArray(o[f])?JSON.stringify(o[f]):String(o[f])}preview()}
 function preview(){const o=curVals();o.title=o.title||'New';o.by=o.by||'';$('cvp').innerHTML=cv(o)}
 
@@ -1140,9 +1177,9 @@ function renderPick(){
  ${PKOPEN?`<div class="custbox">
  <div class="shgrid">${CATS.map(c=>`<button class="shb" data-pk="cat" data-v="${c.k}" aria-pressed="${PK.cats.includes(c.k)}">${ICON[c.k]}<span>${c.n}</span></button>`).join('')}</div>
  </div>`:''}
- <div class="jukebox"><svg class="jbtop" viewBox="0 0 200 74" aria-hidden="true"><path d="M8 72 A92 66.2 0 0 1 192 72 Z" fill="#24150c"/><path d="M8 72 A92 66.2 0 0 1 192 72" fill="none" stroke="#c2452d" stroke-width="8"/><path d="M17 72 A83 59.8 0 0 1 183 72" fill="none" stroke="#e8742a" stroke-width="8"/><path d="M26 72 A74 53.3 0 0 1 174 72" fill="none" stroke="#f2b134" stroke-width="8"/><path d="M35 72 A65 46.8 0 0 1 165 72" fill="none" stroke="#7a8b3a" stroke-width="8"/><path d="M44 72 A56 40.3 0 0 1 156 72" fill="none" stroke="#2f7f7a" stroke-width="8"/><path d="M52 72 A48 34.6 0 0 1 148 72 Z" fill="#3b2314"/><g fill="#f6e7c8" opacity=".55"><circle cx="70" cy="62" r="3"/><circle cx="85" cy="54" r="3"/><circle cx="100" cy="51" r="3"/><circle cx="115" cy="54" r="3"/><circle cx="130" cy="62" r="3"/></g></svg>
+ <div class="jukebox"><img class="jbdog" id="jbdog" src="img/m-dance.webp" alt="" aria-hidden="true"><svg class="jbtop" viewBox="0 0 200 74" aria-hidden="true"><path d="M8 72 A92 66.2 0 0 1 192 72 Z" fill="#24150c"/><path d="M8 72 A92 66.2 0 0 1 192 72" fill="none" stroke="#c2452d" stroke-width="8"/><path d="M17 72 A83 59.8 0 0 1 183 72" fill="none" stroke="#e8742a" stroke-width="8"/><path d="M26 72 A74 53.3 0 0 1 174 72" fill="none" stroke="#f2b134" stroke-width="8"/><path d="M35 72 A65 46.8 0 0 1 165 72" fill="none" stroke="#7a8b3a" stroke-width="8"/><path d="M44 72 A56 40.3 0 0 1 156 72" fill="none" stroke="#2f7f7a" stroke-width="8"/><path d="M52 72 A48 34.6 0 0 1 148 72 Z" fill="#3b2314"/><g fill="#f6e7c8" opacity=".55"><circle cx="70" cy="62" r="3"/><circle cx="85" cy="54" r="3"/><circle cx="100" cy="51" r="3"/><circle cx="115" cy="54" r="3"/><circle cx="130" cy="62" r="3"/></g></svg>
   <div class="mixcount"><b>${m.length}</b> ${m.length===1?'thing':'things'} in the mix${NOPE.size?`<small>${NOPE.size} skipped tonight</small>`:''}</div>
-  <div class="reelwin${PICKED&&m.find(i=>i.id===PICKED)?' tap':''}"${PICKED&&m.find(i=>i.id===PICKED)?` data-a="open" data-id="${esc(PICKED)}" role="button" tabindex="0" aria-label="${esc(m.find(i=>i.id===PICKED).title)}. Tap for details"`:''}><div class="reel" id="reel">${PICKED&&m.find(i=>i.id===PICKED)?`<div class="rc">${cv(m.find(i=>i.id===PICKED))}</div>`:`<div class="rc empty">${m.length?'Ready when you are':'Nothing fits. Loosen the filters.'}</div>`}</div><div class="pointer l"></div><div class="pointer r"></div></div>
+  <div class="reelwin${PICKED&&m.find(i=>i.id===PICKED)?' tap':''}"${PICKED&&m.find(i=>i.id===PICKED)?` data-a="open" data-id="${esc(PICKED)}" role="button" tabindex="0" aria-label="${esc(m.find(i=>i.id===PICKED).title)}. Tap for details"`:''}><div class="reel" id="reel">${PICKED&&m.find(i=>i.id===PICKED)?`<div class="rc">${cv(m.find(i=>i.id===PICKED))}</div>`:`<div class="rc empty">${m.length?'Ready when you are':masc('shrug','jb')+'Nothing fits. Loosen the filters.'}</div>`}</div><div class="pointer l"></div><div class="pointer r"></div></div>
   <button class="spin" data-a="spin"${m.length?'':' disabled'}>${PICKED?'Spin again':'Spin'}</button>
  </div>
  <div id="pickres">${PICKED?resultHTML(D.find(i=>i.id===PICKED)):''}</div>
@@ -1163,9 +1200,9 @@ function spin(){
  const seq=[];for(let i=0;i<N;i++)seq.push(m[Math.floor(Math.random()*m.length)]);seq.push(win);
  reel.style.transition='none';reel.style.transform='translateY(0)';
  reel.innerHTML=seq.map(it=>`<div class="rc">${cv(it)}</div>`).join('');
- $('pickres').innerHTML='';SPIN=true;markWin(null);
+ $('pickres').innerHTML='';SPIN=true;markWin(null);if($('jbdog'))$('jbdog').classList.add('on');
  const h=reel.firstElementChild.getBoundingClientRect().height,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
- const done=()=>{SPIN=false;PICKED=win.id;markWin(win);try{navigator.vibrate&&navigator.vibrate([30,40,60])}catch(e){}$('pickres').innerHTML=resultHTML(win);const b=document.querySelector('.spin');if(b){b.textContent='Spin again';b.disabled=false}};
+ const done=()=>{SPIN=false;PICKED=win.id;markWin(win);setTimeout(()=>{const d=$('jbdog');if(d)d.classList.remove('on')},700);try{navigator.vibrate&&navigator.vibrate([30,40,60])}catch(e){}$('pickres').innerHTML=resultHTML(win);const b=document.querySelector('.spin');if(b){b.textContent='Spin again';b.disabled=false}};
  const b=document.querySelector('.spin');if(b){b.disabled=true;b.textContent='Spinning…'}
  if(reduce){reel.style.transform=`translateY(${-h*seq.length+h}px)`;done();return}
  requestAnimationFrame(()=>requestAnimationFrame(()=>{reel.style.transition='transform 3.4s cubic-bezier(.12,.72,.18,1)';reel.style.transform=`translateY(${-h*(seq.length-1)}px)`}));
@@ -1284,7 +1321,8 @@ document.addEventListener('click',e=>{
   document.querySelectorAll('.qzopt').forEach((b,j)=>{if(qnorm(c.opts[j])===qnorm(c.a))b.classList.add('right');else if(b===t)b.classList.add('wrong')});qzMark(right,c);return}
  if(a==='qztype'){const v=$('qz_t').value.trim();if(!v){$('qz_err').textContent='Type an answer first, or tap Skip.';$('qz_t').focus();return}qzMark(typedOK(v,QD.deck[QD.i]),QD.deck[QD.i]);return}
  if(a==='qzskip'){qzMark(false,QD.deck[QD.i]);return}
- if(a==='qznext'){QD.i++;soloQ();return}
+ if(a==='qznext'){QD.i++;QD.vs&&QD.i<QD.deck.length?vsPass():soloQ();return}
+ if(a==='vsgo'){soloQ();return}
  if(a==='qzlearnmiss'){const m=QD.miss.map(c=>Object.assign({},c,{opts:null}));QZ.mode='learn';qzSave();QD={deck:m,i:0,score:0,streak:0,best:0,miss:[],pool:QD.pool,done:0};learnCard();return}
  if(a==='lend'){const it=D.find(i=>String(i.id)===t.dataset.lid);if(it)lendForm(it);return}
  if(a==='lnname'){$('ln_who').value=t.dataset.n;return}
@@ -1320,7 +1358,7 @@ document.addEventListener('click',e=>{
 });
 document.addEventListener('input',e=>{if(e.target.id==='f_bkc')syncSpot()});
 document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.bkc){const inp=$(e.target.dataset.bkc),nw=e.target.value==='__new';inp.hidden=!nw;if(nw){inp.value='';inp.focus()}else inp.value=e.target.value;if(inp.id==='f_bkc')syncSpot()}
- if(e.target.id==='f_bkc'||e.target.id==='f_bks')syncSpot();if(e.target.id==='pkg'){PK.g=e.target.value;PICKED=null;savePK();renderPick();return}if(e.target.id==='cvfile'&&e.target.files[0]){coverPhoto(e.target.files[0]);e.target.value='';return}if(e.target.id==='fgenre'){F.g=e.target.value||undefined;render();return}if(e.target.id==='fbin'){F.bin=e.target.value||undefined;render();return}if(e.target.id==='fsort'){SORT=e.target.value;try{localStorage.setItem('hs-sort-'+(location.hash||'').slice(1),SORT)}catch(x){}render();return}if(e.target.id==='ocr'&&e.target.files[0]){readBox(e.target.files[0]);e.target.value=''}if(e.target.id==='f_cat')swapCat(e.target.value);if(e.target.id==='q_cat'&&$('qlrow'))qcatSet(e.target.value);if(e.target.id==='qz_g'){QZ.g=e.target.value;qzSave();quizSetup()}if(e.target.id==='qz_len'){QZ.len=e.target.value;qzSave();quizSetup()}});
+ if(e.target.id==='f_bkc'||e.target.id==='f_bks')syncSpot();if(e.target.id==='pkg'){PK.g=e.target.value;PICKED=null;savePK();renderPick();return}if(e.target.id==='cvfile'&&e.target.files[0]){coverPhoto(e.target.files[0]);e.target.value='';return}if(e.target.id==='fgenre'){F.g=e.target.value||undefined;render();return}if(e.target.id==='fbin'){F.bin=e.target.value||undefined;render();return}if(e.target.id==='fsort'){SORT=e.target.value;try{localStorage.setItem('hs-sort-'+(location.hash||'').slice(1),SORT)}catch(x){}render();return}if(e.target.id==='ocr'&&e.target.files[0]){readBox(e.target.files[0]);e.target.value=''}if(e.target.id==='f_cat')swapCat(e.target.value);if(e.target.id==='q_cat'&&$('qlrow'))qcatSet(e.target.value);if(e.target.id==='qz_g'){QZ.g=e.target.value;qzSave();quizSetup()}if(e.target.id==='qz_len'){QZ.len=e.target.value;qzSave();quizSetup()}if(e.target.id==='qz_p1'||e.target.id==='qz_p2'){QZ[e.target.id.slice(3)]=e.target.value.trim();qzSave()}});
 document.addEventListener('input',e=>{if(e.target.id==='f_cover'||e.target.id==='f_title')preview()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close();if(e.key==='Enter'&&e.target.id==='look'){const v=e.target.value.trim();if(v)textLookup(v,$('f_cat').value)}if(e.key==='Enter'&&e.target.id==='si_p')doSignIn()});
 $('q').addEventListener('input',render);
