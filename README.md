@@ -13,6 +13,7 @@ Free to run: GitHub Pages hosts the app, Supabase stores the collection and sync
 - Guests can browse without an account. Write the app address to an NFC tag.
   Add `#games`, `#records`, `#books`, etc. to open a specific shelf.
 - Owners tap **Owner sign in** at the bottom, then **+ Add** to scan a barcode or type a title.
+- Owners tap **Settings** at the bottom to choose which shelves the home page shows, for everyone.
 - Lookups use free sources: Open Library (books), MusicBrainz + Cover Art Archive (music),
   Wikipedia (descriptions, games, movies), UPCitemdb trial (other barcodes, 100 a day).
 
