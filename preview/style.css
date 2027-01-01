@@ -482,7 +482,7 @@ div.empty{text-align:center;padding:20px 0}div.empty .masc{width:min(200px,60%);
 .vsfin span{font:900 34px/1 Fraunces,Georgia,serif}
 
 /* Movies shelf */
-.tiles .tile:last-child:nth-child(odd){grid-column:1/-1}
+@media(max-width:719px){.tiles .tile:last-child:nth-child(odd){grid-column:1/-1}}
 .fmts{grid-column:1/-1;margin:4px 0 6px}
 .fmts p.f{font-size:13px;font-weight:600;color:var(--mute);margin:10px 0 4px}
 .fmts p.f small{font-weight:400}
