@@ -5,7 +5,8 @@ const CATS=[
  {k:'tapes',n:'Cassettes',bg:'#f2b134',fg:'#3b2314',by:'Artist'},
  {k:'books',n:'Books',bg:'#7a8b3a',fg:'#fff',by:'Author'},
  {k:'games',n:'Board games',bg:'#b5532f',fg:'#fff',by:'Publisher'},
- {k:'video',n:'Video games',bg:'#2f7f7a',fg:'#fff',by:'Studio'}];
+ {k:'video',n:'Video games',bg:'#2f7f7a',fg:'#fff',by:'Studio'},
+ {k:'movies',n:'Movies',bg:'#7d3f5c',fg:'#fff',by:'Director'}];
 const C=k=>CATS.find(c=>c.k===k)||CATS[0];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=id=>document.getElementById(id);
@@ -18,7 +19,8 @@ cds:`<svg viewBox="0 0 160 96"><defs><linearGradient id="cdg" x1="0" x2="1" y1="
 tapes:`<svg viewBox="0 0 160 96"><rect x="20" y="10" width="120" height="76" rx="8" fill="#3b2314"/><rect x="30" y="18" width="100" height="40" rx="4" fill="#fff"/><rect x="30" y="18" width="100" height="10" fill="#e8742a"/><rect x="52" y="34" width="56" height="18" rx="9" fill="#3b2314"/><circle cx="62" cy="43" r="6" fill="#fff"/><circle cx="98" cy="43" r="6" fill="#fff"/><path d="M45 86 L52 66 H108 L115 86" fill="#6b4a33"/></svg>`,
 books:`<svg viewBox="0 0 160 96"><rect x="20" y="86" width="124" height="6" rx="2" fill="rgba(0,0,0,.25)"/><rect x="28" y="22" width="20" height="64" rx="2" fill="#f2b134"/><rect x="50" y="10" width="24" height="76" rx="2" fill="#fff"/><rect x="50" y="24" width="24" height="6" fill="#e8742a"/><rect x="76" y="28" width="18" height="58" rx="2" fill="#3b2314"/><rect x="96" y="16" width="22" height="70" rx="2" fill="#b5532f"/><rect x="96" y="60" width="22" height="5" fill="#fff"/><rect x="122" y="30" width="16" height="56" rx="2" transform="rotate(12 130 86)" fill="#c2452d"/></svg>`,
 games:`<svg viewBox="0 0 160 96"><rect x="24" y="30" width="112" height="58" rx="4" fill="#3b2314" opacity=".35"/><rect x="20" y="22" width="112" height="58" rx="4" fill="#fff"/><rect x="20" y="22" width="112" height="14" rx="4" fill="#f2b134"/><path d="M60 74 c0-10 5-14 8-16 a8 8 0 1 1 8 0 c3 2 8 6 8 16z" fill="#b5532f"/><path d="M92 74 c0-10 5-14 8-16 a8 8 0 1 1 8 0 c3 2 8 6 8 16z" fill="#2f7f7a"/><rect x="120" y="6" width="22" height="22" rx="5" fill="#fff" transform="rotate(14 131 17)"/><circle cx="127" cy="13" r="2.5" fill="#3b2314"/><circle cx="135" cy="21" r="2.5" fill="#3b2314"/></svg>`,
-video:`<svg viewBox="0 0 160 96"><path d="M40 30 H120 a26 26 0 0 1 22 40 l-6 10 a12 12 0 0 1 -20 -2 l-6 -10 H52 l-6 10 a12 12 0 0 1 -20 2 l-6 -10 A26 26 0 0 1 40 30z" fill="#fff"/><rect x="40" y="46" width="22" height="6" rx="2" fill="#3b2314"/><rect x="48" y="38" width="6" height="22" rx="2" fill="#3b2314"/><circle cx="112" cy="42" r="5" fill="#e8742a"/><circle cx="124" cy="52" r="5" fill="#f2b134"/><circle cx="100" cy="52" r="5" fill="#2f7f7a"/><circle cx="112" cy="62" r="5" fill="#c2452d"/></svg>`};
+video:`<svg viewBox="0 0 160 96"><path d="M40 30 H120 a26 26 0 0 1 22 40 l-6 10 a12 12 0 0 1 -20 -2 l-6 -10 H52 l-6 10 a12 12 0 0 1 -20 2 l-6 -10 A26 26 0 0 1 40 30z" fill="#fff"/><rect x="40" y="46" width="22" height="6" rx="2" fill="#3b2314"/><rect x="48" y="38" width="6" height="22" rx="2" fill="#3b2314"/><circle cx="112" cy="42" r="5" fill="#e8742a"/><circle cx="124" cy="52" r="5" fill="#f2b134"/><circle cx="100" cy="52" r="5" fill="#2f7f7a"/><circle cx="112" cy="62" r="5" fill="#c2452d"/></svg>`,
+movies:`<svg viewBox="0 0 160 96"><rect x="32" y="38" width="96" height="52" rx="5" fill="#3b2314"/><g transform="rotate(-9 32 34)"><rect x="32" y="18" width="96" height="16" rx="3" fill="#f6e7c8"/><path d="M44 18h14l-10 16H34z M72 18h14l-10 16H62z M100 18h14l-10 16H90z" fill="#3b2314"/></g><circle cx="40" cy="36" r="4" fill="#f2b134"/><path d="M70 50 L96 64 L70 78z" fill="#e8742a"/><rect x="40" y="46" width="14" height="5" rx="2" fill="#f2b134"/><rect x="40" y="55" width="14" height="5" rx="2" fill="#7a8b3a"/><rect x="106" y="77" width="14" height="5" rx="2" fill="#2f7f7a"/></svg>`};
 
 function cover(it){
  const P=['#e8742a','#f2b134','#c2452d','#7a8b3a','#2f7f7a','#8a4b2a','#d9622b','#b5532f'],h=hash(it.title+it.by),v=hash(it.by+it.title)%3,c=P[h%8],c2=h%8===(h>>3)%8?'#f6e7c8':P[(h>>3)%8],c3=['#3b2314','#5a3a22','#2b3a2a'][h%3];
@@ -26,6 +28,7 @@ function cover(it){
  if(it.cat==='books')return `<svg viewBox="0 0 66 100"><rect width="66" height="100" fill="${c3}"/><rect width="5" height="100" fill="rgba(0,0,0,.25)"/><rect x="5" y="58" width="61" height="14" fill="${c2}"/>${v?`<circle cx="36" cy="30" r="14" fill="${c}"/>`:`<path d="M14 42 L36 14 L58 42z" fill="${c}"/>`}</svg>`;
  if(it.cat==='games'){let d='';for(let i=0;i<5;i++)for(let j=0;j<3;j++)d+=`<circle cx="${18+i*16}" cy="${48+j*16}" r="${(i+j+v)%3?3:6}" fill="${(i+j)%2?c2:'#fff'}" opacity=".9"/>`;return `<svg viewBox="0 0 100 100"><rect width="100" height="100" fill="${c}"/><rect width="100" height="26" fill="${c3}"/><rect x="0" y="26" width="100" height="3" fill="rgba(255,255,255,.6)"/>${d}</svg>`}
  if(it.cat==='video')return `<svg viewBox="0 0 75 100"><rect width="75" height="100" fill="${c}"/><rect width="75" height="14" fill="#c2452d"/><circle cx="52" cy="62" r="26" fill="${c2}"/><path d="M8 92 L30 40 L46 92z" fill="${c3}"/></svg>`;
+ if(it.cat==='movies')return `<svg viewBox="0 0 67 100"><rect width="67" height="100" fill="${c3}"/>${v===0?`<circle cx="33.5" cy="40" r="25" fill="${c}"/><circle cx="33.5" cy="40" r="13" fill="${c2}"/>`:v===1?`<path d="M33.5 8 L67 66 H0z" fill="${c}"/><circle cx="33.5" cy="48" r="11" fill="${c2}"/>`:`<path d="M0 66 L67 10 V34 L0 90z" fill="${c}"/><circle cx="18" cy="24" r="11" fill="${c2}"/>`}<rect y="74" width="67" height="26" fill="#f6e7c8"/><rect x="9" y="81" width="49" height="5" rx="2" fill="${c3}"/><rect x="18" y="90" width="31" height="3" rx="1.5" fill="${c}"/></svg>`;
  let a='';
  if(v===0)for(let i=0;i<5;i++)a+=`<circle cx="50" cy="104" r="${96-i*16}" fill="none" stroke="${P[(h+i)%8]}" stroke-width="9"/>`;
  else if(v===1)for(let i=0;i<6;i++)a+=`<rect x="0" y="${i*17}" width="100" height="9" fill="${i%2?c2:c3}" transform="rotate(-18 50 50)"/>`;
@@ -39,12 +42,12 @@ const NOTE='<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 2.5v8.2A2.5 
 const songHit=it=>{const h=HITS[it.id];if(!h||!h.length)return '';const t=h[0];return `<span class="songhit">${NOTE}<span>${esc(t.t)}${t.p?' · '+esc(/^[A-Z]/i.test(t.p)?'Side '+t.p.charAt(0).toUpperCase()+', track '+(t.p.slice(1)||'1'):'track '+t.p):''}${h.length>1?` <em>+${h.length-1} more</em>`:''}</span></span>`};
 const timeTxt=it=>(+it.minmin&&+it.minmin<+it.minutes?it.minmin+'–':'')+it.minutes+' min';
 function card(it){
- const b=[];if(it.lentTo)b.push(lentTag(it));else if(it.location)b.push(bin(it.location));if(it.cat==='games'||it.cat==='video'){if(it.players)b.push(it.players+' players');if(it.minutes)b.push(timeTxt(it));if(it.weight)b.push(weightLabel(+it.weight));if(it.coop==='yes')b.push('Co-op');if(it.platform)b.push(it.platform)}else if(it.genre)b.push(it.genre);
+ const b=[];if(it.lentTo)b.push(lentTag(it));else if(it.location)b.push(bin(it.location));if(it.cat==='games'||it.cat==='video'){if(it.players)b.push(it.players+' players');if(it.minutes)b.push(timeTxt(it));if(it.weight)b.push(weightLabel(+it.weight));if(it.coop==='yes')b.push('Co-op');if(it.platform)b.push(it.platform)}else{if(it.cat==='movies')b.push(...mvFmts(it.platform));if(it.genre)b.push(it.genre)}
  return `<button class="it" data-c="${esc(it.cat)}" data-id="${esc(it.id)}">${cv(it)}<b>${esc(it.title)}</b><small>${esc(it.by)}${it.year?' · '+esc(it.year):''}</small>${songHit(it)}<span class="badges">${b.map(x=>`<span class="badge${x===lentTag(it)&&it.lentTo?' lentb':''}">${esc(x)}</span>`).join('')}</span></button>`;
 }
 
 function row(it){
- const b=[];if(it.lentTo)b.push(lentTag(it));else if(it.location)b.push(bin(it.location));if(it.cat==='games'||it.cat==='video'){if(it.players)b.push(it.players+' players');if(it.minutes)b.push(timeTxt(it));if(it.weight)b.push(weightLabel(+it.weight));if(it.coop==='yes')b.push('Co-op');if(it.platform)b.push(it.platform)}else if(it.genre)b.push(it.genre);
+ const b=[];if(it.lentTo)b.push(lentTag(it));else if(it.location)b.push(bin(it.location));if(it.cat==='games'||it.cat==='video'){if(it.players)b.push(it.players+' players');if(it.minutes)b.push(timeTxt(it));if(it.weight)b.push(weightLabel(+it.weight));if(it.coop==='yes')b.push('Co-op');if(it.platform)b.push(it.platform)}else{if(it.cat==='movies')b.push(...mvFmts(it.platform));if(it.genre)b.push(it.genre)}
  return `<button class="li" data-id="${esc(it.id)}">${cv(it)}<span><b>${esc(it.title)}</b><small>${esc(it.by)}${it.year?' · '+esc(it.year):''}</small>${songHit(it)}<span class="badges">${b.map(x=>`<span class="badge${x===lentTag(it)&&it.lentTo?' lentb':''}">${esc(x)}</span>`).join('')}</span></span><i aria-hidden="true">›</i></button>`;
 }
 let VIEW='tiles';try{VIEW=localStorage.getItem('hs-view')==='list'?'list':'tiles'}catch(e){}
@@ -60,6 +63,29 @@ function grouped(a){
  const f=SORT==='by'?'by':'title',mk=VIEW==='list'?row:card;let last=null,html='';
  for(const it of a){const L=letterOf(it[f]);if(L!==last){html+=`<div class="ltr" id="ltr-${L==='#'?'num':L}" role="heading" aria-level="3"><button class="ltrb" data-a="ltrjump" aria-label="${L}. Jump to another letter">${L}</button></div>`;last=L}html+=mk(it)}
  return VIEW==='list'?`<div class="list">${html}</div>`:`<div class="grid">${html}</div>`;
+}
+/* ---------- movies: one title can be owned several ways, saved in the platform column as "Blu-ray, Apple TV" ---------- */
+const MVPHYS=['4K','Blu-ray','DVD','VHS'],MVDIG=['Movies Anywhere','Apple TV','Prime Video','Fandango at Home','YouTube'];
+// Words that mean a format, for typed lists ("Jaws 4K") and store listings. The rest of the text is the title.
+const MVWORDS=[[/\b4k(\s+ultra\s*hd)?(\s+blu-?\s?ray)?\b|\bultra hd\b|\buhd\b/ig,'4K'],[/\bblu-?\s?ray\b/ig,'Blu-ray'],[/\bdvd\b/ig,'DVD'],[/\bvhs\b/ig,'VHS'],[/\blaser ?disc\b/ig,'LaserDisc'],
+ [/\bmovies anywhere\b/ig,'Movies Anywhere'],[/\bapple tv\b\+?|\bitunes\b/ig,'Apple TV'],[/\b(amazon )?prime video\b|\bamazon\s*$/ig,'Prime Video'],[/\bfandango at home\b|\bvudu\b/ig,'Fandango at Home'],[/\byoutube\b|\bgoogle play\b/ig,'YouTube']];
+const mvFmts=v=>[...new Set(String(v||'').split(/[,;|]/).map(x=>x.trim()).filter(Boolean).map(x=>[...MVPHYS,...MVDIG].find(f=>f.toLowerCase()===x.toLowerCase())||x))];
+const mvPhys=f=>/^(4k|blu-?ray|dvd|hd dvd|vhs|laserdisc|betamax|umd|film reel)\b/i.test(f);
+function mvSplit(line){
+ let t=String(line||'');const fm=[];
+ for(const [re,f] of MVWORDS)t=t.replace(re,()=>{if(!fm.includes(f))fm.push(f);return ' '});
+ if(fm.length)t=t.replace(/[(\[][\s,;+&/-]*[)\]]/g,' ').replace(/(\s+(on|and)|[\s,;:+&/|(\[–-])+$/i,'');
+ return {name:t.replace(/\s+/g,' ').trim(),fm:fm.join(', ')};
+}
+function fmtHTML(v){
+ const on=mvFmts(v),known=[...MVPHYS,...MVDIG],ch=f=>`<button type="button" class="chip" data-a="fmt" data-v="${esc(f)}" aria-pressed="${on.includes(f)}">${esc(f)}</button>`;
+ return `<div class="fmts" id="fmtbox" role="group" aria-label="How you own it"><p class="f">On disc or tape <small>tap all you have</small></p><div class="chips">${MVPHYS.map(ch).join('')}</div><p class="f">Digital, bought on</p><div class="chips">${MVDIG.map(ch).join('')}</div><input id="fmt_o" placeholder="Somewhere else? Type it" aria-label="Another format or service" value="${esc(on.filter(f=>!known.includes(f)).join(', '))}"><input type="hidden" id="f_platform" value="${esc(on.join(', '))}"></div>`;
+}
+const syncFmt=()=>{$('f_platform').value=mvFmts([...document.querySelectorAll('#fmtbox .chip[aria-pressed=true]')].map(b=>b.dataset.v).concat($('fmt_o').value).join(', ')).join(', ')};
+function movieChips(list){
+ const have=[...new Set(list.flatMap(i=>mvFmts(i.platform)))],rank=f=>{const i=[...MVPHYS,...MVDIG].indexOf(f);return i<0?99:i};if(!have.length)return '';
+ const grp=(all,l,fs)=>fs.length?`<div class="chips"><em>${l}</em>${fchip('fm',all,'All')}${fs.sort((a,b)=>rank(a)-rank(b)||a.localeCompare(b)).map(f=>fchip('fm',f,f)).join('')}</div>`:'';
+ return `<div class="gamefilt shelf mvfilt">${grp('__phys','Physical',have.filter(mvPhys))}${grp('__dig','Digital',have.filter(f=>!mvPhys(f)))}</div>`;
 }
 let FOPEN=false;
 const fchip=(g,val,label)=>`<button class="chip" data-g="${g}" data-v="${esc(val)}" aria-pressed="${F[g]===String(val)}">${esc(label)}</button>`;
@@ -110,6 +136,7 @@ function pass(it){
  else if(F.bin&&F.bin.startsWith('case:')){if(spot(it.location).c!==F.bin.slice(5))return false}
  else if(F.bin&&(F.bin==='__none'?!!String(it.location||'').trim():String(it.location)!==F.bin))return false;
  if(F.g&&!tags(it.cat==='video'?it.platform:it.genre).includes(F.g))return false;
+ if(F.fm){const f=mvFmts(it.platform);if(F.fm==='__phys'?!f.some(mvPhys):F.fm==='__dig'?!f.some(x=>!mvPhys(x)):!f.includes(F.fm))return false}
  if(F.pl){const r=range(it.players),n=+F.pl;if(!r||(n<6?(n<r[0]||n>r[1]):r[1]<6))return false}
  if(F.wt&&weightLabel(+it.weight)!==F.wt)return false;
  if(F.co&&it.coop!==F.co)return false;
@@ -122,13 +149,14 @@ const FS={
  music:[['title','Album title'],['by','Artist'],['year','Year','n'],['genre','Genre','','Rock, jazz, soul…'],['desc','About this album','t']],
  books:[['title','Book title'],['by','Author'],['year','Year published','n'],['pages','Pages','n'],['genre','Genre','','Sci-fi, memoir…'],['desc','What it is about','t']],
  games:[['title','Game name'],['by','Publisher'],['players','Players','','2-4'],['best','Best with','','3'],['minmin','Shortest play (min)','n','30'],['minutes','Longest play (min)','n','60'],['weight','Complexity (1–5)','','2.3'],['coop','Co-op?','s'],['age','Ages','n','10'],['location','Clear bin #','','Blank if in its own box'],['genre','Kind of game','','Strategy, party, family…'],['year','Year','n'],['desc','What the game is','t'],['rules','How to play','t']],
- video:[['title','Game name'],['platform','Platform','','Switch, PS5…'],['players','Players','','1-4'],['genre','Genre','','Racing, RPG…'],['by','Studio'],['year','Year','n'],['desc','What the game is','t']]};
+ video:[['title','Game name'],['platform','Platform','','Switch, PS5…'],['players','Players','','1-4'],['genre','Genre','','Racing, RPG…'],['by','Studio'],['year','Year','n'],['desc','What the game is','t']],
+ movies:[['title','Movie title'],['platform','','f'],['by','Director'],['year','Year','n'],['genre','Genre','','Comedy, sci-fi…'],['minutes','Length (min)','n','120'],['desc','What it is about','t']]};
 const fsFor=c=>FS[['records','cds','tapes'].includes(c)?'music':c]||FS.music;
 const GAME_MAIN=['title','players','location'];
 function fieldsHTML(cat,p){
  const v=f=>esc(p[f]??''),short=fsFor(cat).filter(x=>x[2]!=='t'),long=fsFor(cat).filter(x=>x[2]==='t');
  const sel=f=>`<select id="f_${f}">${[['','—'],['yes','Co-op'],['no','Competitive']].map(([a,l])=>`<option value="${a}"${String(p[f]||'')===a?' selected':''}>${l}</option>`).join('')}</select>`;
- const inp=([f,l,t,ph])=>`<div${f==='title'?' style="grid-column:1/-1"':''}><label class="f" for="f_${f}">${l}</label>${t==='s'?sel(f):`<input id="f_${f}"${t==='n'?' inputmode="numeric"':f==='weight'?' inputmode="decimal"':''}${ph?` placeholder="${esc(ph)}"`:''} value="${v(f)}">`}</div>`;
+ const inp=([f,l,t,ph])=>t==='f'?fmtHTML(p[f]):`<div${f==='title'?' style="grid-column:1/-1"':''}><label class="f" for="f_${f}">${l}</label>${t==='s'?sel(f):`<input id="f_${f}"${t==='n'?' inputmode="numeric"':f==='weight'?' inputmode="decimal"':''}${ph?` placeholder="${esc(ph)}"`:''} value="${v(f)}">`}</div>`;
  const ta=([f,l])=>`<label class="f" for="f_${f}">${l}</label><textarea id="f_${f}" rows="3">${v(f)}</textarea>`;
  if(cat==='games'){
   const main=GAME_MAIN.map(f=>short.find(x=>x[0]===f)).filter(Boolean),rest=short.filter(x=>!GAME_MAIN.includes(x[0]));
@@ -250,8 +278,8 @@ function render(){
  $('fab').hidden=!(USER||DEMO);
  SORT=sortFor(k);
  const list=D.filter(i=>i.cat===k),shown=sorted(list.filter(pass));
- setTitle(cat.n);shelfBand(cat);$('sub').textContent='';const NOUN={records:['record','records'],cds:['CD','CDs'],tapes:['cassette','cassettes'],books:['book','books'],games:['board game','board games'],video:['video game','video games']}[k],what=NOUN[list.length===1?0:1];$('q').placeholder=shown.length===list.length?`Search ${list.length} ${what}`:`Search ${shown.length} of ${list.length} ${what}`;
- main.innerHTML=(k==='games'?filters(k,list)+`<div class="bar ctrls srow">${sortSel(k)}${vt()}</div>`+moreFilters(list):`<div class="bar ctrls srow">${filters(k,list)}${sortSel(k)}${vt()}</div>`)+(shown.length?grouped(shown):`<div class="empty">${masc('empty')}<p>${list.length?'Nothing fits those filters.':USER?'Empty shelf. Tap + Add to start it.':'Nothing on this shelf yet.'}</p></div>`);
+ setTitle(cat.n);shelfBand(cat);$('sub').textContent='';const NOUN={records:['record','records'],cds:['CD','CDs'],tapes:['cassette','cassettes'],books:['book','books'],games:['board game','board games'],video:['video game','video games'],movies:['movie','movies']}[k],what=NOUN[list.length===1?0:1];$('q').placeholder=shown.length===list.length?`Search ${list.length} ${what}`:`Search ${shown.length} of ${list.length} ${what}`;
+ main.innerHTML=(k==='games'?filters(k,list)+`<div class="bar ctrls srow">${sortSel(k)}${vt()}</div>`+moreFilters(list):(k==='movies'?movieChips(list):'')+`<div class="bar ctrls srow">${filters(k,list)}${sortSel(k)}${vt()}</div>`)+(shown.length?grouped(shown):`<div class="empty">${masc('empty')}<p>${list.length?'Nothing fits those filters.':USER?'Empty shelf. Tap + Add to start it.':'Nothing on this shelf yet.'}</p></div>`);
 }
 // Mascots: the hedgehog and the dachshund, only at a few moments
 const masc=(n,cls)=>`<img class="masc ${cls||''}" src="img/m-${n}.webp" alt="" aria-hidden="true">`;
@@ -274,7 +302,7 @@ function detail(id){
  const h=document.querySelector('.tracks li.hit');if(h)setTimeout(()=>h.scrollIntoView({block:'center',behavior:'smooth'}),150);
 }
 function infoHTML(it,actions){
- const facts=[it.year,it.pages&&it.pages+' pages',it.genre,it.platform,it.players&&it.players+' players'+(it.best&&it.best!==it.players?' · best with '+it.best:''),it.minutes&&timeTxt(it),it.weight&&weightLabel(+it.weight)+' ('+it.weight+'/5)',it.coop==='yes'?'Co-op':it.coop==='no'&&it.cat==='games'?'Competitive':'',it.age&&'Ages '+it.age+'+'].filter(Boolean);
+ const facts=[it.year,it.pages&&it.pages+' pages',it.genre,...(it.cat==='movies'?mvFmts(it.platform):[it.platform]),it.players&&it.players+' players'+(it.best&&it.best!==it.players?' · best with '+it.best:''),it.minutes&&timeTxt(it),it.weight&&weightLabel(+it.weight)+' ('+it.weight+'/5)',it.coop==='yes'?'Co-op':it.coop==='no'&&it.cat==='games'?'Competitive':'',it.age&&'Ages '+it.age+'+'].filter(Boolean);
  
  return `<div class="hd">${cv(it)}<div style="flex:1"><h2>${esc(it.title)}</h2><div class="meta">${esc(it.by)}</div><div class="badges" style="margin-top:8px">${facts.map(f=>`<span class="badge">${esc(f)}</span>`).join('')}</div></div><button class="x" data-a="close" aria-label="Close">&times;</button></div>
  ${lendBox(it)}${loanLog(it)}
@@ -297,14 +325,16 @@ const QK={
  al:{label:'Album → artist',ask:it=>({pre:'Who made',big:it.title}),ans:it=>it.by,ok:it=>!!it.by},
  cv:{label:'Cover → name',ask:it=>({pre:'What is this?',img:it}),ans:it=>it.title,ok:hasCover},
  gd:{label:'About → game',ask:it=>({pre:'Which game is this?',txt:blankOut(it.desc,it.title)}),ans:it=>it.title,ok:it=>String(it.desc||'').length>40},
- vp:{label:'Game → system',ask:it=>({pre:'What system is this on?',big:it.title}),ans:it=>tags(it.platform)[0]||'',ok:it=>!!it.platform}
+ vp:{label:'Game → system',ask:it=>({pre:'What system is this on?',big:it.title}),ans:it=>tags(it.platform)[0]||'',ok:it=>!!it.platform},
+ dr:{label:'Movie → director',ask:it=>({pre:'Who directed',big:it.title}),ans:it=>it.by,ok:it=>!!it.by},
+ md:{label:'About → movie',ask:it=>({pre:'Which movie is this?',txt:blankOut(it.desc,it.title)}),ans:it=>it.title,ok:it=>String(it.desc||'').length>40}
 };
-const QSHELF=[['books','Books',['bt','ab','cv']],['music','Music',['sa','al','cv']],['games','Board games',['gd','cv']],['video','Video games',['cv','vp']]];
+const QSHELF=[['books','Books',['bt','ab','cv']],['music','Music',['sa','al','cv']],['games','Board games',['gd','cv']],['video','Video games',['cv','vp']],['movies','Movies',['dr','md','cv']]];
 let QZ={mode:'learn',shelf:'books',kinds:['bt'],answer:'mc',g:'',len:'10'};
 try{Object.assign(QZ,JSON.parse(localStorage.getItem('hs-quiz')||'{}'))}catch(e){}
 const qzSave=()=>{try{localStorage.setItem('hs-quiz',JSON.stringify(QZ))}catch(e){}};
 const qzItems=()=>D.filter(i=>QZ.shelf==='music'?isMusic(i.cat):i.cat===QZ.shelf).filter(i=>!QZ.g||tags(QZ.shelf==='video'?i.platform:i.genre).includes(QZ.g));
-const QICON={books:'books',music:'records',games:'games',video:'video'};
+const QICON={books:'books',music:'records',games:'games',video:'video',movies:'movies'};
 const qShelfItems=k=>D.filter(i=>k==='music'?isMusic(i.cat):i.cat===k);
 // A tiny example question from your own shelf, so each choice is obvious
 function qExample(k){const it=qShelfItems(QZ.shelf).find(i=>QK[k].ok(i));if(!it)return '';const q=QK[k].ask(it);
@@ -319,7 +349,7 @@ function quizSetup(){
  ${seg('qzmode',[['learn','Learn'],['solo','Solo'],['vs','VS']],QZ.mode)}
  <p class="meta qzsub">${QZ.mode==='learn'?'Flip through cards at your own pace. No score.':QZ.mode==='vs'?'Two players take turns on one phone. A right answer scores 50 to 100: the faster, the more.':'Answer as many as you can. Keeps score and your streak.'}</p>${QZ.mode==='vs'?`<div class="vsnames"><label class="vsn"><img src="img/m-vs-dog.webp" alt="" aria-hidden="true"><input id="qz_p1" value="${esc(QZ.p1||'')}" placeholder="Player 1" aria-label="Player 1 name" maxlength="16"></label><b class="vsx" aria-hidden="true">VS</b><label class="vsn"><img src="img/m-vs-hog.webp" alt="" aria-hidden="true"><input id="qz_p2" value="${esc(QZ.p2||'')}" placeholder="Player 2" aria-label="Player 2 name" maxlength="16"></label></div>`:''}
  <p class="qzl">Shelf</p>
- <div class="shgrid q4">${QSHELF.map(([k,l])=>{const c=qShelfItems(k).length;return `<button class="shb" data-a="qzshelf" data-v="${k}" aria-pressed="${k===QZ.shelf}"${c<2?' aria-disabled="true"':''}>${ICON[QICON[k]]}<span>${esc(l)}</span><small>${c}</small></button>`}).join('')}</div>
+ <div class="shgrid q5">${QSHELF.map(([k,l])=>{const c=qShelfItems(k).length;return `<button class="shb" data-a="qzshelf" data-v="${k}" aria-pressed="${k===QZ.shelf}"${c<2?' aria-disabled="true"':''}>${ICON[QICON[k]]}<span>${esc(l)}</span><small>${c}</small></button>`}).join('')}</div>
  <p class="qzl">Questions <small>pick one or more</small></p>
  <div class="qkinds">${sh[2].map(k=>{const on=QZ.kinds.includes(k),ex=qExample(k);return `<button class="qkind" data-a="qzkind" data-v="${k}" aria-pressed="${on}"><span class="qkc" aria-hidden="true">${on?'✓':''}</span><span><b>${esc(QK[k].label)}</b>${ex?`<small>${esc(ex)}</small>`:''}</span></button>`}).join('')}</div>
  ${QZ.mode!=='learn'?`<p class="qzl">Answer by</p>${seg('qzans',[['mc','Multiple choice'],['type','Typing it']],QZ.answer)}`:''}
@@ -368,7 +398,7 @@ function lev(a,b){const m=a.length,n=b.length;if(!m||!n)return m||n;let p=Array.
 function typedOK(typed,c){
  const t=qnorm(typed);if(!t)return false;
  // Several authors: any one counts. Authors and artists: the last name alone counts too.
- const opts=c.alts.flatMap(x=>String(x).split(/\s*(?:,|&| and )\s*/).concat([x])).filter(Boolean),last=c.k==='bt'||c.k==='al';
+ const opts=c.alts.flatMap(x=>String(x).split(/\s*(?:,|&| and )\s*/).concat([x])).filter(Boolean),last=['bt','al','dr'].includes(c.k);
  return opts.some(o=>{const a=qnorm(o);if(!a)return false;if(t===a)return true;if(lev(t,a)<=Math.max(1,Math.floor(a.length/6)))return true;
   if(last){const ln=qnorm(String(o).trim().split(/\s+/).pop());if(ln.length>2&&t===ln)return true}
   return a.length>6&&t.length>=a.length*0.7&&a.includes(t)});
@@ -398,7 +428,7 @@ function qzMark(right,c){
 // Players get different questions, so each question first holds at 100 for the time it takes to read it (and to type the answer).
 const VSMAX=100,VSMIN=50;
 function vsTimes(c){const q=c.q,mc=QZ.answer==='mc',read=[q.pre,q.big,q.txt].concat(mc?c.opts:[]).filter(Boolean).join(' ').length*20;
- const key=c.k==='bt'||c.k==='al'?String(c.a).trim().split(/\s+/).pop():c.a;
+ const key=['bt','al','dr'].includes(c.k)?String(c.a).trim().split(/\s+/).pop():c.a;
  return {hold:read+(mc?0:String(key).length*200),slide:q.img?16000:mc?10000:15000}}
 function vsPoints(ms,c){const {hold,slide}=vsTimes(c);return Math.round(VSMAX-(VSMAX-VSMIN)*Math.min(1,Math.max(0,ms-hold)/slide))}
 const vsElapsed=()=>QD.t0?performance.now()-QD.t0:0;
@@ -439,7 +469,7 @@ let LKCH=null,LKCAT='games',LKIT=null;
 function lookup(cat){
  stopScan();LKCAT=cat||LKCAT;
  sheet(`<div class="hd"><h2 style="flex:1">Look something up</h2><button class="x" data-a="close" aria-label="Close">&times;</button></div>
- <p class="meta" style="margin:0 0 8px">See a game, book or album's info without adding it to your shelves.</p>
+ <p class="meta" style="margin:0 0 8px">See a game, book, album or movie's info without adding it to your shelves.</p>
  <select id="lk_cat" aria-label="What is it">${CATS.map(c=>`<option value="${c.k}"${c.k===LKCAT?' selected':''}>${c.n}</option>`).join('')}</select>
  <div class="row"><button class="btn pri big" data-a="lkscan" style="flex:1">Scan a barcode</button></div>
  <div class="or"><input id="lk_q" type="text" placeholder="Or type the name" aria-label="Name to look up"><button class="btn" data-a="lkgo">Look up</button></div>
@@ -475,14 +505,20 @@ function addForm(pre){
  preview();
 }
 function curVals(){const o={};for(const f of FIELDS){const el=$('f_'+f);if(el&&el.value.trim())o[f]=el.value.trim()}return o}
-const lookHint=c=>isMusic(c)?'No barcode? Title or catalog no.':c==='games'?'Type the game name':'No barcode? Type the title';
+const lookHint=c=>isMusic(c)?'No barcode? Title or catalog no.':c==='games'?'Type the game name':c==='movies'?'Title, plus year for remakes':'No barcode? Type the title';
 const snapLabel=c=>c==='books'?'Or snap the cover':isMusic(c)?'Or snap the cover or label':'Or snap the box title';
-function swapCat(c){const o=curVals();o.cat=c;if($('ocrlbl')){$('ocrlbl').textContent=snapLabel(c);$('look').placeholder=lookHint(c)}$('f_cat').value=c;$('flds').innerHTML=fieldsHTML(c,o);preview()}
-function fill(o){const editing=$('f_id')&&$('f_id').value;if(!editing&&o.cat&&o.cat!==$('f_cat').value)swapCat(o.cat);for(const f of FIELDS){const el=$('f_'+f);if(el&&f!=='cat'&&o[f]!=null&&o[f]!==''&&o[f]!==0&&!(editing&&el.value.trim())&&!(Array.isArray(o[f])&&!o[f].length))el.value=Array.isArray(o[f])?JSON.stringify(o[f]):String(o[f])}preview()}
+function swapCat(c){const o=curVals();o.cat=c;
+ // A game system isn't a movie format, and play time isn't a movie's length
+ if(!!$('fmtbox')!==(c==='movies')){delete o.platform;delete o.minutes}
+ if($('ocrlbl')){$('ocrlbl').textContent=snapLabel(c);$('look').placeholder=lookHint(c)}$('f_cat').value=c;$('flds').innerHTML=fieldsHTML(c,o);preview()}
+function fill(o){const editing=$('f_id')&&$('f_id').value;if(!editing&&o.cat&&o.cat!==$('f_cat').value)swapCat(o.cat);for(const f of FIELDS){const el=$('f_'+f);if(el&&f!=='cat'&&o[f]!=null&&o[f]!==''&&o[f]!==0&&!(editing&&el.value.trim())&&!(Array.isArray(o[f])&&!o[f].length))el.value=Array.isArray(o[f])?JSON.stringify(o[f]):String(o[f])}if($('fmtbox'))$('fmtbox').outerHTML=fmtHTML($('f_platform').value);preview()}
 function preview(){const o=curVals();o.title=o.title||'New';o.by=o.by||'';$('cvp').innerHTML=cv(o)}
 
 const norm=v=>String(v||'').toLowerCase().replace(/[^a-z0-9]/g,'');
-const findDup=o=>D.find(i=>(o.barcode&&i.barcode&&i.barcode===o.barcode)||(i.cat===o.cat&&norm(i.title)&&norm(i.title)===norm(o.title)));
+// Movie remakes share a title, so two movies with different years are not the same one
+const findDup=o=>D.find(i=>(o.barcode&&i.barcode&&i.barcode===o.barcode)||(i.cat===o.cat&&norm(i.title)&&norm(i.title)===norm(o.title)&&!(o.cat==='movies'&&+i.year&&+o.year&&+i.year!==+o.year)));
+// The database only accepts shelves it has been told about
+const saveErr=(e,o)=>o.cat==='movies'&&/items_cat_check/.test(e.message)?'the Movies shelf needs its one-time database update in Supabase first.':e.message;
 async function save(force){
  const o=curVals(),id=$('f_id').value;
  if(!o.title){$('st').textContent='Add a title first.';$('f_title').focus();return}
@@ -491,7 +527,7 @@ async function save(force){
  if(!USER){toast('Sign in to add items.');return}
  $('st').textContent='Saving…';
  const {error}=id?await sb.from('items').update(toRow(o)).eq('id',id):await sb.from('items').insert(toRow(o));
- if(error){$('st').textContent='Could not save: '+error.message;return}
+ if(error){$('st').textContent='Could not save: '+saveErr(error,o);return}
  close();if(location.hash!=='#'+o.cat)location.hash=o.cat;toast('Saved');load();
 }
 async function del(id){
@@ -753,6 +789,7 @@ function parseDetails(src,extract,cat){
  if(/\.(jpe?g|png|gif|webp|svg)$/i.test(im))o.cover='https://en.wikipedia.org/wiki/Special:FilePath/'+encodeURIComponent(im.replace(/ /g,'_'))+'?width=500';
  const yr1=String(ibox(src,['years','date','released','release','published','first_publication','publication'],true)||'').replace(/<ref[\s\S]*?<\/ref>/g,'').match(/\b(1[89]\d\d|20\d\d)\b/);if(yr1)o.year=+yr1[1];
  const gen=ibox(src,['genre','genres','type']).filter(g=>!/^(board|tabletop|video) game$/i.test(g));if(gen.length)o.genre=gen[0].replace(/\s*\(.*\)$/,'');
+ if(cat==='movies')return movieDetails(src,extract,o);
  if(cat==='video'){
   const dev=ibox(src,['developer','developers']),pub=ibox(src,['publisher','publishers']);if(dev.length||pub.length)o.by=(dev[0]||pub[0]).replace(/\s*\(.*\)$/,'');
   const pf=ibox(src,['platform','platforms']);if(pf.length)o.platform=pf[0];
@@ -798,6 +835,37 @@ async function wiki(q,ref){
  const p=await J(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(t.replace(/ /g,'_'))}`);
  return {title:p.title,desc:two(p.extract),cover:(p.thumbnail&&p.thumbnail.source)||''};
 }
+/* ---------- movies: Wikipedia for now. A movie database can replace the inside of movieFind without touching the rest. ---------- */
+const MVGENRE=[[/documentary/,'Documentary'],[/animat|anime/,'Animation'],[/musical/,'Musical'],[/romantic comedy/,'Rom-com'],[/science fiction|sci-?fi|space opera/,'Sci-fi'],[/superhero/,'Superhero'],[/horror|slasher/,'Horror'],[/fantasy/,'Fantasy'],[/western/,'Western'],[/\bwar\b/,'War'],[/thriller/,'Thriller'],[/mystery|noir/,'Mystery'],[/crime|gangster|heist/,'Crime'],[/comedy/,'Comedy'],[/biograph/,'Biopic'],[/roman(ce|tic)/,'Romance'],[/adventure/,'Adventure'],[/action/,'Action'],[/historical/,'Historical'],[/drama/,'Drama'],[/family|children/,'Family']];
+function movieDetails(src,extract,o){
+ if(!/\{\{\s*Infobox (film|movie)/i.test(src))return {};
+ const by=ibox(src,['director','directors']);if(by.length)o.by=by.join(', ');
+ const min=ibox(src,['runtime','running_time']).join(' ').match(/(\d+)\s*min/i);if(min)o.minutes=+min[1];
+ const intro=String(extract||'').split(/\n/)[0],kind=(intro.match(/\b(?:is|was) an? (.{0,120}?)\bfilms?\b/i)||['',intro.slice(0,120)])[1].toLowerCase();
+ const g=MVGENRE.find(([re])=>re.test(kind));if(g)o.genre=g[1];else delete o.genre;
+ o.desc=two(intro);o.film=true;return o;
+}
+async function movieFind(line){
+ const {name,fm}=mvSplit(line);if(!name)return null;
+ const bare=t=>t.replace(/\s*\([^)]*\bfilm\)$/i,''),ym=name.match(/^(.+?)[\s(]+((?:19|20)\d\d)\)?$/),year=ym?+ym[2]:0,plainName=ym?ym[1].trim():name;
+ const s=await J(`https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(name+' film')}&srlimit=10&format=json&origin=*`);
+ // Best first: the exact title, then the year typed after it, then how much of the search the title covers
+ const cover=t=>{const a=toks(plainName),b=toks(t);return a.length?a.filter(w=>b.includes(w)).length/a.length:0};
+ const score=t=>(norm(bare(t))===norm(name)||norm(bare(t))===norm(plainName)?4:0)+(year&&t.includes(year)?3:0)+(/\bfilm\)$/i.test(t)?1:0)+cover(bare(t));
+ const hits=((s.query&&s.query.search)||[]).map(r=>r.title).filter(t=>relevant(name,bare(t))).map((t,i)=>({t,n:score(t)-i/100})).sort((a,b)=>b.n-a.n).slice(0,4);
+ for(const h of hits){
+  const o=await wikiDetails(h.t,'movies');if(!o.film)continue;
+  if(year&&!bare(h.t).includes(year)&&o.year&&Math.abs(o.year-year)>1)continue;
+  delete o.film;return Object.assign(o,{cat:'movies',title:bare(h.t)},fm?{platform:fm}:{});
+ }
+ return null;
+}
+// Store listings: "Jaws (4K Ultra HD + Blu-ray) [Widescreen]" is the movie Jaws on 4K and Blu-ray
+async function movieUpc(title,code){
+ const {name,fm}=mvSplit(title),t=name.replace(/\s*[(\[][^)\]]*[)\]]/g,' ').replace(/\b(widescreen|full ?screen|(special|collector'?s|limited|anniversary|\d+th anniversary) edition|steelbook|digital (copy|code|hd)|\d-disc( set)?)\b/ig,' ').replace(/[\s+,:;/|–-]+$/,'').replace(/\s+/g,' ').trim()||title;
+ let o=null;try{o=await movieFind(t)}catch(e){}
+ return Object.assign({title:t},o,{cat:'movies',barcode:code},fm?{platform:fm}:{});
+}
 async function book(isbn){
  const d=await J(`https://openlibrary.org/api/books?bibkeys=ISBN:${isbn}&format=json&jscmd=data`),b=d['ISBN:'+isbn];if(!b)return null;
  return {cat:'books',title:b.title+(b.subtitle?': '+b.subtitle:''),by:(b.authors||[]).map(a=>a.name).join(', '),year:yr(b.publish_date),genre:((b.subjects||[])[0]||{}).name||'',cover:(b.cover&&b.cover.medium)||'',barcode:isbn};
@@ -829,6 +897,7 @@ function upcName(t,brand){
 }
 async function upcGame(code,cat,choose){
  const u=await J(`https://api.upcitemdb.com/prod/trial/lookup?upc=${code}`),it=(u.items||[])[0];if(!it)return null;
+ if(cat==='movies')return movieUpc(it.title,code);
  const name=upcName(it.title,it.brand);
  if(cat==='games'){const g=await gameLookup(name,choose)||(name!==it.title?await gameLookup(it.title.replace(/\s*[-–(].*$/,''),choose):null);if(g){if(!g.choices)g.barcode=code;return g}}
  const o={cat,title:cat==='games'?name:it.title,barcode:code};
@@ -837,12 +906,12 @@ async function upcGame(code,cat,choose){
 }
 async function resolveCode(code,cat,choose){
  if(/^97[89]\d{10}$/.test(code)){const b=await bookByIsbn(code);if(b)return b}
- // Games and video games: try the product database first, then music in case a record was scanned on this shelf
- if(cat==='games'||cat==='video'){try{const g=await upcGame(code,cat,choose);if(g)return g}catch(e){}}
+ // Games, video games and movies: try the product database first, then music in case a record was scanned on this shelf
+ if(cat==='games'||cat==='video'||cat==='movies'){try{const g=await upcGame(code,cat,choose);if(g)return g}catch(e){}}
  {const d=await dgBarcode(code,cat);if(d){d.desc=await wdesc(d,'album');return d}}
  const rs=await music('barcode:'+code);
  if(rs.length){const m=mbRel(rs[0]);if(!m.cat)m.cat=isMusic(cat)?cat:'records';m.desc=await wdesc(m,'album');m.barcode=code;return m}
- if(cat!=='games'&&cat!=='video'){try{const g=await upcGame(code,cat,choose);if(g)return g}catch(e){}}
+ if(cat!=='games'&&cat!=='video'&&cat!=='movies'){try{const g=await upcGame(code,cat,choose);if(g)return g}catch(e){}}
  return null;
 }
 async function lookupCode(raw){
@@ -850,7 +919,7 @@ async function lookupCode(raw){
  st.textContent='Looking up '+code+'…';$('f_barcode').value=code;
  const cat=$('f_cat').value;
  try{const o=await resolveCode(code,cat,!($('f_id')&&$('f_id').value));if(o&&o.choices){bggChoices(o.choices);return}if(o){fill(o);done()}
-  else{st.textContent=cat==='games'||cat==='video'?'This barcode isn\'t in the free databases. Type the name above and tap Look up, or snap the box title. The barcode is still saved with it.':'No match for that barcode. Type the title above instead.';if($('look'))$('look').focus()}}
+  else{st.textContent=cat==='games'||cat==='video'||cat==='movies'?'This barcode isn\'t in the free databases. Type the name above and tap Look up, or snap the box title. The barcode is still saved with it.':'No match for that barcode. Type the title above instead.';if($('look'))$('look').focus()}}
  catch(e){st.textContent='Lookup failed. Check your connection, or type the title.'}
 }
 
@@ -862,6 +931,7 @@ function qlText(cat){
  if(cat==='books')return {tip:ai('each title and author'),ph:'One per line. Add the author if you know it, like Beloved Toni Morrison',help:'Each book is saved to the bookcase and shelf above. Books that share a title wait for you to pick.'};
  if(isMusic(cat))return {tip:ai('each album and artist'),ph:'One per line: an album and artist (ABBA Gold) or a catalog number (FC 35730)',help:'Catalog numbers work best with their letters. Ones that match more than one record wait for you to pick.'};
  if(cat==='games')return {tip:ai('each game name'),ph:'Parks\nCodenames\nTicket to Ride',help:'Each game is looked up on BoardGameGeek. Games that share a name wait for you to pick.'};
+ if(cat==='movies')return {tip:ai('each movie title and format'),ph:'One per line, like Jaws 4K or The Princess Bride DVD',help:'Each movie is looked up on Wikipedia. Add the format or service at the end, and the year for remakes, like Dune 1984 DVD.'};
  return {tip:ai('each game name and system'),ph:'One per line, like Mario Kart 8 Switch',help:'Each game is looked up on Wikipedia.'};
 }
 // Scan or type: each shelf remembers which tab you used last.
@@ -916,7 +986,7 @@ async function qAdd(code,li,force){
  if(!force){const d=findDup(o);if(d){li.className='qi n';li.innerHTML=`<span><b>Already on the shelf</b><small>${esc(d.title)}</small></span><button class="btn sm" data-a="qforce" data-code="${esc(code)}">Add another</button>`;return}}
  if(DEMO){li.className='qi';li.innerHTML=`${cv(o)}<span><b>${esc(o.title)}</b><small>Preview only, not saved</small></span><span></span>`;return}
  const {data,error}=await sb.from('items').insert(toRow(o)).select().single();
- if(error){li.textContent='Could not save '+o.title+': '+error.message;return}
+ if(error){li.textContent='Could not save '+o.title+': '+saveErr(error,o);return}
  li.className='qi';li.innerHTML=`${cv(o)}<span><b>${esc(o.title)}</b><small>${esc(C(o.cat).n)}${o.location?' · '+esc(bin(o.location)):''}${o.by?' · '+esc(o.by):''}</small></span><button class="btn sm" data-a="qundo" data-id="${esc(data.id)}">Undo</button>`;
  load();
 }
@@ -943,7 +1013,7 @@ async function qSaveItem(o,li,force,again){
  if(!force){const d=findDup(o);if(d){li.className='qi n';li.innerHTML=`<span><b>Already on the shelf</b><small>${esc(d.title)}</small></span><button class="btn sm" data-a="${again.a}" data-i="${again.i}">Add another</button>`;return}}
  if(DEMO){li.className='qi';li.innerHTML=`${cv(o)}<span><b>${esc(o.title)}</b><small>Preview only, not saved</small></span><span></span>`;return}
  const {data,error}=await sb.from('items').insert(toRow(o)).select().single();
- if(error){li.className='qi t';li.textContent='Could not save '+o.title+': '+error.message;return}
+ if(error){li.className='qi t';li.textContent='Could not save '+o.title+': '+saveErr(error,o);return}
  li.className='qi';li.innerHTML=`${cv(o)}<span><b>${esc(o.title)}</b><small>${esc(C(o.cat).n)}${o.by?' · '+esc(o.by):''}</small></span><button class="btn sm" data-a="qundo" data-id="${esc(data.id)}">Undo</button>`;
  load();
 }
@@ -962,6 +1032,7 @@ async function qlFind(line,cat){
   if(catnoLike(line)){const l=await cnFind(line,cat);if(l.length>1)return {list:l};if(l.length)return {o:await qlResolve({cat},l[0])}}
   const o=await dgSearch(line,cat);return o&&o.title?{o}:{}}
  if(cat==='games'){const l=await bggCands(line);if(l.length>1)return {list:l};return l.length?{o:await qlResolve({cat},l[0])}:{}}
+ if(cat==='movies'){const o=await movieFind(line);return o?{o}:{}}
  // Video games: a system name on the line (Mario Kart 8 Switch) fills in the platform
  const PF=[[/\b(nintendo )?switch( 2)?\b/i,'Switch'],[/\bps ?5\b|playstation 5/i,'PS5'],[/\bps ?4\b|playstation 4/i,'PS4'],[/\bps ?3\b|playstation 3/i,'PS3'],[/\bps ?2\b|playstation 2/i,'PS2'],[/\bxbox series [xs]\b/i,'Xbox Series X'],[/\bxbox one\b/i,'Xbox One'],[/\bxbox 360\b/i,'Xbox 360'],[/\bwii u\b/i,'Wii U'],[/\bwii\b/i,'Wii'],[/\bn64\b|nintendo 64/i,'N64'],[/\bgamecube\b/i,'GameCube'],[/\b3ds\b/i,'3DS'],[/\bgame ?boy\b/i,'Game Boy'],[/\bsnes\b/i,'SNES'],[/\bnes\b/i,'NES'],[/\bpc\b|\bsteam\b/i,'PC']];
  let pf='',name=line;for(const [re,v] of PF)if(re.test(name)){pf=v;name=name.replace(re,' ').replace(/\s+/g,' ').trim();break}
@@ -1015,7 +1086,7 @@ async function cnFind(line,cat){
 
 let LK=0;
 async function textLookup(q,cat,keepTitle){
- q=cleanQ(q);const my=++LK,st=$('st'),btn=document.querySelector('[data-a=look]'),live=()=>my===LK&&$('st');
+ if(cat!=='movies')q=cleanQ(q);const my=++LK,st=$('st'),btn=document.querySelector('[data-a=look]'),live=()=>my===LK&&$('st');
  st.textContent='Looking up…';if(btn){btn.disabled=true;btn.textContent='Looking…'}
  const slow=setTimeout(()=>{if(live())$('st').textContent='Still looking… some sources are slow to answer.'},4000);
  try{
@@ -1028,6 +1099,7 @@ async function textLookup(q,cat,keepTitle){
     if(list.length===1){o=dgItem(list[0]);o.cat=cat;o.tracks=await dgTracks(o.dgid)}
    }
    if(o){}
+   else if(cat==='movies')o=await movieFind(q);
    else if(cat==='books'){
     // Several books with this title (If the Shoe Fits): let them pick
     if(!(keepTitle||($('f_id')&&$('f_id').value))){const list=await bookCands(q);if(!live())return;
@@ -1043,8 +1115,9 @@ async function textLookup(q,cat,keepTitle){
    }
   }catch(e){o=null}
   if(!live())return;
-  if(o){fill(o);await addWiki(o,cat==='books'?'book':'album');if(live())done();return}
+  if(o){if(cat==='movies'&&keepTitle)delete o.title;fill(o);if(cat!=='movies')await addWiki(o,cat==='books'?'book':'album');if(live())done();return}
   if(cat==='games'){if(live())$('st').textContent='Checking BoardGameGeek…';const editing=keepTitle||($('f_id')&&$('f_id').value),g=await gameLookup(q,!editing);if(!live())return;if(g&&g.choices){bggChoices(g.choices);return}if(g){if(keepTitle||($('f_id')&&$('f_id').value))delete g.title;fill(g);$('st').textContent='Filled in from BoardGameGeek. Check it, then tap Save.';return}}
+  if(cat==='movies'){$('st').textContent='No match. Check the spelling or add the year, or fill it in by hand.';return}
   const pf=cat==='video'&&$('f_platform')?$('f_platform').value.trim():'';
   let w=null;try{w=await wiki(q+(cat==='games'?' board game':cat==='video'?' '+(pf?pf+' ':'')+'video game':isMusic(cat)?' album':cat==='books'?' book':''))}catch(e){}
   if(!live())return;
@@ -1107,6 +1180,7 @@ async function coverOnline(){
   else if(isMusic(cat)&&(url=((await dgSearch(t+(by?' '+by:''),cat))||{}).cover||'')){}
   else if(isMusic(cat)){let rs=await music('release:"'+t.replace(/"/g,'')+'"'+(by?' AND artist:"'+by.replace(/"/g,'')+'"':''));if(!rs.length)rs=await music(t+' '+by);if(rs.length)url=mbRel(rs[0]).cover}
   else if(cat==='games'&&(url=(await bggFind(t).catch(()=>null)||{}).cover||'')){}
+  else if(cat==='movies')url=((await movieFind(t+($('f_year').value?' '+$('f_year').value:'')))||{}).cover||'';
   else{const w=await wiki(t+(cat==='games'?' board game':' video game'));if(w){try{url=(await wikiDetails(w.title,cat)).cover||''}catch(e){}url=url||w.cover}}
  }catch(e){}
  if(url){$('f_cover').value=url;preview();st.textContent='Found one. Tap Save to keep it.'}
@@ -1136,8 +1210,9 @@ async function coverPhoto(file){
 const PICON={
  listen:`<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="#24150c"/><circle cx="20" cy="20" r="12" fill="none" stroke="#6b4a33" stroke-width="1.5"/><circle cx="20" cy="20" r="6" fill="#f2b134"/><circle cx="20" cy="20" r="1.6" fill="#24150c"/></svg>`,
  play:`<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="7" y="7" width="26" height="26" rx="6" fill="#f6e7c8" transform="rotate(-10 20 20)"/><g fill="#24150c" transform="rotate(-10 20 20)"><circle cx="14" cy="14" r="2.6"/><circle cx="20" cy="20" r="2.6"/><circle cx="26" cy="26" r="2.6"/></g></svg>`,
- read:`<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M4 10c6-2 11-1 16 3v20c-5-4-10-5-16-3z" fill="#f6e7c8"/><path d="M36 10c-6-2-11-1-16 3v20c5-4 10-5 16-3z" fill="#e9d3a8"/><path d="M20 13v20" stroke="#24150c" stroke-width="1.5"/></svg>`};
-const PRESETS=[['listen','Something to listen to',['records','cds','tapes']],['play','Something to play',['games','video']],['read','Something to read',['books']]];
+ read:`<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M4 10c6-2 11-1 16 3v20c-5-4-10-5-16-3z" fill="#f6e7c8"/><path d="M36 10c-6-2-11-1-16 3v20c5-4 10-5 16-3z" fill="#e9d3a8"/><path d="M20 13v20" stroke="#24150c" stroke-width="1.5"/></svg>`,
+ watch:`<svg viewBox="0 0 40 40" aria-hidden="true"><rect x="4" y="16" width="32" height="20" rx="3" fill="#24150c"/><g transform="rotate(-10 4 15)"><rect x="4" y="8" width="32" height="7" rx="2" fill="#f6e7c8"/><path d="M9 8h5l-3 7H6z M19 8h5l-3 7h-5z M29 8h5l-3 7h-5z" fill="#24150c"/></g><path d="M17 21l9 5-9 5z" fill="#f2b134"/></svg>`};
+const PRESETS=[['listen','Something to listen to',['records','cds','tapes']],['play','Something to play',['games','video']],['watch','Something to watch',['movies']],['read','Something to read',['books']]];
 let PK={cats:['records','cds','tapes'],pl:'',tm:'',g:''},SPIN=false,NOPE=new Set(),PICKED=null;
 try{const v=JSON.parse(localStorage.getItem('hs-pick')||'null');if(v&&Array.isArray(v.cats))PK=Object.assign(PK,v);if(!['','s','m','l'].includes(PK.tm))PK.tm=''}catch(e){}
 const savePK=()=>{try{localStorage.setItem('hs-pick',JSON.stringify(PK))}catch(e){}};
@@ -1291,6 +1366,7 @@ document.addEventListener('click',e=>{
  if(a==='qforce'){qAdd(t.dataset.code,t.closest('.qi'),true);return}
  if(a==='qundo'){if(sb)sb.from('items').delete().eq('id',t.dataset.id).then(({error})=>{const li=t.closest('.qi');if(li){li.className='qi t';li.textContent=error?'Could not undo':'Removed'}load()});return}
  if(a==='qhand'){const c=t.dataset.code,cat=$('q_cat')?$('q_cat').value:'games';close();addForm({cat,barcode:c});$('st').textContent='No match for '+c+'. Type the title and tap Look up, or fill it in.';return}
+ if(a==='fmt'){t.setAttribute('aria-pressed',t.getAttribute('aria-pressed')!=='true');syncFmt();return}
  if(a==='look'){const v=$('look').value.trim();if(v)textLookup(v,$('f_cat').value);return}
  if(a==='save'){save();return}
  if(a==='saveforce'){save(true);return}
@@ -1345,7 +1421,7 @@ document.addEventListener('click',e=>{
  if(a==='qlshow'){const n=+t.dataset.i,q=CNQ[n];if(!q)return;q.li.className='qi pick';q.li.innerHTML=`<span><b>${esc(q.line)}</b><small>Tap the one you have.</small></span>`+q.list.map((r,j)=>qlOpt(q,r,j,n)).join('')+`<button class="btn" data-a="cnskip" data-i="${n}">None of these</button>`;return}
  if(a==='qlpick'){const n=+t.dataset.i,q=CNQ[n];if(!q)return;q.r=q.list[+t.dataset.j];qlSave(n).then(()=>{const w=qlWaiting();if($('st'))$('st').textContent=w?w+' still waiting for you to pick.':'All set.'});return}
  if(a==='qlforce'){const n=+t.dataset.i,q=CNQ[n];if(q&&q.o)qlSave(n,q.o,true);return}
- if(a==='qlhand'){const q=CNQ[+t.dataset.i];if(!q)return;close();addForm({cat:q.cat,location:q.where||undefined});$('look').value=q.line;$('look').focus();$('st').textContent=(q.list?'None matched ':'No match for ')+q.line+'. Change the search and tap Look up, or fill it in.';return}
+ if(a==='qlhand'){const q=CNQ[+t.dataset.i];if(!q)return;close();const mv=q.cat==='movies'?mvSplit(q.line):null;addForm({cat:q.cat,location:q.where||undefined,...(mv?{title:mv.name,platform:mv.fm}:{})});$('look').value=mv?mv.name:q.line;$('look').focus();$('st').textContent=(q.list?'None matched ':'No match for ')+q.line+'. Change the search and tap Look up, or fill it in.';return}
  if(a==='cnskip'){const n=+t.dataset.i,q=CNQ[n];if(!q)return;q.skip=1;q.li.className='qi n';q.li.innerHTML=`<span><b>${esc(q.line)}</b><small>None matched. Add it by hand when you're done.</small></span><button class="btn sm" data-a="qlhand" data-i="${n}">Add by hand</button>`;const w=qlWaiting();$('st').textContent=w?w+' still waiting for you to pick.':'All set.';return}
  if(a==='dgpick'){const c=DGCH[+t.dataset.i];if(!c)return;const st=$('st');st.textContent='Getting the tracklist…';(async()=>{const o=dgItem(c.r);o.cat=c.cat;o.tracks=await dgTracks(o.dgid);fill(o);await addWiki(o,'album');done()})();return}
  if(a==='dosignin'){doSignIn();return}
@@ -1356,7 +1432,7 @@ document.addEventListener('click',e=>{
  if(t.dataset.g){F[t.dataset.g]=F[t.dataset.g]===t.dataset.v?undefined:t.dataset.v;render();return}
  if(t.classList.contains('it')||t.classList.contains('li'))detail(t.dataset.id);
 });
-document.addEventListener('input',e=>{if(e.target.id==='f_bkc')syncSpot()});
+document.addEventListener('input',e=>{if(e.target.id==='f_bkc')syncSpot();if(e.target.id==='fmt_o')syncFmt()});
 document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.bkc){const inp=$(e.target.dataset.bkc),nw=e.target.value==='__new';inp.hidden=!nw;if(nw){inp.value='';inp.focus()}else inp.value=e.target.value;if(inp.id==='f_bkc')syncSpot()}
  if(e.target.id==='f_bkc'||e.target.id==='f_bks')syncSpot();if(e.target.id==='pkg'){PK.g=e.target.value;PICKED=null;savePK();renderPick();return}if(e.target.id==='cvfile'&&e.target.files[0]){coverPhoto(e.target.files[0]);e.target.value='';return}if(e.target.id==='fgenre'){F.g=e.target.value||undefined;render();return}if(e.target.id==='fbin'){F.bin=e.target.value||undefined;render();return}if(e.target.id==='fsort'){SORT=e.target.value;try{localStorage.setItem('hs-sort-'+(location.hash||'').slice(1),SORT)}catch(x){}render();return}if(e.target.id==='ocr'&&e.target.files[0]){readBox(e.target.files[0]);e.target.value=''}if(e.target.id==='f_cat')swapCat(e.target.value);if(e.target.id==='q_cat'&&$('qlrow'))qcatSet(e.target.value);if(e.target.id==='qz_g'){QZ.g=e.target.value;qzSave();quizSetup()}if(e.target.id==='qz_len'){QZ.len=e.target.value;qzSave();quizSetup()}if(e.target.id==='qz_p1'||e.target.id==='qz_p2'){QZ[e.target.id.slice(3)]=e.target.value.trim();qzSave()}});
 document.addEventListener('input',e=>{if(e.target.id==='f_cover'||e.target.id==='f_title')preview()});

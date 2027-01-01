@@ -1,6 +1,6 @@
 # Home Shelf
 
-A 70s-style catalog of our records, CDs, cassettes, books, board games and video games.
+A 70s-style catalog of our records, CDs, cassettes, books, board games, video games and movies.
 Free to run: GitHub Pages hosts the app, Supabase stores the collection and syncs it between phones.
 
 ## Setup (one time)
@@ -14,7 +14,7 @@ Free to run: GitHub Pages hosts the app, Supabase stores the collection and sync
   Add `#games`, `#records`, `#books`, etc. to open a specific shelf.
 - Owners tap **Owner sign in** at the bottom, then **+ Add** to scan a barcode or type a title.
 - Lookups use free sources: Open Library (books), MusicBrainz + Cover Art Archive (music),
-  Wikipedia (descriptions, games), UPCitemdb trial (other barcodes, 100 a day).
+  Wikipedia (descriptions, games, movies), UPCitemdb trial (other barcodes, 100 a day).
 
 ## Preview before publishing
 Changes go to `preview/` first: https://ptitean.github.io/home-shelf/preview/
