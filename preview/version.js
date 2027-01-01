@@ -1,8 +1,9 @@
 // Home Shelf version history. Newest first. Every "ship it" adds a line here.
 // New feature: middle number goes up (1.10 -> 1.11). Small fix: third number (1.11 -> 1.11.1). Big redesign: 2.0.
-window.HS_VERSION = '1.28';
+window.HS_VERSION = '1.28.1';
 window.HS_HISTORY = [
-  ['1.28', '2027-01-01', 'Movies shelf for discs and digital: mark every format or service you own a movie on, filter by it, quizzes, and Something to watch on the jukebox'],
+  ['1.28.1', '2026-12-31', 'Movies split into DVD, Digital and VHS on the home page, with every disc counted as DVD; store, length and genre filters always show; the same movie in a second format joins the one you have'],
+  ['1.28', '2026-12-31', 'Movies shelf for discs and digital: mark every format or service you own a movie on, filter by it, quizzes, and Something to watch on the jukebox'],
   ['1.27.2', '2026-12-31', 'Add form: Shelf picker moves to the top, and a fine line separates the ways to add from the details'],
   ['1.27.1', '2026-12-29', 'VS: faster right answers score more, 50 to 100 points each'],
   ['1.27', '2026-12-29', 'VS: two players pass the phone; jukebox mascots while spinning and when nothing fits'],

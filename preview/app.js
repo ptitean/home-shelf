@@ -7,7 +7,17 @@ const CATS=[
  {k:'games',n:'Board games',bg:'#b5532f',fg:'#fff',by:'Publisher'},
  {k:'video',n:'Video games',bg:'#2f7f7a',fg:'#fff',by:'Studio'},
  {k:'movies',n:'Movies',bg:'#7d3f5c',fg:'#fff',by:'Director'}];
-const C=k=>CATS.find(c=>c.k===k)||CATS[0];
+// Movies are one kind of item, shown as three shelves by how you own them, like music. One owned several ways is on each of its shelves.
+const MVSHELF=[
+ {k:'dvd',n:'DVD',bg:'#7d3f5c',fg:'#fff',by:'Director',add:'DVD',on:f=>mvPhys(f)&&f!=='VHS'},
+ {k:'digital',n:'Digital',bg:'#2b4f57',fg:'#fff',by:'Director',on:f=>!mvPhys(f)},
+ {k:'vhs',n:'VHS',bg:'#8a4b2a',fg:'#fff',by:'Director',add:'VHS',on:f=>f==='VHS'}];
+const SHELVES=CATS.filter(c=>c.k!=='movies').concat(MVSHELF),ALLSH=CATS.concat(MVSHELF);
+const isMvShelf=k=>k==='movies'||MVSHELF.some(c=>c.k===k);
+const hashCat=k=>isMvShelf(k)?'movies':CATS.some(c=>c.k===k)?k:'records';
+// A movie with no format yet waits on the disc shelf, so it is never lost
+function onShelf(it,k){const m=MVSHELF.find(c=>c.k===k);if(!m)return it.cat===k;if(it.cat!=='movies')return false;const f=mvFmts(it.platform);return f.length?f.some(m.on):k==='dvd'}
+const C=k=>ALLSH.find(c=>c.k===k)||CATS[0];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=id=>document.getElementById(id);
 const hash=s=>{let h=7;for(const ch of String(s))h=(h*31+ch.charCodeAt(0))%100003;return h};
@@ -20,6 +30,9 @@ tapes:`<svg viewBox="0 0 160 96"><rect x="20" y="10" width="120" height="76" rx=
 books:`<svg viewBox="0 0 160 96"><rect x="20" y="86" width="124" height="6" rx="2" fill="rgba(0,0,0,.25)"/><rect x="28" y="22" width="20" height="64" rx="2" fill="#f2b134"/><rect x="50" y="10" width="24" height="76" rx="2" fill="#fff"/><rect x="50" y="24" width="24" height="6" fill="#e8742a"/><rect x="76" y="28" width="18" height="58" rx="2" fill="#3b2314"/><rect x="96" y="16" width="22" height="70" rx="2" fill="#b5532f"/><rect x="96" y="60" width="22" height="5" fill="#fff"/><rect x="122" y="30" width="16" height="56" rx="2" transform="rotate(12 130 86)" fill="#c2452d"/></svg>`,
 games:`<svg viewBox="0 0 160 96"><rect x="24" y="30" width="112" height="58" rx="4" fill="#3b2314" opacity=".35"/><rect x="20" y="22" width="112" height="58" rx="4" fill="#fff"/><rect x="20" y="22" width="112" height="14" rx="4" fill="#f2b134"/><path d="M60 74 c0-10 5-14 8-16 a8 8 0 1 1 8 0 c3 2 8 6 8 16z" fill="#b5532f"/><path d="M92 74 c0-10 5-14 8-16 a8 8 0 1 1 8 0 c3 2 8 6 8 16z" fill="#2f7f7a"/><rect x="120" y="6" width="22" height="22" rx="5" fill="#fff" transform="rotate(14 131 17)"/><circle cx="127" cy="13" r="2.5" fill="#3b2314"/><circle cx="135" cy="21" r="2.5" fill="#3b2314"/></svg>`,
 video:`<svg viewBox="0 0 160 96"><path d="M40 30 H120 a26 26 0 0 1 22 40 l-6 10 a12 12 0 0 1 -20 -2 l-6 -10 H52 l-6 10 a12 12 0 0 1 -20 2 l-6 -10 A26 26 0 0 1 40 30z" fill="#fff"/><rect x="40" y="46" width="22" height="6" rx="2" fill="#3b2314"/><rect x="48" y="38" width="6" height="22" rx="2" fill="#3b2314"/><circle cx="112" cy="42" r="5" fill="#e8742a"/><circle cx="124" cy="52" r="5" fill="#f2b134"/><circle cx="100" cy="52" r="5" fill="#2f7f7a"/><circle cx="112" cy="62" r="5" fill="#c2452d"/></svg>`,
+dvd:`<svg viewBox="0 0 160 96"><rect x="26" y="8" width="58" height="80" rx="4" fill="#3b2314"/><rect x="32" y="8" width="52" height="80" rx="3" fill="#f6e7c8"/><circle cx="58" cy="36" r="16" fill="#e8742a"/><path d="M53 27 L68 36 L53 45z" fill="#f6e7c8"/><rect x="40" y="62" width="36" height="6" rx="3" fill="#3b2314"/><rect x="46" y="73" width="24" height="4" rx="2" fill="#e8742a"/><circle cx="104" cy="48" r="36" fill="#dfe6f2"/><path d="M104 48 L128 21 A36 36 0 0 1 140 48z" fill="#b9f0ff"/><path d="M104 48 L80 75 A36 36 0 0 1 68 48z" fill="#ffd1f0"/><circle cx="104" cy="48" r="11" fill="#f2b134"/><circle cx="104" cy="48" r="5" fill="#3b2314"/></svg>`,
+digital:`<svg viewBox="0 0 160 96"><path d="M62 6 L80 22 L98 6" fill="none" stroke="#f6e7c8" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><rect x="24" y="20" width="112" height="64" rx="10" fill="#3b2314"/><rect x="32" y="28" width="80" height="48" rx="6" fill="#f2b134"/><path d="M62 38 L86 52 L62 66z" fill="#c2452d"/><circle cx="124" cy="38" r="5" fill="#e8742a"/><circle cx="124" cy="54" r="5" fill="#7a8b3a"/><path d="M44 84 l-5 8 M116 84 l5 8" stroke="#f6e7c8" stroke-width="5" stroke-linecap="round"/></svg>`,
+vhs:`<svg viewBox="0 0 160 96"><rect x="18" y="14" width="124" height="70" rx="5" fill="#24150c"/><rect x="28" y="20" width="104" height="14" rx="2" fill="#f6e7c8"/><path d="M28 25h104v2H28z" fill="#c2452d"/><path d="M28 29h104v2H28z" fill="#f2b134"/><rect x="36" y="42" width="88" height="32" rx="4" fill="#5a3a22"/><circle cx="56" cy="58" r="12" fill="#f6e7c8"/><circle cx="104" cy="58" r="12" fill="#f6e7c8"/><circle cx="56" cy="58" r="5" fill="#24150c"/><circle cx="104" cy="58" r="5" fill="#24150c"/><rect x="72" y="50" width="16" height="16" rx="2" fill="#24150c"/></svg>`,
 movies:`<svg viewBox="0 0 160 96"><rect x="32" y="38" width="96" height="52" rx="5" fill="#3b2314"/><g transform="rotate(-9 32 34)"><rect x="32" y="18" width="96" height="16" rx="3" fill="#f6e7c8"/><path d="M44 18h14l-10 16H34z M72 18h14l-10 16H62z M100 18h14l-10 16H90z" fill="#3b2314"/></g><circle cx="40" cy="36" r="4" fill="#f2b134"/><path d="M70 50 L96 64 L70 78z" fill="#e8742a"/><rect x="40" y="46" width="14" height="5" rx="2" fill="#f2b134"/><rect x="40" y="55" width="14" height="5" rx="2" fill="#7a8b3a"/><rect x="106" y="77" width="14" height="5" rx="2" fill="#2f7f7a"/></svg>`};
 
 function cover(it){
@@ -64,13 +77,13 @@ function grouped(a){
  for(const it of a){const L=letterOf(it[f]);if(L!==last){html+=`<div class="ltr" id="ltr-${L==='#'?'num':L}" role="heading" aria-level="3"><button class="ltrb" data-a="ltrjump" aria-label="${L}. Jump to another letter">${L}</button></div>`;last=L}html+=mk(it)}
  return VIEW==='list'?`<div class="list">${html}</div>`:`<div class="grid">${html}</div>`;
 }
-/* ---------- movies: one title can be owned several ways, saved in the platform column as "Blu-ray, Apple TV" ---------- */
-const MVPHYS=['4K','Blu-ray','DVD','VHS'],MVDIG=['Movies Anywhere','Apple TV','Prime Video','Fandango at Home','YouTube'];
-// Words that mean a format, for typed lists ("Jaws 4K") and store listings. The rest of the text is the title.
-const MVWORDS=[[/\b4k(\s+ultra\s*hd)?(\s+blu-?\s?ray)?\b|\bultra hd\b|\buhd\b/ig,'4K'],[/\bblu-?\s?ray\b/ig,'Blu-ray'],[/\bdvd\b/ig,'DVD'],[/\bvhs\b/ig,'VHS'],[/\blaser ?disc\b/ig,'LaserDisc'],
+/* ---------- movies: one title can be owned several ways, saved in the platform column as "DVD, Apple TV". Every disc counts as DVD: no 4K or Blu-ray ---------- */
+const MVPHYS=['DVD','VHS'],MVDIG=['Movies Anywhere','Apple TV','Prime Video','Fandango at Home','YouTube'];
+// Words that mean a format, for typed lists ("Jaws DVD") and store listings. The rest of the text is the title.
+const MVWORDS=[[/\b4k(\s+ultra\s*hd)?(\s+blu-?\s?ray)?\b|\bultra hd\b|\buhd\b|\bblu-?\s?ray\b|\bdvd\b/ig,'DVD'],[/\bvhs\b/ig,'VHS'],[/\blaser ?disc\b/ig,'LaserDisc'],
  [/\bmovies anywhere\b/ig,'Movies Anywhere'],[/\bapple tv\b\+?|\bitunes\b/ig,'Apple TV'],[/\b(amazon )?prime video\b|\bamazon\s*$/ig,'Prime Video'],[/\bfandango at home\b|\bvudu\b/ig,'Fandango at Home'],[/\byoutube\b|\bgoogle play\b/ig,'YouTube']];
-const mvFmts=v=>[...new Set(String(v||'').split(/[,;|]/).map(x=>x.trim()).filter(Boolean).map(x=>[...MVPHYS,...MVDIG].find(f=>f.toLowerCase()===x.toLowerCase())||x))];
-const mvPhys=f=>/^(4k|blu-?ray|dvd|hd dvd|vhs|laserdisc|betamax|umd|film reel)\b/i.test(f);
+const mvFmts=v=>[...new Set(String(v||'').split(/[,;|]/).map(x=>x.trim()).filter(Boolean).map(x=>/^(4k|uhd|blu-?\s?ray|hd dvd)\b/i.test(x)?'DVD':[...MVPHYS,...MVDIG].find(f=>f.toLowerCase()===x.toLowerCase())||x))];
+const mvPhys=f=>/^(dvd|vhs|laserdisc|betamax|umd|film reel)\b/i.test(f);
 function mvSplit(line){
  let t=String(line||'');const fm=[];
  for(const [re,f] of MVWORDS)t=t.replace(re,()=>{if(!fm.includes(f))fm.push(f);return ' '});
@@ -79,13 +92,13 @@ function mvSplit(line){
 }
 function fmtHTML(v){
  const on=mvFmts(v),known=[...MVPHYS,...MVDIG],ch=f=>`<button type="button" class="chip" data-a="fmt" data-v="${esc(f)}" aria-pressed="${on.includes(f)}">${esc(f)}</button>`;
- return `<div class="fmts" id="fmtbox" role="group" aria-label="How you own it"><p class="f">On disc or tape <small>tap all you have</small></p><div class="chips">${MVPHYS.map(ch).join('')}</div><p class="f">Digital, bought on</p><div class="chips">${MVDIG.map(ch).join('')}</div><input id="fmt_o" placeholder="Somewhere else? Type it" aria-label="Another format or service" value="${esc(on.filter(f=>!known.includes(f)).join(', '))}"><input type="hidden" id="f_platform" value="${esc(on.join(', '))}"></div>`;
+ return `<div class="fmts" id="fmtbox" role="group" aria-label="How you own it"><p class="f">On DVD or tape <small>tap all you have</small></p><div class="chips">${MVPHYS.map(ch).join('')}</div><p class="f">Digital, bought on</p><div class="chips">${MVDIG.map(ch).join('')}</div><input id="fmt_o" placeholder="Somewhere else? Type it" aria-label="Another format or service" value="${esc(on.filter(f=>!known.includes(f)).join(', '))}"><input type="hidden" id="f_platform" value="${esc(on.join(', '))}"></div>`;
 }
 const syncFmt=()=>{$('f_platform').value=mvFmts([...document.querySelectorAll('#fmtbox .chip[aria-pressed=true]')].map(b=>b.dataset.v).concat($('fmt_o').value).join(', ')).join(', ')};
-function movieChips(list){
- const have=[...new Set(list.flatMap(i=>mvFmts(i.platform)))],rank=f=>{const i=[...MVPHYS,...MVDIG].indexOf(f);return i<0?99:i};if(!have.length)return '';
- const grp=(all,l,fs)=>fs.length?`<div class="chips"><em>${l}</em>${fchip('fm',all,'All')}${fs.sort((a,b)=>rank(a)-rank(b)||a.localeCompare(b)).map(f=>fchip('fm',f,f)).join('')}</div>`:'';
- return `<div class="gamefilt shelf mvfilt">${grp('__phys','Physical',have.filter(mvPhys))}${grp('__dig','Digital',have.filter(f=>!mvPhys(f)))}</div>`;
+function movieChips(k,list){
+ // The usual formats always show, even on an empty shelf; ones you typed in yourself join them
+ const m=MVSHELF.find(c=>c.k===k),have=[...new Set(list.flatMap(i=>mvFmts(i.platform)))],all=[...MVPHYS,...MVDIG],fs=[...all,...have.filter(f=>!all.includes(f)).sort((a,b)=>a.localeCompare(b))].filter(f=>!m||m.on(f));
+ return `<div class="gamefilt shelf mvfilt">${fs.length>1?`<div class="chips"><em>${k==='digital'?'Store':'Format'}</em>${fs.map(f=>fchip('fm',f,f)).join('')}</div>`:''}<div class="chips"><em>Length</em>${fchip('ln','s','Under 90')+fchip('ln','m','90–120')+fchip('ln','l','120+ min')}</div></div>`;
 }
 let FOPEN=false;
 const fchip=(g,val,label)=>`<button class="chip" data-g="${g}" data-v="${esc(val)}" aria-pressed="${F[g]===String(val)}">${esc(label)}</button>`;
@@ -109,7 +122,7 @@ function filters(k,list){
  if(k==='books'){const sp=[...new Set(list.map(i=>String(i.location||'').trim()).filter(Boolean))].sort((a,b)=>{const x=spot(a),y=spot(b);return x.c.localeCompare(y.c,undefined,{numeric:true})||x.n-y.n});
   const cs=[...new Set(sp.map(v=>spot(v).c).filter(Boolean))],o=(v,l)=>`<option value="${esc(v)}"${(F.bin||'')===v?' selected':''}>${esc(l)}</option>`;
   const nl=list.filter(i=>i.lentTo).length;if(sp.length||nl)where=`<label class="sl"><select id="fbin" aria-label="Where it sits">${o('','Anywhere')}${nl?o('__lent',`Lent out (${nl})`):''}${o('__none','Not placed yet')}${cs.map(c=>o('case:'+c,c+' · all shelves')+sp.filter(v=>spot(v).c===c&&spot(v).n).map(v=>o(v,'  '+v)).join('')).join('')}${sp.filter(v=>!spot(v).c).map(v=>o(v,v)).join('')}</select></label>`}
- return where+(vals.length?`<label class="sl"><select id="fgenre" aria-label="${k==='video'?'Platform':'Genre'}"><option value="">${k==='video'?'All platforms':'All genres'}</option>${vals.map(v=>`<option value="${esc(v)}"${F.g===v?' selected':''}>${esc(v)}</option>`).join('')}</select></label>`:'');
+ return where+(vals.length||isMvShelf(k)?`<label class="sl"><select id="fgenre" aria-label="${k==='video'?'Platform':'Genre'}"><option value="">${k==='video'?'All platforms':'All genres'}</option>${vals.map(v=>`<option value="${esc(v)}"${F.g===v?' selected':''}>${esc(v)}</option>`).join('')}</select></label>`:'');
 }
 // "Pop, disco" and "pop / Disco" both become the genres "Pop" and "Disco"
 const tc=v=>v.toLowerCase().replace(/(^|[\s\-&(])([a-z])/g,(m,a,b)=>a+b.toUpperCase()).replace(/\b(And|Of|The|N)\b/g,w=>w.toLowerCase()).replace(/^./,c=>c.toUpperCase());
@@ -136,7 +149,8 @@ function pass(it){
  else if(F.bin&&F.bin.startsWith('case:')){if(spot(it.location).c!==F.bin.slice(5))return false}
  else if(F.bin&&(F.bin==='__none'?!!String(it.location||'').trim():String(it.location)!==F.bin))return false;
  if(F.g&&!tags(it.cat==='video'?it.platform:it.genre).includes(F.g))return false;
- if(F.fm){const f=mvFmts(it.platform);if(F.fm==='__phys'?!f.some(mvPhys):F.fm==='__dig'?!f.some(x=>!mvPhys(x)):!f.includes(F.fm))return false}
+ if(F.fm&&!mvFmts(it.platform).includes(F.fm))return false;
+ if(F.ln){const m=+it.minutes||0;if(!m||(F.ln==='s'?m>=90:F.ln==='m'?m<90||m>120:m<=120))return false}
  if(F.pl){const r=range(it.players),n=+F.pl;if(!r||(n<6?(n<r[0]||n>r[1]):r[1]<6))return false}
  if(F.wt&&weightLabel(+it.weight)!==F.wt)return false;
  if(F.co&&it.coop!==F.co)return false;
@@ -264,7 +278,7 @@ function shelfBand(c){
 }
 const setVT=()=>{};
 function render(){
- const k=(location.hash||'').slice(1),cat=CATS.find(c=>c.k===k),q=$('q').value.trim().toLowerCase(),main=$('main');
+ const k=(location.hash||'').slice(1),cat=ALLSH.find(c=>c.k===k),q=$('q').value.trim().toLowerCase(),main=$('main');
  $('back').hidden=!cat&&!q;
  document.body.classList.toggle('picking',k==='pick');
  if(k==='pick'){$('q').value='';if(!SPIN)renderPick();return}
@@ -272,14 +286,14 @@ function render(){
  if(q){D.forEach(i=>{const h=(i.tracks||[]).filter(t=>String(t.t||'').toLowerCase().includes(q));if(h.length)HITS[i.id]=h});const r=D.filter(i=>[i.title,i.by,i.genre,i.platform,i.location&&bin(i.location),...(i.tracks||[]).map(t=>t.t)].join(' ').toLowerCase().includes(q));setTitle('Search');shelfBand({n:'Search'});$('sub').textContent=r.length+' found';$('q').placeholder='Search everything';main.innerHTML=(r.length?items(r):`<div class="empty">${masc('empty')}<p>Nothing matches that yet.</p></div>`);return}
  if(!cat){
   $('fab').hidden=true;setVT(false);shelfBand(null);$('q').placeholder='Search everything';$('ttl').textContent='Home Shelf';$('sub').textContent=D.length+(D.length===1?' thing':' things')+' on the shelves';
-  main.innerHTML=`<div class="tiles">${CATS.map(c=>{const n=D.filter(i=>i.cat===c.k).length;return `<button class="tile" data-k="${c.k}" style="background:${c.bg};color:${c.fg}">${ICON[c.k]}<b>${c.n}</b><span>${n} ${n===1?'item':'items'}</span></button>`}).join('')}</div><div class="shgrid hometools" role="group" aria-label="More to do"><button class="shb" data-k="pick" aria-label="Spin the jukebox">${ICON.pick}<span>Spin</span></button><button class="shb" data-a="quiz" aria-label="Learn your shelves"><svg viewBox="0 0 110 66" aria-hidden="true"><rect x="20" y="10" width="44" height="50" rx="6" fill="#2b4f57" stroke="#f3b23a" stroke-width="5" transform="rotate(-10 42 35)"/><rect x="46" y="8" width="44" height="50" rx="6" fill="#f6e7c8" stroke="#e8742a" stroke-width="5" transform="rotate(8 68 33)"/><path d="M62 26q6-8 13-2t-4 12v4" fill="none" stroke="#3b2314" stroke-width="5" stroke-linecap="round" transform="rotate(8 68 33)"/><circle cx="71" cy="49" r="3" fill="#3b2314" transform="rotate(8 68 33)"/></svg><span>Learn</span></button><button class="shb" data-a="lookup" aria-label="Look something up"><svg viewBox="0 0 110 66" aria-hidden="true"><path d="M70 46l22 17" stroke="#e8742a" stroke-width="13" stroke-linecap="round"/><circle cx="50" cy="29" r="26" fill="#2b4f57" stroke="#f3b23a" stroke-width="8"/><path d="M36 24a15 15 0 0 1 13-10" fill="none" stroke="#f6e7c8" stroke-width="6" stroke-linecap="round"/></svg><span>Look up</span></button></div>${DEMO?'<p class="note">Preview with sample items. Add your Supabase details to config.js to make it yours.</p>':''}`;
+  main.innerHTML=`<div class="tiles">${SHELVES.map(c=>{const n=D.filter(i=>onShelf(i,c.k)).length;return `<button class="tile" data-k="${c.k}" style="background:${c.bg};color:${c.fg}">${ICON[c.k]}<b>${c.n}</b><span>${n} ${n===1?'item':'items'}</span></button>`}).join('')}</div><div class="shgrid hometools" role="group" aria-label="More to do"><button class="shb" data-k="pick" aria-label="Spin the jukebox">${ICON.pick}<span>Spin</span></button><button class="shb" data-a="quiz" aria-label="Learn your shelves"><svg viewBox="0 0 110 66" aria-hidden="true"><rect x="20" y="10" width="44" height="50" rx="6" fill="#2b4f57" stroke="#f3b23a" stroke-width="5" transform="rotate(-10 42 35)"/><rect x="46" y="8" width="44" height="50" rx="6" fill="#f6e7c8" stroke="#e8742a" stroke-width="5" transform="rotate(8 68 33)"/><path d="M62 26q6-8 13-2t-4 12v4" fill="none" stroke="#3b2314" stroke-width="5" stroke-linecap="round" transform="rotate(8 68 33)"/><circle cx="71" cy="49" r="3" fill="#3b2314" transform="rotate(8 68 33)"/></svg><span>Learn</span></button><button class="shb" data-a="lookup" aria-label="Look something up"><svg viewBox="0 0 110 66" aria-hidden="true"><path d="M70 46l22 17" stroke="#e8742a" stroke-width="13" stroke-linecap="round"/><circle cx="50" cy="29" r="26" fill="#2b4f57" stroke="#f3b23a" stroke-width="8"/><path d="M36 24a15 15 0 0 1 13-10" fill="none" stroke="#f6e7c8" stroke-width="6" stroke-linecap="round"/></svg><span>Look up</span></button></div>${DEMO?'<p class="note">Preview with sample items. Add your Supabase details to config.js to make it yours.</p>':''}`;
   return;
  }
  $('fab').hidden=!(USER||DEMO);
  SORT=sortFor(k);
- const list=D.filter(i=>i.cat===k),shown=sorted(list.filter(pass));
- setTitle(cat.n);shelfBand(cat);$('sub').textContent='';const NOUN={records:['record','records'],cds:['CD','CDs'],tapes:['cassette','cassettes'],books:['book','books'],games:['board game','board games'],video:['video game','video games'],movies:['movie','movies']}[k],what=NOUN[list.length===1?0:1];$('q').placeholder=shown.length===list.length?`Search ${list.length} ${what}`:`Search ${shown.length} of ${list.length} ${what}`;
- main.innerHTML=(k==='games'?filters(k,list)+`<div class="bar ctrls srow">${sortSel(k)}${vt()}</div>`+moreFilters(list):(k==='movies'?movieChips(list):'')+`<div class="bar ctrls srow">${filters(k,list)}${sortSel(k)}${vt()}</div>`)+(shown.length?grouped(shown):`<div class="empty">${masc('empty')}<p>${list.length?'Nothing fits those filters.':USER?'Empty shelf. Tap + Add to start it.':'Nothing on this shelf yet.'}</p></div>`);
+ const list=D.filter(i=>onShelf(i,k)),shown=sorted(list.filter(pass));
+ setTitle(cat.n);shelfBand(cat);$('sub').textContent='';const NOUN={records:['record','records'],cds:['CD','CDs'],tapes:['cassette','cassettes'],books:['book','books'],games:['board game','board games'],video:['video game','video games'],movies:['movie','movies']}[isMvShelf(k)?'movies':k],what=NOUN[list.length===1?0:1];$('q').placeholder=shown.length===list.length?`Search ${list.length} ${what}`:`Search ${shown.length} of ${list.length} ${what}`;
+ main.innerHTML=(k==='games'?filters(k,list)+`<div class="bar ctrls srow">${sortSel(k)}${vt()}</div>`+moreFilters(list):(isMvShelf(k)?movieChips(k,list):'')+`<div class="bar ctrls srow">${filters(k,list)}${sortSel(k)}${vt()}</div>`)+(shown.length?grouped(shown):`<div class="empty">${masc('empty')}<p>${list.length?'Nothing fits those filters.':USER?'Empty shelf. Tap + Add to start it.':'Nothing on this shelf yet.'}</p></div>`);
 }
 // Mascots: the hedgehog and the dachshund, only at a few moments
 const masc=(n,cls)=>`<img class="masc ${cls||''}" src="img/m-${n}.webp" alt="" aria-hidden="true">`;
@@ -490,7 +504,7 @@ async function lkRun(fn){
 }
 /* ---------- add / edit ---------- */
 function addForm(pre){
- const k=(location.hash||'').slice(1),p=pre||{cat:CATS.some(c=>c.k===k)?k:'records'};
+ const k=(location.hash||'').slice(1),p=pre||{cat:hashCat(k),platform:(MVSHELF.find(c=>c.k===k)||{}).add};
  sheet(`<div class="hd"><h2 style="flex:1">${p.id?'Edit item':'Add to the shelf'}</h2><button class="x" data-a="close" aria-label="Close">&times;</button></div>
  <div class="shelfpick"><label class="f" for="f_cat">Shelf</label><select id="f_cat">${CATS.map(c=>`<option value="${c.k}"${c.k===p.cat?' selected':''}>${c.n}</option>`).join('')}</select></div>
  ${p.id?`<div class="or"><input id="look" type="text" value="${esc(p.title||'')}" aria-label="Title to look up"><button class="btn" data-a="look">Fill blanks</button></div><p class="meta" style="margin:4px 0 0">Looks the title up again and fills only the empty fields.</p>`:`<div class="scanrow" id="scanrow"><button class="btn pri big" id="scanbtn" data-a="scan">Scan a barcode</button><button class="btn big alt" data-a="quick">Quick add<small>many in a row</small></button></div><div id="reader" hidden></div>
@@ -519,16 +533,29 @@ const norm=v=>String(v||'').toLowerCase().replace(/[^a-z0-9]/g,'');
 const findDup=o=>D.find(i=>(o.barcode&&i.barcode&&i.barcode===o.barcode)||(i.cat===o.cat&&norm(i.title)&&norm(i.title)===norm(o.title)&&!(o.cat==='movies'&&+i.year&&+o.year&&+i.year!==+o.year)));
 // The database only accepts shelves it has been told about
 const saveErr=(e,o)=>o.cat==='movies'&&/items_cat_check/.test(e.message)?'the Movies shelf needs its one-time database update in Supabase first.':e.message;
+// The same movie in another format joins the one you have, instead of becoming a second copy
+let MERGE=null;
+const newFmts=(d,o)=>o.cat==='movies'&&d.cat==='movies'?mvFmts(o.platform).filter(f=>!mvFmts(d.platform).includes(f)):[];
+async function addFmts(d,o){
+ const v=mvFmts(d.platform).concat(newFmts(d,o)).join(', ');
+ if(!DEMO){const {error}=await sb.from('items').update({platform:v}).eq('id',d.id);if(error)return error}
+ d.platform=v;return null;
+}
+// After saving, stay on this shelf if the item is on it, otherwise go to one that has it
+function goShelf(o){close();const k=(location.hash||'').slice(1);if(!onShelf(o,k))location.hash=(SHELVES.find(c=>onShelf(o,c.k))||C(o.cat)).k}
 async function save(force){
  const o=curVals(),id=$('f_id').value;
  if(!o.title){$('st').textContent='Add a title first.';$('f_title').focus();return}
- if(!id&&!force){const d=findDup(o);if(d){const st=$('st');st.innerHTML=`<div class="dupbox"><b>Already on the shelf</b><span>${esc(d.title)}${d.location?' · '+esc(bin(d.location)):''} is on ${esc(C(d.cat).n)}. Add another copy?</span><div class="row"><button class="btn" data-a="close">Cancel</button><button class="btn pri" data-a="saveforce">Add another copy</button></div></div>`;st.scrollIntoView({block:'center',behavior:'smooth'});return}}
+ if(o.cat==='movies'&&!o.platform){$('st').textContent='Tap how you own it first, like DVD or Apple TV.';$('fmtbox').scrollIntoView({block:'center',behavior:'smooth'});return}
+ if(!id&&!force){const d=findDup(o);if(d){const st=$('st'),nf=newFmts(d,o);
+ if(nf.length){MERGE={d,o};st.innerHTML=`<div class="dupbox"><b>You already have this movie</b><span>${esc(d.title)} is saved as ${esc(mvFmts(d.platform).join(', ')||'no format')}. Add ${esc(nf.join(', '))} to it?</span><div class="row"><button class="btn" data-a="close">Cancel</button><button class="btn pri" data-a="fmtmerge">Add ${esc(nf.join(', '))}</button></div></div>`;st.scrollIntoView({block:'center',behavior:'smooth'});return}
+ st.innerHTML=`<div class="dupbox"><b>Already on the shelf</b><span>${esc(d.title)}${d.location?' · '+esc(bin(d.location)):''} is on ${esc(C(d.cat).n)}. Add another copy?</span><div class="row"><button class="btn" data-a="close">Cancel</button><button class="btn pri" data-a="saveforce">Add another copy</button></div></div>`;st.scrollIntoView({block:'center',behavior:'smooth'});return}}
  if(DEMO){toast('Preview only. Connect Supabase to save.');return}
  if(!USER){toast('Sign in to add items.');return}
  $('st').textContent='Saving…';
  const {error}=id?await sb.from('items').update(toRow(o)).eq('id',id):await sb.from('items').insert(toRow(o));
  if(error){$('st').textContent='Could not save: '+saveErr(error,o);return}
- close();if(location.hash!=='#'+o.cat)location.hash=o.cat;toast('Saved');load();
+ goShelf(o);toast('Saved');load();
 }
 async function del(id){
  if(DEMO){toast('Preview only.');return}
@@ -860,7 +887,7 @@ async function movieFind(line){
  }
  return null;
 }
-// Store listings: "Jaws (4K Ultra HD + Blu-ray) [Widescreen]" is the movie Jaws on 4K and Blu-ray
+// Store listings: "Jaws (4K Ultra HD + Blu-ray) [Widescreen]" is the movie Jaws on DVD
 async function movieUpc(title,code){
  const {name,fm}=mvSplit(title),t=name.replace(/\s*[(\[][^)\]]*[)\]]/g,' ').replace(/\b(widescreen|full ?screen|(special|collector'?s|limited|anniversary|\d+th anniversary) edition|steelbook|digital (copy|code|hd)|\d-disc( set)?)\b/ig,' ').replace(/[\s+,:;/|–-]+$/,'').replace(/\s+/g,' ').trim()||title;
  let o=null;try{o=await movieFind(t)}catch(e){}
@@ -931,7 +958,7 @@ function qlText(cat){
  if(cat==='books')return {tip:ai('each title and author'),ph:'One per line. Add the author if you know it, like Beloved Toni Morrison',help:'Each book is saved to the bookcase and shelf above. Books that share a title wait for you to pick.'};
  if(isMusic(cat))return {tip:ai('each album and artist'),ph:'One per line: an album and artist (ABBA Gold) or a catalog number (FC 35730)',help:'Catalog numbers work best with their letters. Ones that match more than one record wait for you to pick.'};
  if(cat==='games')return {tip:ai('each game name'),ph:'Parks\nCodenames\nTicket to Ride',help:'Each game is looked up on BoardGameGeek. Games that share a name wait for you to pick.'};
- if(cat==='movies')return {tip:ai('each movie title and format'),ph:'One per line, like Jaws 4K or The Princess Bride DVD',help:'Each movie is looked up on Wikipedia. Add the format or service at the end, and the year for remakes, like Dune 1984 DVD.'};
+ if(cat==='movies')return {tip:ai('each movie title'),ph:'One per line, like Jaws or The Princess Bride',help:'Each movie is looked up on Wikipedia. Add the year for remakes, like Dune 1984.'};
  return {tip:ai('each game name and system'),ph:'One per line, like Mario Kart 8 Switch',help:'Each game is looked up on Wikipedia.'};
 }
 // Scan or type: each shelf remembers which tab you used last.
@@ -945,17 +972,18 @@ function qmode(m,save){
 }
 function qcatSet(cat){
  const t=qlText(cat);$('qltip').textContent=t.tip;$('q_list').placeholder=t.ph;$('qlhelp').textContent=t.help;
- $('qbinrow').hidden=cat!=='games';$('qbkrow').hidden=cat!=='books';
+ $('qfmrow').hidden=cat!=='movies';$('qbinrow').hidden=cat!=='games';$('qbkrow').hidden=cat!=='books';
  // Many board game barcodes aren't in the free databases, so games start on the list tab
  let m=cat==='games'?'list':'scan';try{m=localStorage.getItem('hs-qmode-'+cat)||m}catch(e){}
  qmode(m);
 }
 function quick(){
  stopScan();QSEEN=new Set();CNQ=[];
- const k=(location.hash||'').slice(1),cat=CATS.some(c=>c.k===k)?k:'records',t=qlText(cat);
+ const k=(location.hash||'').slice(1),cat=hashCat(k),t=qlText(cat);
  sheet(`<div class="hd"><h2 style="flex:1">Quick add</h2><button class="x" data-a="close" aria-label="Close">&times;</button></div>
  <p class="meta" style="margin:0">Scan barcodes one after another, or type a list. Each is saved as soon as it's found. Scanned books and music sort themselves; everything else goes on this shelf:</p>
  <select id="q_cat" aria-label="Shelf" style="margin-top:8px">${CATS.map(c=>`<option value="${c.k}"${c.k===cat?' selected':''}>${c.n}</option>`).join('')}</select>
+ <div id="qfmrow"${cat==='movies'?'':' hidden'}><label class="f" for="q_fm">How you own these</label><select id="q_fm">${[...MVPHYS,...MVDIG].map(f=>`<option${f===((MVSHELF.find(c=>c.k===k)||{}).add||(k==='digital'?MVDIG[0]:'DVD'))?' selected':''}>${esc(f)}</option>`).join('')}</select><p class="meta" style="margin:4px 0 0">A format in the barcode or on the line is used instead.</p></div>
  <div id="qbinrow"${cat==='games'?'':' hidden'}><label class="f" for="q_bin">Clear bin # for these games (optional)</label><input id="q_bin" inputmode="numeric" placeholder="Blank if in their own boxes"></div>
  <div id="qbkrow"${cat==='books'?'':' hidden'}><p class="meta" style="margin:0 0 4px">Where these books go (optional). Every book you scan gets this spot.</p><div class="two"><div><label class="f" for="q_bkc_s">Bookcase</label>${bkcPick('q_bkc','')}</div><div><label class="f" for="q_bks">Shelf (1 = top)</label><select id="q_bks">${['',1,2,3,4,5,6,7,8].map(n=>`<option value="${n}">${n||'—'}</option>`).join('')}</select></div></div></div>
  <div class="qtabs" id="qtabs" role="group" aria-label="How to add"><button data-a="qmode" data-m="scan">Scan barcodes</button><button data-a="qmode" data-m="list">Type a list</button></div>
@@ -981,9 +1009,10 @@ async function qAdd(code,li,force){
  li.className='qi t';li.textContent='Looking up '+code+'…';
  let o=null;try{o=await resolveCode(code,$('q_cat')?$('q_cat').value:'games')}catch(e){}
  if(!o){li.className='qi n';li.innerHTML=`<span>No match for ${esc(code)}</span><button class="btn sm" data-a="qhand" data-code="${esc(code)}">Add by hand</button>`;return}
+ if(o.cat==='movies'&&!o.platform&&$('q_fm'))o.platform=$('q_fm').value;
  if(o.cat==='games'&&$('q_bin')&&$('q_bin').value.trim())o.location=$('q_bin').value.trim();
  if(o.cat==='books'&&$('q_bkc')){const w=spotTxt($('q_bkc').value,+$('q_bks').value);if(w)o.location=w}
- if(!force){const d=findDup(o);if(d){li.className='qi n';li.innerHTML=`<span><b>Already on the shelf</b><small>${esc(d.title)}</small></span><button class="btn sm" data-a="qforce" data-code="${esc(code)}">Add another</button>`;return}}
+ if(!force){const d=findDup(o);if(d&&newFmts(d,o).length){await qMerge(d,o,li);return}if(d){li.className='qi n';li.innerHTML=`<span><b>Already on the shelf</b><small>${esc(d.title)}</small></span><button class="btn sm" data-a="qforce" data-code="${esc(code)}">Add another</button>`;return}}
  if(DEMO){li.className='qi';li.innerHTML=`${cv(o)}<span><b>${esc(o.title)}</b><small>Preview only, not saved</small></span><span></span>`;return}
  const {data,error}=await sb.from('items').insert(toRow(o)).select().single();
  if(error){li.textContent='Could not save '+o.title+': '+saveErr(error,o);return}
@@ -1009,8 +1038,10 @@ async function qbt(){
 }
 // Typed catalog numbers in Quick add: one match is saved, several wait for a pick
 let CNQ=[];
+async function qMerge(d,o,li){const nf=newFmts(d,o).join(', '),e=await addFmts(d,o);
+ li.className=e?'qi t':'qi';li.innerHTML=e?'Could not save '+esc(d.title)+': '+esc(e.message):`${cv(d)}<span><b>${esc(d.title)}</b><small>Already yours, added ${esc(nf)}</small></span><span></span>`;if(!e)render()}
 async function qSaveItem(o,li,force,again){
- if(!force){const d=findDup(o);if(d){li.className='qi n';li.innerHTML=`<span><b>Already on the shelf</b><small>${esc(d.title)}</small></span><button class="btn sm" data-a="${again.a}" data-i="${again.i}">Add another</button>`;return}}
+ if(!force){const d=findDup(o);if(d&&newFmts(d,o).length){await qMerge(d,o,li);return}if(d){li.className='qi n';li.innerHTML=`<span><b>Already on the shelf</b><small>${esc(d.title)}</small></span><button class="btn sm" data-a="${again.a}" data-i="${again.i}">Add another</button>`;return}}
  if(DEMO){li.className='qi';li.innerHTML=`${cv(o)}<span><b>${esc(o.title)}</b><small>Preview only, not saved</small></span><span></span>`;return}
  const {data,error}=await sb.from('items').insert(toRow(o)).select().single();
  if(error){li.className='qi t';li.textContent='Could not save '+o.title+': '+saveErr(error,o);return}
@@ -1057,7 +1088,7 @@ function qlOpt(q,r,j,n){
 async function qlSave(n,o,force){
  const q=CNQ[n];if(!q)return;
  if(!o){q.li.className='qi t';q.li.textContent='Adding '+q.line+'…';o=await qlResolve(q,q.r)}
- if(!force){o.cat=q.cat;if(q.where)o.location=q.where;if(q.cat==='books'&&!o.desc){try{o.desc=await wdesc(o,'book')}catch(e){}}}
+ if(!force){o.cat=q.cat;if(q.fm&&!o.platform)o.platform=q.fm;if(q.where)o.location=q.where;if(q.cat==='books'&&!o.desc){try{o.desc=await wdesc(o,'book')}catch(e){}}}
  q.o=o;await qSaveItem(o,q.li,force,{a:'qlforce',i:n});
 }
 const qlWaiting=()=>CNQ.filter(q=>q.list&&!q.r&&!q.skip).length;
@@ -1066,10 +1097,11 @@ async function qlgo(){
  if(!lines.length){box.focus();return}
  if(!USER&&!DEMO){$('st').textContent='Sign in first to save.';return}
  const where=cat==='books'?spotTxt($('q_bkc').value,+$('q_bks').value):cat==='games'?$('q_bin').value.trim():'';
+ const fm=cat==='movies'?$('q_fm').value:'';
  box.value='';$('st').textContent=`Looking up ${lines.length} ${lines.length>1?'items':'item'}…`;
  for(const line of lines){
   const n=CNQ.length,li=document.createElement('div');li.className='qi t';li.textContent='Looking up '+line+'…';$('qlist').prepend(li);
-  CNQ.push({line,cat,li,where});
+  CNQ.push({line,cat,li,where,fm});
   let f={};try{f=await qlFind(line,cat)}catch(e){}
   if(f.list){CNQ[n].list=f.list;li.className='qi n';li.innerHTML=`<span><b>${esc(line)}</b><small>${f.list.length} matches</small></span><button class="btn sm" data-a="qlshow" data-i="${n}">Pick one</button>`;continue}
   if(f.o){await qlSave(n,f.o);continue}
@@ -1365,7 +1397,8 @@ document.addEventListener('click',e=>{
  if(a==='quick'){quick();return}
  if(a==='qforce'){qAdd(t.dataset.code,t.closest('.qi'),true);return}
  if(a==='qundo'){if(sb)sb.from('items').delete().eq('id',t.dataset.id).then(({error})=>{const li=t.closest('.qi');if(li){li.className='qi t';li.textContent=error?'Could not undo':'Removed'}load()});return}
- if(a==='qhand'){const c=t.dataset.code,cat=$('q_cat')?$('q_cat').value:'games';close();addForm({cat,barcode:c});$('st').textContent='No match for '+c+'. Type the title and tap Look up, or fill it in.';return}
+ if(a==='qhand'){const c=t.dataset.code,cat=$('q_cat')?$('q_cat').value:'games',fm=cat==='movies'?$('q_fm').value:undefined;close();addForm({cat,barcode:c,platform:fm});$('st').textContent='No match for '+c+'. Type the title and tap Look up, or fill it in.';return}
+ if(a==='fmtmerge'){const m=MERGE;if(!m)return;if(DEMO){toast('Preview only. Connect Supabase to save.');return}if(!USER){toast('Sign in to add items.');return}t.disabled=true;addFmts(m.d,m.o).then(e=>{if(e){$('st').textContent='Could not save: '+e.message;return}goShelf(m.o);toast('Saved');load()});return}
  if(a==='fmt'){t.setAttribute('aria-pressed',t.getAttribute('aria-pressed')!=='true');syncFmt();return}
  if(a==='look'){const v=$('look').value.trim();if(v)textLookup(v,$('f_cat').value);return}
  if(a==='save'){save();return}
@@ -1421,7 +1454,7 @@ document.addEventListener('click',e=>{
  if(a==='qlshow'){const n=+t.dataset.i,q=CNQ[n];if(!q)return;q.li.className='qi pick';q.li.innerHTML=`<span><b>${esc(q.line)}</b><small>Tap the one you have.</small></span>`+q.list.map((r,j)=>qlOpt(q,r,j,n)).join('')+`<button class="btn" data-a="cnskip" data-i="${n}">None of these</button>`;return}
  if(a==='qlpick'){const n=+t.dataset.i,q=CNQ[n];if(!q)return;q.r=q.list[+t.dataset.j];qlSave(n).then(()=>{const w=qlWaiting();if($('st'))$('st').textContent=w?w+' still waiting for you to pick.':'All set.'});return}
  if(a==='qlforce'){const n=+t.dataset.i,q=CNQ[n];if(q&&q.o)qlSave(n,q.o,true);return}
- if(a==='qlhand'){const q=CNQ[+t.dataset.i];if(!q)return;close();const mv=q.cat==='movies'?mvSplit(q.line):null;addForm({cat:q.cat,location:q.where||undefined,...(mv?{title:mv.name,platform:mv.fm}:{})});$('look').value=mv?mv.name:q.line;$('look').focus();$('st').textContent=(q.list?'None matched ':'No match for ')+q.line+'. Change the search and tap Look up, or fill it in.';return}
+ if(a==='qlhand'){const q=CNQ[+t.dataset.i];if(!q)return;close();const mv=q.cat==='movies'?mvSplit(q.line):null;addForm({cat:q.cat,location:q.where||undefined,...(mv?{title:mv.name,platform:mv.fm||q.fm}:{})});$('look').value=mv?mv.name:q.line;$('look').focus();$('st').textContent=(q.list?'None matched ':'No match for ')+q.line+'. Change the search and tap Look up, or fill it in.';return}
  if(a==='cnskip'){const n=+t.dataset.i,q=CNQ[n];if(!q)return;q.skip=1;q.li.className='qi n';q.li.innerHTML=`<span><b>${esc(q.line)}</b><small>None matched. Add it by hand when you're done.</small></span><button class="btn sm" data-a="qlhand" data-i="${n}">Add by hand</button>`;const w=qlWaiting();$('st').textContent=w?w+' still waiting for you to pick.':'All set.';return}
  if(a==='dgpick'){const c=DGCH[+t.dataset.i];if(!c)return;const st=$('st');st.textContent='Getting the tracklist…';(async()=>{const o=dgItem(c.r);o.cat=c.cat;o.tracks=await dgTracks(o.dgid);fill(o);await addWiki(o,'album');done()})();return}
  if(a==='dosignin'){doSignIn();return}
