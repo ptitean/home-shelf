@@ -2,12 +2,12 @@
 
 create table if not exists public.items (
   id          uuid primary key default gen_random_uuid(),
-  cat         text not null check (cat in ('records','cds','tapes','books','games','video')),
+  cat         text not null check (cat in ('records','cds','tapes','books','games','video','movies')),
   title       text not null,
   creator     text,          -- artist, author, publisher or studio
   year        int,
   genre       text,
-  platform    text,          -- video games
+  platform    text,          -- video games; for movies, every format or service it's owned on
   players     text,          -- games, e.g. '2-4'
   minutes     int,           -- board game play time
   descr       text,
@@ -79,3 +79,7 @@ alter table items add column if not exists lent_on date;
 
 -- Loan history: every lend and return
 alter table items add column if not exists loan_log jsonb;
+
+-- Movies shelf: let the database accept it (safe to run more than once)
+alter table public.items drop constraint if exists items_cat_check;
+alter table public.items add constraint items_cat_check check (cat in ('records','cds','tapes','books','games','video','movies'));

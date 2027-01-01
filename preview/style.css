@@ -420,8 +420,8 @@ div.empty{text-align:center;padding:20px 0}div.empty .masc{width:min(200px,60%);
 /* Learn your shelves setup: same tiles as the jukebox, same selects as the shelves */
 .qzhog{width:44px;height:44px;margin-right:10px;flex:none}
 .qzsub{margin:-2px 0 6px}
-.shgrid.q4{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:6px}
-.shgrid.q4 .shb small{font-size:11px;font-weight:700;opacity:.7}
+.shgrid.q5{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-bottom:6px}
+.shgrid.q5 .shb small{font-size:11px;font-weight:700;opacity:.7}
 .shb[aria-disabled=true]{opacity:.4;cursor:default}
 .qkinds{display:grid;gap:8px}
 .qkind{display:flex;align-items:center;gap:10px;text-align:left;padding:10px 12px;border:2px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);font:inherit;cursor:pointer}
@@ -432,7 +432,7 @@ div.empty{text-align:center;padding:20px 0}div.empty .masc{width:min(200px,60%);
 .qzrow{display:flex;gap:8px;margin-top:12px}.qzrow .sl{flex:1}.qzrow select{width:100%}
 .qkind{padding:7px 12px}.qkinds{gap:6px}
 #qzsetup .qzl{margin:10px 0 6px}
-.shgrid.q4 .shb{min-height:0;padding:6px 4px}
+.shgrid.q5 .shb{min-height:0;padding:6px 4px}
 #qzsetup .status:empty{display:none}
 #qzsetup .qzrow{margin-top:10px}
 #qzsetup .row{margin-top:12px}
@@ -480,3 +480,17 @@ div.empty{text-align:center;padding:20px 0}div.empty .masc{width:min(200px,60%);
 .vsfin{display:flex;gap:12px;margin-top:10px}
 .vsfin div{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:4px;overflow-wrap:anywhere}
 .vsfin span{font:900 34px/1 Fraunces,Georgia,serif}
+
+/* Movies shelf */
+.tiles .tile:last-child:nth-child(odd){grid-column:1/-1}
+.fmts{grid-column:1/-1;margin:4px 0 6px}
+.fmts p.f{font-size:13px;font-weight:600;color:var(--mute);margin:10px 0 4px}
+.fmts p.f small{font-weight:400}
+.fmts .chips{gap:6px;margin:0 0 4px}
+.fmts .chip{padding:0 12px}
+.fmts #fmt_o{margin-top:6px}
+.mvfilt em{width:58px}
+.presets{grid-template-columns:repeat(2,minmax(0,1fr))}
+.preset{min-height:96px}
+.preset.p-watch{background:#7d3f5c}
+@media(min-width:720px){.presets{grid-template-columns:repeat(4,minmax(0,1fr))}}
