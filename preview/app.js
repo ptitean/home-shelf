@@ -268,6 +268,37 @@ async function load(){
  BGGCOL=!data.length||'bgg_id' in data[0];LENTCOL=!data.length||'lent_to' in data[0];LOGCOL=!data.length||'loan_log' in data[0];D=data.map(fromRow);try{localStorage.setItem('hs-cache',JSON.stringify(D))}catch(e){}render();
 }
 
+/* ---------- settings (shared by everyone, changed by signed-in owners) ---------- */
+// Shelves left off the home page. Hiding never touches the items: search, links, quizzes and the jukebox still find them.
+// HSAVED is what the database last confirmed; SETDB is false until its settings table exists, and then every shelf shows.
+const hidList=v=>Array.isArray(v)?v.filter(k=>SHELVES.some(c=>c.k===k)):[];
+let HIDDEN=[],HSAVED=[],SETDB=null,HPEND=0,HSEQ=0,HQ=Promise.resolve(),SETCH=null;
+try{HIDDEN=HSAVED=hidList(JSON.parse(localStorage.getItem('hs-hidden')||'[]'))}catch(e){}
+function keepHidden(v){HIDDEN=HSAVED=v;try{localStorage.setItem('hs-hidden',JSON.stringify(v))}catch(e){}}
+async function loadSettings(){
+ if(!sb)return;const seq=HSEQ;
+ const {data,error}=await sb.from('settings').select('value').eq('key','hidden_shelves').maybeSingle();
+ if(HPEND||seq!==HSEQ)return; // a switch was tapped meanwhile, and its save wins
+ if(error){if(/^(PGRST205|42P01)$/.test(error.code)){SETDB=false;keepHidden([]);render()}return} // offline: keep the last known choice
+ SETDB=true;keepHidden(hidList(data&&data.value));render();
+ // Its own channel, opened only once the table exists, so a missing table can't stop the items' live sync
+ if(!SETCH)SETCH=sb.channel('settings').on('postgres_changes',{event:'*',schema:'public',table:'settings'},()=>loadSettings()).subscribe();
+}
+function setShelf(k,on){
+ const v=SHELVES.map(c=>c.k).filter(x=>x===k?!on:HIDDEN.includes(x));HIDDEN=v;HSEQ++;render();
+ if(DEMO)return;
+ HPEND++;
+ // One save at a time, so quick taps land in order
+ HQ=HQ.then(()=>sb.from('settings').upsert({key:'hidden_shelves',value:v})).then(({error})=>{if(error)throw error;HSAVED=v})
+  .catch(e=>toast('Could not save: '+e.message,4000)).then(()=>{if(--HPEND)return;keepHidden(HSAVED);render();loadSettings()});
+}
+function settingsHTML(){
+ if(!USER&&!DEMO)return `<div class="empty"><p>Sign in to choose which shelves show on the home page.</p><button class="btn pri" data-a="signin">Owner sign in</button></div>`;
+ const off=!DEMO&&!SETDB;
+ return `<section class="setbox"><h2>Shelves on the home page</h2><p class="meta">This changes the home page for everyone. Hiding a shelf keeps everything in it, and search still finds it.</p>${SETDB===false&&!DEMO?'<p class="setnote">These switches need a one-time database update in Supabase first. Until then, every shelf shows.</p>':''}
+ <div class="setlist">${SHELVES.map(c=>{const on=!HIDDEN.includes(c.k),n=D.filter(i=>onShelf(i,c.k)).length;return `<button class="setrow" role="switch" aria-checked="${on}" data-a="shelfsw" data-v="${c.k}"${off?' disabled':''}><span class="setic" style="background:${c.bg}" aria-hidden="true">${ICON[c.k]}</span><span class="setn"><b>${esc(c.n)}</b><small>${n} ${n===1?'item':'items'}</small></span><span class="sw" aria-hidden="true"></span></button>`}).join('')}</div></section>`;
+}
+
 /* ---------- views ---------- */
 const setTitle=(t,count)=>{$('ttl').innerHTML=esc(t)+(count!=null?`<span class="hcount">${esc(count)}</span>`:'')};
 // Inside a shelf the heading becomes a compact band in the shelf's own colour and icon, like its home tile
@@ -279,14 +310,21 @@ function shelfBand(c){
 const setVT=()=>{};
 function render(){
  const k=(location.hash||'').slice(1),cat=ALLSH.find(c=>c.k===k),q=$('q').value.trim().toLowerCase(),main=$('main');
- $('back').hidden=!cat&&!q;
+ $('back').hidden=!cat&&!q&&k!=='settings';
  document.body.classList.toggle('picking',k==='pick');
  if(k==='pick'){$('q').value='';if(!SPIN)renderPick();return}
  HITS={};
  if(q){D.forEach(i=>{const h=(i.tracks||[]).filter(t=>String(t.t||'').toLowerCase().includes(q));if(h.length)HITS[i.id]=h});const r=D.filter(i=>[i.title,i.by,i.genre,i.platform,i.location&&bin(i.location),...(i.tracks||[]).map(t=>t.t)].join(' ').toLowerCase().includes(q));setTitle('Search');shelfBand({n:'Search'});$('sub').textContent=r.length+' found';$('q').placeholder='Search everything';main.innerHTML=(r.length?items(r):`<div class="empty">${masc('empty')}<p>Nothing matches that yet.</p></div>`);return}
+ if(k==='settings'){
+  const f=document.activeElement,fv=f&&f.dataset.a==='shelfsw'?f.dataset.v:'';
+  $('fab').hidden=true;setTitle('Settings');shelfBand({n:'Settings'});$('sub').textContent='';$('q').placeholder='Search everything';main.innerHTML=settingsHTML();
+  if(fv){const b=main.querySelector(`[data-a=shelfsw][data-v=${fv}]`);if(b)b.focus({preventScroll:true})}
+  return;
+ }
  if(!cat){
+  const home=SHELVES.filter(c=>!HIDDEN.includes(c.k));
   $('fab').hidden=true;setVT(false);shelfBand(null);$('q').placeholder='Search everything';$('ttl').textContent='Home Shelf';$('sub').textContent=D.length+(D.length===1?' thing':' things')+' on the shelves';
-  main.innerHTML=`<div class="tiles">${SHELVES.map(c=>{const n=D.filter(i=>onShelf(i,c.k)).length;return `<button class="tile" data-k="${c.k}" style="background:${c.bg};color:${c.fg}">${ICON[c.k]}<b>${c.n}</b><span>${n} ${n===1?'item':'items'}</span></button>`}).join('')}</div><div class="shgrid hometools" role="group" aria-label="More to do"><button class="shb" data-k="pick" aria-label="Spin the jukebox">${ICON.pick}<span>Spin</span></button><button class="shb" data-a="quiz" aria-label="Learn your shelves"><svg viewBox="0 0 110 66" aria-hidden="true"><rect x="20" y="10" width="44" height="50" rx="6" fill="#2b4f57" stroke="#f3b23a" stroke-width="5" transform="rotate(-10 42 35)"/><rect x="46" y="8" width="44" height="50" rx="6" fill="#f6e7c8" stroke="#e8742a" stroke-width="5" transform="rotate(8 68 33)"/><path d="M62 26q6-8 13-2t-4 12v4" fill="none" stroke="#3b2314" stroke-width="5" stroke-linecap="round" transform="rotate(8 68 33)"/><circle cx="71" cy="49" r="3" fill="#3b2314" transform="rotate(8 68 33)"/></svg><span>Learn</span></button><button class="shb" data-a="lookup" aria-label="Look something up"><svg viewBox="0 0 110 66" aria-hidden="true"><path d="M70 46l22 17" stroke="#e8742a" stroke-width="13" stroke-linecap="round"/><circle cx="50" cy="29" r="26" fill="#2b4f57" stroke="#f3b23a" stroke-width="8"/><path d="M36 24a15 15 0 0 1 13-10" fill="none" stroke="#f6e7c8" stroke-width="6" stroke-linecap="round"/></svg><span>Look up</span></button></div>${DEMO?'<p class="note">Preview with sample items. Add your Supabase details to config.js to make it yours.</p>':''}`;
+  main.innerHTML=`${home.length?'':`<p class="note">Every shelf is hidden.${USER||DEMO?' Tap Settings below to show some.':''}</p>`}<div class="tiles">${home.map(c=>{const n=D.filter(i=>onShelf(i,c.k)).length;return `<button class="tile" data-k="${c.k}" style="background:${c.bg};color:${c.fg}">${ICON[c.k]}<b>${c.n}</b><span>${n} ${n===1?'item':'items'}</span></button>`}).join('')}</div><div class="shgrid hometools" role="group" aria-label="More to do"><button class="shb" data-k="pick" aria-label="Spin the jukebox">${ICON.pick}<span>Spin</span></button><button class="shb" data-a="quiz" aria-label="Learn your shelves"><svg viewBox="0 0 110 66" aria-hidden="true"><rect x="20" y="10" width="44" height="50" rx="6" fill="#2b4f57" stroke="#f3b23a" stroke-width="5" transform="rotate(-10 42 35)"/><rect x="46" y="8" width="44" height="50" rx="6" fill="#f6e7c8" stroke="#e8742a" stroke-width="5" transform="rotate(8 68 33)"/><path d="M62 26q6-8 13-2t-4 12v4" fill="none" stroke="#3b2314" stroke-width="5" stroke-linecap="round" transform="rotate(8 68 33)"/><circle cx="71" cy="49" r="3" fill="#3b2314" transform="rotate(8 68 33)"/></svg><span>Learn</span></button><button class="shb" data-a="lookup" aria-label="Look something up"><svg viewBox="0 0 110 66" aria-hidden="true"><path d="M70 46l22 17" stroke="#e8742a" stroke-width="13" stroke-linecap="round"/><circle cx="50" cy="29" r="26" fill="#2b4f57" stroke="#f3b23a" stroke-width="8"/><path d="M36 24a15 15 0 0 1 13-10" fill="none" stroke="#f6e7c8" stroke-width="6" stroke-linecap="round"/></svg><span>Look up</span></button></div>${DEMO?'<p class="note">Preview with sample items. Add your Supabase details to config.js to make it yours.</p>':''}`;
   return;
  }
  $('fab').hidden=!(USER||DEMO);
@@ -1370,14 +1408,15 @@ async function doSignIn(){
  const {error}=await sb.auth.signInWithPassword({email:$('si_e').value.trim(),password:$('si_p').value});
  if(error){$('st').textContent=error.message;return}close();toast('Signed in');
 }
-function ui(){$('fab').hidden=!(USER||DEMO)||!location.hash.slice(1);$('exp').hidden=!(USER||DEMO);if($('exph'))$('exph').hidden=!(USER||DEMO);$('who').hidden=DEMO;$('who').textContent=USER?'Sign out':'Owner sign in';render()}
+function ui(){$('fab').hidden=!(USER||DEMO)||!location.hash.slice(1);$('exp').hidden=!(USER||DEMO);if($('exph'))$('exph').hidden=!(USER||DEMO);$('set').hidden=!(USER||DEMO);$('who').hidden=DEMO;$('who').textContent=USER?'Sign out':'Owner sign in';render()}
 
 /* ---------- events ---------- */
 document.addEventListener('click',e=>{
- const t=e.target.closest('#exph,[data-pk],[data-preset],[data-k],[data-id],[data-g],[data-a],[data-view],#back,#fab,#scrim,#who,#exp');if(!t)return;
+ const t=e.target.closest('#exph,[data-pk],[data-preset],[data-k],[data-id],[data-g],[data-a],[data-view],#back,#fab,#scrim,#who,#exp,#set');if(!t)return;
  if(t.id==='scrim'){if(e.target===t)close();return}
  if(t.id==='back'){$('q').value='';if(location.hash)location.hash='';else render();return}
  if(t.id==='fab'){addForm();return}
+ if(t.id==='set'){$('q').value='';if(location.hash==='#settings'){window.scrollTo(0,0);render()}else location.hash='settings';return}
  if(t.id==='exp'){exportCSV();return}
  if(t.id==='exph'){exportHistory();return}
  if(t.id==='who'){if(USER)sb.auth.signOut();else signIn();return}
@@ -1457,6 +1496,8 @@ document.addEventListener('click',e=>{
  if(a==='qlhand'){const q=CNQ[+t.dataset.i];if(!q)return;close();const mv=q.cat==='movies'?mvSplit(q.line):null;addForm({cat:q.cat,location:q.where||undefined,...(mv?{title:mv.name,platform:mv.fm||q.fm}:{})});$('look').value=mv?mv.name:q.line;$('look').focus();$('st').textContent=(q.list?'None matched ':'No match for ')+q.line+'. Change the search and tap Look up, or fill it in.';return}
  if(a==='cnskip'){const n=+t.dataset.i,q=CNQ[n];if(!q)return;q.skip=1;q.li.className='qi n';q.li.innerHTML=`<span><b>${esc(q.line)}</b><small>None matched. Add it by hand when you're done.</small></span><button class="btn sm" data-a="qlhand" data-i="${n}">Add by hand</button>`;const w=qlWaiting();$('st').textContent=w?w+' still waiting for you to pick.':'All set.';return}
  if(a==='dgpick'){const c=DGCH[+t.dataset.i];if(!c)return;const st=$('st');st.textContent='Getting the tracklist…';(async()=>{const o=dgItem(c.r);o.cat=c.cat;o.tracks=await dgTracks(o.dgid);fill(o);await addWiki(o,'album');done()})();return}
+ if(a==='signin'){signIn();return}
+ if(a==='shelfsw'){setShelf(t.dataset.v,t.getAttribute('aria-checked')!=='true');return}
  if(a==='dosignin'){doSignIn();return}
  if(a==='edit'){const it=D.find(i=>i.id===t.dataset.id);if(it)addForm(Object.assign({},it));return}
  if(a==='del'){if(t.dataset.sure)del(t.dataset.id);else{t.dataset.sure=1;t.classList.add('sure');t.textContent='Tap again to remove'}return}
@@ -1480,7 +1521,7 @@ addEventListener('hashchange',()=>{F={};window.scrollTo(0,0);render()});
  try{D=JSON.parse(localStorage.getItem('hs-cache')||'[]')}catch(e){}
  const {data}=await sb.auth.getSession();USER=data.session?data.session.user:null;ui();
  sb.auth.onAuthStateChange((_e,s)=>{USER=s?s.user:null;ui()});
- load();
+ load();loadSettings();
  sb.channel('items').on('postgres_changes',{event:'*',schema:'public',table:'items'},()=>load()).subscribe();
 })();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});

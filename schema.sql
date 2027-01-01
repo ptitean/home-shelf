@@ -83,3 +83,21 @@ alter table items add column if not exists loan_log jsonb;
 -- Movies shelf: let the database accept it (safe to run more than once)
 alter table public.items drop constraint if exists items_cat_check;
 alter table public.items add constraint items_cat_check check (cat in ('records','cds','tapes','books','games','video','movies'));
+
+-- Settings page: choices shared by everyone, such as which shelves the home page hides (safe to run more than once)
+create table if not exists public.settings (
+  key   text primary key,
+  value jsonb not null
+);
+alter table public.settings enable row level security;
+grant select on public.settings to anon, authenticated;
+grant insert, update on public.settings to authenticated;
+drop policy if exists "anyone can view settings" on public.settings;
+create policy "anyone can view settings" on public.settings for select using (true);
+drop policy if exists "owners can add settings" on public.settings;
+create policy "owners can add settings" on public.settings for insert to authenticated with check (true);
+drop policy if exists "owners can change settings" on public.settings;
+create policy "owners can change settings" on public.settings for update to authenticated using (true) with check (true);
+do $$ begin
+  alter publication supabase_realtime add table public.settings;
+exception when duplicate_object then null; end $$;
